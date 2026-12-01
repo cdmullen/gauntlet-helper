@@ -617,10 +617,12 @@ public final class TripPlanner
 
 	/**
 	 * An incomplete forecast whose only work is a trip home (teleport, craft, cook, drop fish), while fish are still
-	 * missing and the inventory has room for all of them. That happens when no known fishing spot is in reach: the home
+	 * missing and the inventory has a free slot for them. That happens when no known fishing spot is in reach: the home
 	 * work lowers the deficit, so the home trip wins the progress ranking, and the player must come straight back out
-	 * for the fish. Lighting a nearby room for a new spot is better; the home work waits for the one trip
-	 * after the fish. The same holds for every gathered resource, not only fish.
+	 * for the fish. Lighting a nearby room for a new spot is better; the home work waits for the trip home that comes
+	 * anyway, once the bag is full or the gathering is done. On a walk home that holds when the fish short don't all fit
+	 * too, so a craft the shards just paid for doesn't start a walk of its own; a teleport home needs room for all of
+	 * them. The same holds for every gathered resource, not only fish.
 	 */
 	public static boolean isGatherShortHomeTrip(Result forecast, Requirements plan, Inventory inv)
 	{
@@ -676,7 +678,9 @@ public final class TripPlanner
 			else if (inv.getHeld(id) == 0 && !done.containsKey(id))
 				slots++;
 		}
-		if (missing <= 0 || free < slots)
+		// With no slot free, the full-inventory return takes the player home. A teleport home with too few slots for
+		// what is short stands: the walk back out comes with an empty bag.
+		if (missing <= 0 || free < slots && (free <= 0 || isTeleportFirst(forecast, first)))
 			return false;
 		Point home = GauntletMap.HOME;
 		boolean any = false;
@@ -689,6 +693,15 @@ public final class TripPlanner
 			any = true;
 		}
 		return any;
+	}
+
+	/** The forecast's first move from step first on, past the inventory-only steps, is a teleport. */
+	private static boolean isTeleportFirst(Result forecast, int first)
+	{
+		for (Step step : forecast.steps.subList(first, forecast.steps.size()))
+			if (!step.kind.isInventoryOnly())
+				return step.kind == Simulation.Kind.TELEPORT;
+		return false;
 	}
 
 	/** Fish from a fishing spot count toward the missing quota; fish left at home only once the final pickup is due. */

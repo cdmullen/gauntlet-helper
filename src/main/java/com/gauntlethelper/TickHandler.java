@@ -282,8 +282,12 @@ final class TickHandler
 		if (teleportHold <= 0)
 			return false;
 		teleportHold--;
-		if (here != null && teleportFrom != null && here.distanceTo2D(teleportFrom) <= 1)
+		// A run already under way carries the player up to two tiles a tick while the crystal casts; the landing is a jump.
+		if (here != null && teleportFrom != null && here.distanceTo2D(teleportFrom) <= 2)
+		{
+			teleportFrom = here;
 			return true;
+		}
 		teleportHold = 0;
 		return false;
 	}
