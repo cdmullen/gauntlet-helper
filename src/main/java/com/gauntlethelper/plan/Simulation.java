@@ -214,8 +214,11 @@ public final class Simulation
 		// (grinding is in ten-shard batches, so 30 dust can be ground for a 20-dust need).
 		if (plan.getRow(Requirement.DUST).target == 0 && inv.getHeld(GAUNTLET_CRYSTAL_SHARD_CRUSHED_HM) > 0)
 			result.put(GAUNTLET_CRYSTAL_SHARD_CRUSHED_HM, inv.getHeld(GAUNTLET_CRYSTAL_SHARD_CRUSHED_HM));
-		// Shards with nothing left to buy (gear paid for, every vial bought, the dust ground) don't wait for the potions.
-		if (plan.getRow(Requirement.SHARDS).target == 0 && inv.getHeld(GAUNTLET_CRYSTAL_SHARD_HM) > 0)
+		// Shards with nothing left to buy (gear paid for, every vial bought, the dust ground) don't wait for the potions,
+		// but they wait for the gathering: about a quarter of gathers give shards, so the stack would only come back.
+		// With the upgrades deferred at low time, out-of-reach upgrades' shards still drop at once.
+		if (plan.getRow(Requirement.SHARDS).target == 0 && (!plan.isGatheringShort() || plan.isUpgradesDeferred())
+				&& inv.getHeld(GAUNTLET_CRYSTAL_SHARD_HM) > 0)
 			result.put(GAUNTLET_CRYSTAL_SHARD_HM, inv.getHeld(GAUNTLET_CRYSTAL_SHARD_HM));
 		// No potions planned at all (Grym leaf 0): vials, leaves and unfinished potions have no use.
 		if (plan.getRow(Requirement.POTIONS).target == 0)

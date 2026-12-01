@@ -53,9 +53,9 @@ public final class InventoryAdvice
 	private boolean dropInProgress;
 
 	/**
-	 * Drop anywhere: finished gathering tools, dust no potion needs, shards with nothing left to buy, the sceptre once no room is left to light, the
-	 * teleport crystal once home with nothing left outside it, plus everything not kept for Hunllef once only
-	 * cooking/food retrieval remains.
+	 * Drop anywhere: finished gathering tools, dust no potion needs, shards with nothing left to buy once no gathering
+	 * is left (gathers also give shards), the sceptre once no room is left to light, the teleport crystal once home with
+	 * nothing left outside it, plus everything not kept for Hunllef once only cooking/food retrieval remains.
 	 */
 	public Map<Integer, Integer> getFinishedTools() { return Collections.unmodifiableMap(finishedTools); }
 	public boolean shouldStoreFish()

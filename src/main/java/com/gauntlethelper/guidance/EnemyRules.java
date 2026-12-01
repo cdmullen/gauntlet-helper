@@ -114,12 +114,7 @@ public final class EnemyRules
 	 */
 	public static boolean isGatheringFirst(Requirements plan)
 	{
-		if (!plan.getRow(Requirement.UPGRADES).isComplete())
-			return false;
-		for (Requirement resource : Requirement.GATHERED)
-			if (!plan.getRow(resource).isComplete())
-				return true;
-		return false;
+		return plan.getRow(Requirement.UPGRADES).isComplete() && plan.isGatheringShort();
 	}
 
 	public static String getReason(Requirements plan, Inventory inventory)

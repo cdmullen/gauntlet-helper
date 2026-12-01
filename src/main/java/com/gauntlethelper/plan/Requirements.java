@@ -664,6 +664,15 @@ public final class Requirements
 		return findArmorUpgrades().stream().anyMatch(step -> step.itemId == itemId);
 	}
 
+	/** A gathered resource (ore, bark, linum, Grym leaves or fish) is still short, in any room. */
+	public boolean isGatheringShort()
+	{
+		for (Requirement resource : Requirement.GATHERED)
+			if (!getRow(resource).isComplete())
+				return true;
+		return false;
+	}
+
 	public boolean isGatheringGearComplete()
 	{
 		return getRow(Requirement.ORE).isComplete() && getRow(Requirement.BARK).isComplete()
