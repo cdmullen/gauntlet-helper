@@ -28,10 +28,11 @@
 
 package com.gauntlethelper.game;
 
-import com.gauntlethelper.plan.Requirement;
-
+import com.gauntlethelper.plan.*;
+import lombok.*;
 
 /** What a guided scene object is (Guidance.objects): a resource node, a home station, a doorway or a fixture. */
+@RequiredArgsConstructor
 public enum ObjectKind
 {
 	ORE("Mine ore", Requirement.ORE),
@@ -49,12 +50,6 @@ public enum ObjectKind
 
 	public final String label;
 	public final Requirement resource;
-
-	ObjectKind(String label, Requirement resource)
-	{
-		this.label = label;
-		this.resource = resource;
-	}
 
 	/** Nominal items one fresh node is forecast to give. A planning estimate only, never inventory credit. */
 	public int getNominalYield() { return this == GRYM_LEAVES ? 1 : this == FISH ? 4 : 3; }

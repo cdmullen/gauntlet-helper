@@ -28,51 +28,31 @@
 
 package com.gauntlethelper.plan;
 
-import com.gauntlethelper.game.ObjectKind;
-import com.gauntlethelper.map.GauntletMap;
-import com.gauntlethelper.map.GauntletRoom;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.StringJoiner;
-import java.util.TreeMap;
-import java.util.function.BiFunction;
-import java.util.function.Function;
-import net.runelite.api.Point;
+import com.gauntlethelper.game.*;
+import com.gauntlethelper.map.*;
+import java.util.*;
+import java.util.function.*;
+import lombok.*;
+import net.runelite.api.*;
+import static net.runelite.api.gameval.ItemID.*;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_AXE_HM;
-import static net.runelite.api.gameval.ItemID.GAUNTLET_FOOD;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_HARPOON_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_MAGIC_COMPONENT_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_MELEE_COMPONENT_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_PICKAXE_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_RANGED_COMPONENT_HM;
-import static net.runelite.api.gameval.ItemID.GAUNTLET_RAW_FOOD;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_TELEPORT_CRYSTAL_HM;
 
 /** Bounded quantity/action search. Observed loot is exact; harvest yields and unexplored objectives are forecasts. */
 public final class TripPlanner
 {
+	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 	public static final class Step
 	{
 		public final Point room;
 		public final Simulation.Kind kind;
 		public final int itemId, quantity;
 		public final String label;
-
-		Step(Point room, Simulation.Kind kind, int id, int quantity, String label)
-		{
-			this.room = room;
-			this.kind = kind;
-			itemId = id;
-			this.quantity = quantity;
-			this.label = label;
-		}
 	}
 
 	public static final class Result
@@ -98,34 +78,12 @@ public final class TripPlanner
 					return step;
 			return null;
 		}
-
-		public String buildSummary()
-		{
-			StringJoiner text = new StringJoiner(" → ");
-			Point previous = null;
-			int shown = 0;
-			for (Step step : steps)
-			{
-				// Unlike getNextTask, the summary still shows mixing and grinding.
-				if (step.kind == Simulation.Kind.DROP_TOOL || step.kind == Simulation.Kind.EQUIP)
-					continue;
-				if (step.room.equals(previous) && step.kind != Simulation.Kind.STORE_FISH)
-					continue;
-				if (shown++ >= 6)
-				{
-					text.add("…");
-					break;
-				}
-				text.add(step.label);
-				previous = step.room;
-			}
-			return "Trip forecast: " + text + " (" + roomSteps + " room steps; peak " + peakSlots + " slots)";
-		}
 	}
 
 	/** Source id of the fill-vials source: a room with water (a fishing spot or the pump), not an item. */
 	private static final int FILL_VIALS = 0;
 
+	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 	private static final class Source
 	{
 		final Point room;
@@ -137,17 +95,6 @@ public final class TripPlanner
 		/** The room has water for vials: an active fishing spot (always true for the fill-vials source). */
 		final boolean roomHasWater;
 		final String label;
-
-		Source(Point room, int id, int quantity, boolean harvest, boolean estimated, boolean roomHasWater, String label)
-		{
-			this.room = room;
-			this.id = id;
-			this.quantity = quantity;
-			this.harvest = harvest;
-			this.estimated = estimated;
-			this.roomHasWater = roomHasWater;
-			this.label = label;
-		}
 
 		boolean isFillVials() { return id == FILL_VIALS; }
 

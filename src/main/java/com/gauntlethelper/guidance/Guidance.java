@@ -28,44 +28,19 @@
 
 package com.gauntlethelper.guidance;
 
-import com.gauntlethelper.config.GauntletHelperConfig;
-import com.gauntlethelper.game.GauntletIds;
-import com.gauntlethelper.game.GauntletMode;
-import com.gauntlethelper.game.ObjectKind;
-import com.gauntlethelper.map.GauntletMap;
-import com.gauntlethelper.map.GauntletRoom;
-import com.gauntlethelper.map.OpeningRoute;
-import com.gauntlethelper.map.PerimeterSearch;
-import com.gauntlethelper.map.RoomUnlock;
-import com.gauntlethelper.plan.DemiBossTracker;
-import com.gauntlethelper.plan.GroundLoot;
-import com.gauntlethelper.plan.HomeVisit;
-import com.gauntlethelper.plan.Inventory;
-import com.gauntlethelper.plan.InventoryAdvice;
-import com.gauntlethelper.plan.OpeningBudget;
-import com.gauntlethelper.plan.Requirement;
-import com.gauntlethelper.plan.Requirements;
-import com.gauntlethelper.record.AttemptFrame;
-import java.awt.Color;
-import java.awt.Shape;
-import java.util.ArrayList;
-import java.util.Collections;
+import com.gauntlethelper.config.*;
+import com.gauntlethelper.game.*;
+import com.gauntlethelper.map.*;
+import com.gauntlethelper.plan.*;
+import com.gauntlethelper.record.*;
+import java.awt.*;
+import java.util.*;
 import java.util.List;
-import java.util.Map;
-import javax.inject.Inject;
-import javax.inject.Singleton;
-import net.runelite.api.Client;
-import net.runelite.api.CollisionData;
-import net.runelite.api.NPC;
-import net.runelite.api.ObjectComposition;
-import net.runelite.api.Player;
+import javax.inject.*;
+import lombok.*;
+import net.runelite.api.*;
 import net.runelite.api.Point;
-import net.runelite.api.Tile;
-import net.runelite.api.TileObject;
-import net.runelite.api.WorldView;
-import net.runelite.api.coords.LocalPoint;
-import net.runelite.api.coords.WorldArea;
-import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.coords.*;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.ObjectID;
 
@@ -89,12 +64,14 @@ public class Guidance
 	Client client;
 	@Inject
 	GauntletHelperConfig config;
+	@Getter
 	final OpeningRoute opening = new OpeningRoute();
 	/** The current target, path and next/side cues; the helpers below read and write it. */
 	final GuidanceState targeting = new GuidanceState();
 	/** The ground loot last synced (syncLoot), for routes that count a dropped sceptre within reach (Routing.canLightDoor). */
 	GroundLoot lastLoot;
 	final Map<TileObject, ObjectKind> objects = new IdentityLinkedMap<>();
+	@Getter
 	final GauntletMap gauntletMap = new GauntletMap();
 	final PerimeterSearch perimeter = new PerimeterSearch();
 	/** The attempt's shared guidance state: home return, opening loop, first home visit and instruction text. */
@@ -103,14 +80,18 @@ public class Guidance
 	DemiBossTracker demiHistory = new DemiBossTracker();
 	int planningSeconds = -1;
 	/** The attempt's Gauntlet (GauntletHelperPlugin sets it); CORRUPTED unless the varbits say regular. */
+	@Getter
 	GauntletMode mode = GauntletMode.CORRUPTED;
 	/** Spawn-room tool storage (the middle object that hands back missing tools, including the sceptre). */
+	@Getter
 	TileObject toolStorage;
 	/** Loaded barriers into Hunllef's room; the route goal once the loadout is ready. */
+	@Getter
 	final List<TileObject> barriers = new ArrayList<>();
 	/** Set each update: standing at home with a bowl craft available, so filling vials waits. */
 	private boolean craftBeforeWater;
-	/** Unlit doorways into a guaranteed demi room not discovered yet, while a selected demi upgrade is missing; set each tick. */
+	/** Unlit doorways into a guaranteed demi room not discovered yet, while a selected demi upgrade is missing and the setting is on; set each tick. */
+	@Getter
 	private List<DemiDoorway> guaranteedDemiDoorways = Collections.emptyList();
 	final GuidanceLog guidanceLog = new GuidanceLog(this, targeting);
 	final MapObserver mapObserver = new MapObserver(this);
@@ -127,7 +108,6 @@ public class Guidance
 	public void setDemiHistory(DemiBossTracker history) { demiHistory = history; }
 	public void setPlanningSeconds(int seconds) { planningSeconds = seconds; }
 	public void setMode(GauntletMode mode) { this.mode = mode == null ? GauntletMode.CORRUPTED : mode; }
-	public GauntletMode getMode() { return mode; }
 
 	public void reset()
 	{
@@ -140,7 +120,6 @@ public class Guidance
 		priorities.reset();
 		demiCue.reset();
 		// objectObserver.clear() below clears the rest of the target state.
-		targeting.tourSummary = null;
 		targeting.clearNext();
 		planningSeconds = -1;
 		gauntletMap.reset();
@@ -248,7 +227,6 @@ public class Guidance
 		targeting.groundTarget = null;
 		targeting.lastRoute = null;
 		targeting.clearRouteCache();
-		targeting.tourSummary = null;
 		tour.beginUpdate();
 		craftBeforeWater = false;
 	}
@@ -559,29 +537,14 @@ public class Guidance
 
 	public boolean shouldSuppressEnemyMarkers() { return priorities.hunt.isOrdinarySuppressed(); }
 	public boolean needsInitialDoorScan() { return orientation.isInitialDoorScanNeeded(); }
-	public GauntletMap getGauntletMap() { return gauntletMap; }
-	public OpeningRoute getOpening() { return opening; }
 
 	/** In the first loop, away from home: the Grind cue waits for home (InventoryAdvice.buildActions). */
 	public boolean isFirstLoopAway() { return opening.isActive() && !isAtHome(); }
-	public List<TileObject> getBarriers() { return barriers; }
-	/** Doorways for the Guaranteed demi doors labels: unlit, into an undiscovered guaranteed demi room, while an upgrade is missing and the setting is on. */
-	public List<DemiDoorway> getGuaranteedDemiDoorways() { return guaranteedDemiDoorways; }
 
-	/** Every door of getGuaranteedDemiDoorways. */
-	public List<TileObject> getGuaranteedDemiDoors()
-	{
-		List<TileObject> doors = new ArrayList<>();
-		for (DemiDoorway doorway : guaranteedDemiDoorways)
-			doors.addAll(doorway.getDoors());
-		return doors;
-	}
-	public PerimeterSearch getPerimeter() { return perimeter; }
 	public int getFishAllowance() { return attempt.getFishAllowance(); }
 	/** This update's task heads home. */
 	public boolean isHomeReturn() { return attempt.isHomeReturn(); }
 	public boolean isInventorySpaceReturn() { return attempt.isInventorySpaceReturn(); }
-	public boolean needsStaffReturn() { return attempt.isStaffReturn(); }
 	public boolean needsStaffTeleport() { return attempt.isStaffReturn() && priorities.homeSpace.isStaffWalkLong(); }
 	public boolean isOutwardTrip() { return attempt.isOutwardTrip(); }
 	public boolean needsTripTeleport() { return attempt.isTripTeleport(); }
@@ -591,7 +554,6 @@ public class Guidance
 	public boolean isUpgradesOutOfReach() { return attempt.isUpgradesOutOfReach(); }
 	public void latchUpgradesOutOfReach() { attempt.latchUpgradesOutOfReach(); }
 	public boolean isSceptreRecovery() { return priorities.sceptre.isSceptreRecovery(); }
-	public TileObject getToolStorage() { return toolStorage; }
 	public Map<TileObject, ObjectKind> getObjects() { return Collections.unmodifiableMap(objects); }
 
 	/** Ready for Hunllef, but at home with raw fish to cook first (TaskPriorities.routeToBarrierWhenReady). */
@@ -755,11 +717,6 @@ public class Guidance
 		return demiCue.findNeededDemis();
 	}
 
-	WorldArea getDemiRoomArea()
-	{
-		return demiCue.getRoomArea();
-	}
-
 	public TileObject getTarget() { return targeting.target; }
 	/** What the current target object is (null for a walk, loot or enemy target). */
 	public ObjectKind getTargetKind() { return targeting.targetKind; }
@@ -797,23 +754,6 @@ public class Guidance
 		if (targeting.targetKind == ObjectKind.DOOR && !canUnlockRoom(targeting.target))
 			return null;
 		return targeting.target.getClickbox();
-	}
-
-	public LocalPoint getTargetLocation()
-	{
-		if (targeting.groundTarget != null)
-			return LocalPoint.fromWorld(client.getTopLevelWorldView(), targeting.groundTarget);
-		if (targeting.enemyTarget != null)
-			return targeting.enemyTarget.isDead() ? null : targeting.enemyTarget.getLocalLocation();
-		if (!isEnteringOpeningRoom())
-			return targeting.target == null ? null : targeting.target.getLocalLocation();
-		if (targeting.path.isEmpty())
-			return null;
-		WorldView view = client.getTopLevelWorldView();
-		if (view == null)
-			return null;
-		Point end = targeting.path.get(targeting.path.size() - 1);
-		return LocalPoint.fromScene(end.getX(), end.getY(), view);
 	}
 
 	public String getInstruction()
@@ -866,16 +806,6 @@ public class Guidance
 	public String getRouteWarning()
 	{
 		return targeting.roomRouteSummary != null && targeting.roomRouteSummary.equals(PATHLESS_RESOURCE) ? targeting.roomRouteSummary : null;
-	}
-
-	/** The tour and room route summaries joined. */
-	public String getTourSummary()
-	{
-		if (targeting.roomRouteSummary == null)
-			return targeting.tourSummary;
-		if (targeting.tourSummary == null)
-			return targeting.roomRouteSummary;
-		return targeting.roomRouteSummary + " | " + targeting.tourSummary;
 	}
 
 	boolean isUseful(ObjectKind kind, Requirements plan)

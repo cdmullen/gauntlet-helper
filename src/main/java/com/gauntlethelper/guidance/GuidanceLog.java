@@ -28,25 +28,19 @@
 
 package com.gauntlethelper.guidance;
 
-import com.gauntlethelper.game.ObjectKind;
-import com.gauntlethelper.record.AttemptFrame;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import net.runelite.api.GameObject;
-import net.runelite.api.Player;
-import net.runelite.api.Point;
-import net.runelite.api.TileObject;
-import net.runelite.api.WorldView;
-import net.runelite.api.coords.WorldPoint;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.gauntlethelper.game.*;
+import com.gauntlethelper.record.*;
+import java.util.*;
+import lombok.*;
+import net.runelite.api.*;
+import net.runelite.api.coords.*;
+import org.slf4j.*;
 
 /**
  * Client-log diagnostics for Guidance (the spawn geometry at initialization and opening-loop state changes) and
  * the guidance descriptions the attempt recorder writes.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class GuidanceLog
 {
 	// Logs under Guidance's name, so client-log greps and filters find every guidance line under one logger.
@@ -57,12 +51,6 @@ final class GuidanceLog
 
 	/** One client-log line per opening-loop state change (init, side, step, end), for live-run diagnosis. */
 	private String loggedInit;
-
-	GuidanceLog(Guidance guidance, GuidanceState targeting)
-	{
-		this.guidance = guidance;
-		this.targeting = targeting;
-	}
 
 	/** Guidance's share of an attempt reset: log every state again. */
 	void reset()

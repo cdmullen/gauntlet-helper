@@ -28,26 +28,15 @@
 
 package com.gauntlethelper.plan;
 
-import com.gauntlethelper.config.GauntletHelperConfig;
-import com.gauntlethelper.config.WeaponPair;
-import com.gauntlethelper.game.ArmorSlot;
-import com.gauntlethelper.game.Tier;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.EnumMap;
-import java.util.EnumSet;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
+import com.gauntlethelper.config.*;
+import com.gauntlethelper.game.*;
+import java.util.*;
+import lombok.*;
+import static net.runelite.api.gameval.ItemID.*;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_BARK_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_CRYSTAL_SHARD_CRUSHED_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_CRYSTAL_SHARD_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_FIBRE_HM;
-import static net.runelite.api.gameval.ItemID.GAUNTLET_FOOD;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_GENERIC_COMPONENT_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_HERB_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_MAGIC_COMPONENT_HM;
@@ -55,11 +44,7 @@ import static net.runelite.api.gameval.ItemID.GAUNTLET_MAGIC_T1_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_MAGIC_T2_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_MAGIC_T3_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_ORE_HM;
-import static net.runelite.api.gameval.ItemID.GAUNTLET_POTION_UNFINISHED;
-import static net.runelite.api.gameval.ItemID.GAUNTLET_RAW_FOOD;
-import static net.runelite.api.gameval.ItemID.GAUNTLET_VIAL_EMPTY;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_VIAL_EMPTY_HM;
-import static net.runelite.api.gameval.ItemID.GAUNTLET_VIAL_WATER;
 
 /**
  * What prep still needs, in numbers only: rows, gear counts, armor steps, crafts and readiness, from the Goals plus the
@@ -68,6 +53,7 @@ import static net.runelite.api.gameval.ItemID.GAUNTLET_VIAL_WATER;
  */
 public final class Requirements
 {
+	@EqualsAndHashCode
 	public static final class Row
 	{
 		public final int have;
@@ -82,27 +68,13 @@ public final class Requirements
 		public int getMissing() { return Math.max(0, target - have); }
 		public boolean isComplete() { return getMissing() == 0; }
 		public String getText() { return have + "/" + target; }
-
-		@Override
-		public boolean equals(Object other)
-		{
-			return other instanceof Row && have == ((Row) other).have && target == ((Row) other).target;
-		}
-
-		@Override
-		public int hashCode() { return 31 * have + target; }
 	}
 
+	@RequiredArgsConstructor
 	public static final class Craft
 	{
 		public final int itemId;
 		public final String label;
-
-		public Craft(int itemId, String label)
-		{
-			this.itemId = itemId;
-			this.label = label;
-		}
 	}
 
 	/**
@@ -119,12 +91,14 @@ public final class Requirements
 		MAKE_SPACE
 	}
 
+	@Getter
 	private final Goals goals;
+	@Getter
 	private final Inventory inventory;
 	final Gear gear;
 	final Supplies supplies;
+	@Getter
 	private final int foodTarget, foodCap;
-	private final int supplySlotsShortfall;
 	private final boolean needsWater;
 	/** The rows from the inventory alone, before food left at home and ground armor are credited: the instruction wording counts these. */
 	private final Map<Requirement, Row> heldRows;
@@ -132,15 +106,22 @@ public final class Requirements
 	// Set while a new value is built, never after it is returned.
 	private Map<Requirement, Row> rows;
 	private List<Integer> craftItems = new ArrayList<>();
+	@Getter
 	private int storedFood;
+	@Getter(AccessLevel.PACKAGE)
 	private Set<ArmorSlot> groundArmor = Collections.emptySet();
 	/** Time low with armor upgrades left: cooking and the final food come before them (withUpgradesDeferred). */
+	@Getter
 	private boolean upgradesDeferred;
+	@Getter
 	private boolean ready;
+	@Getter
 	private InventoryAction inventoryAction = InventoryAction.NONE;
 	/** Instructions: the task behind the Make-space line stands (withToolDropsContinued). */
+	@Getter(AccessLevel.PACKAGE)
 	private boolean toolDropsContinued;
 	/** Instructions: the equip task moved to Next (withEquipAfterCrafts). */
+	@Getter(AccessLevel.PACKAGE)
 	private boolean equipAfterCrafts;
 
 	/**
@@ -162,7 +143,6 @@ public final class Requirements
 		foodCap = computeFoodCap(gear.desired.size(), goals.getLeafTarget());
 		foodTarget = Math.min(goals.getFoodTarget(), foodCap);
 		supplies = new Supplies(inventory, Math.max(0, goals.getLeafTarget() - goals.getCraftedPotions()));
-		supplySlotsShortfall = supplies.computeSlotsShortfall(foodTarget, inventory.getFreeSlots());
 		rows = new EnumMap<>(Requirement.class);
 		heldRows = rows;
 		putRows(gear, supplies);
@@ -180,7 +160,6 @@ public final class Requirements
 		supplies = other.supplies;
 		foodTarget = other.foodTarget;
 		foodCap = other.foodCap;
-		supplySlotsShortfall = other.supplySlotsShortfall;
 		needsWater = other.needsWater;
 		heldRows = other.heldRows;
 		rows = new EnumMap<>(other.rows);
@@ -244,11 +223,6 @@ public final class Requirements
 			dust = inventory.getHeld(GAUNTLET_CRYSTAL_SHARD_CRUSHED_HM);
 			raw = inventory.getHeld(GAUNTLET_RAW_FOOD);
 			cooked = inventory.getHeldCookedFood();
-		}
-
-		int computeSlotsShortfall(int foodTarget, int freeSlots)
-		{
-			return Math.max(0, Math.max(0, foodTarget - raw - cooked) + Math.max(0, batches - vials) - freeSlots);
 		}
 	}
 
@@ -629,8 +603,6 @@ public final class Requirements
 		return copy;
 	}
 
-	public boolean isUpgradesDeferred() { return upgradesDeferred; }
-
 	/**
 	 * Deferred upgrades at home: no new fight starts at low time, so an upgrade the held shards and materials can't pay
 	 * for is out of reach. Its shards and materials leave the targets, so the drop cues for spare shards and unneeded
@@ -702,7 +674,6 @@ public final class Requirements
 	public Row getRow(Requirement resource) { return rows.get(resource); }
 	/** The row from the inventory alone, before food left at home and ground armor are credited. */
 	Row getHeldRow(Requirement resource) { return heldRows.get(resource); }
-	public boolean isReady() { return ready; }
 	public int getFreeSlots() { return inventory.getFreeSlots(); }
 	public boolean needsExploration()
 	{
@@ -760,8 +731,6 @@ public final class Requirements
 	{
 		return inventory.getHeld(GAUNTLET_MAGIC_COMPONENT_HM) > 0 || inventory.getOwned(GAUNTLET_MAGIC_T3_HM) > 0;
 	}
-
-	public Goals getGoals() { return goals; }
 	public boolean isStaffRequired() { return goals.isStaffRequired(); }
 	public WeaponPair getWeaponPair() { return goals.getWeaponPair(); }
 	public Set<WeaponType> getSelection() { return goals.getSelection(); }
@@ -769,15 +738,10 @@ public final class Requirements
 	{
 		return gear.desired.contains(WeaponType.STAFF) || !getRow(Requirement.UPGRADES).isComplete();
 	}
-
-	public int getFoodTarget() { return foodTarget; }
-	public int getFoodCap() { return foodCap; }
 	public boolean isFoodCapped() { return goals.getFoodTarget() > foodCap; }
 
 	public int getLeafTarget() { return goals.getLeafTarget(); }
 	public int getCraftedPotions() { return goals.getCraftedPotions(); }
-	public int getStoredFood() { return storedFood; }
-	public Inventory getInventory() { return inventory; }
 	public List<WeaponType> getDesiredWeaponTypes() { return gear.desired; }
 	public boolean hasUpgrade(WeaponType type)
 	{
@@ -812,10 +776,6 @@ public final class Requirements
 		copy.equipAfterCrafts = true;
 		return copy;
 	}
-
-	boolean isToolDropsContinued() { return toolDropsContinued; }
-	boolean isEquipAfterCrafts() { return equipAfterCrafts; }
-	Set<ArmorSlot> getGroundArmor() { return groundArmor; }
 
 	/** The whole home visit's crafts, in bowl order, from the current holdings. */
 	public HomeCraftPlan computeHomeCrafts()
@@ -896,11 +856,9 @@ public final class Requirements
 	{
 		return inventory.getHeld(GAUNTLET_RAW_FOOD) > 0 || inventory.getHeld(GAUNTLET_FOOD) > 0;
 	}
-	public InventoryAction getInventoryAction() { return inventoryAction; }
 	public boolean isInventoryAction() { return inventoryAction != InventoryAction.NONE; }
 	/** The current task is making inventory space (full, nothing craftable); home drop cues may then apply. */
 	public boolean needsInventorySpace() { return inventoryAction == InventoryAction.MAKE_SPACE; }
-	int getSupplySlotsShortfall() { return supplySlotsShortfall; }
 
 	@Override
 	public boolean equals(Object other)

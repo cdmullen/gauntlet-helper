@@ -28,15 +28,10 @@
 
 package com.gauntlethelper.plan;
 
-import com.gauntlethelper.game.ArmorSlot;
-import com.gauntlethelper.game.Tier;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.EnumMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.function.IntUnaryOperator;
+import com.gauntlethelper.game.*;
+import java.util.*;
+import java.util.function.*;
+import lombok.*;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_CHESTPLATE_T1_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_CHESTPLATE_T2_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_CHESTPLATE_T3_HM;
@@ -54,6 +49,7 @@ import static net.runelite.api.gameval.ItemID.GAUNTLET_PLATELEGS_T3_HM;
  * (ArmorGoal) picks None (no armor, goal 0), T1, T2 or T3. A goal's number is its tier, not a step count: getStepCount
  * gives the steps a goal takes (3, 6, 9), and the tiers (Tier's BASIC, ATTUNED, PERFECTED) are one lower.
  */
+@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ArmorUpgrades
 {
 	/** No armor made: a goal with no steps and no T1 base. */
@@ -109,8 +105,6 @@ public final class ArmorUpgrades
 
 	/** Each slot's highest owned tier; a slot with no piece is absent. */
 	private final Map<ArmorSlot, Tier> tiers;
-
-	private ArmorUpgrades(Map<ArmorSlot, Tier> tiers) { this.tiers = tiers; }
 
 	/** Each slot's highest owned tier, from a count of owned items (held plus worn, or worn only). */
 	public static ArmorUpgrades of(IntUnaryOperator owned)
@@ -186,9 +180,6 @@ public final class ArmorUpgrades
 
 	public boolean hasPiece(ArmorSlot slot) { return tiers.containsKey(slot); }
 
-	/** Slots with a piece of any tier. */
-	public int countPieces() { return tiers.size(); }
-
 	/**
 	 * The goal's steps not yet reached, cheapest first: each slot's crafts from its owned tier up to the target. A higher
 	 * tier owned counts every lower step in its slot, and a piece above the target counts its slot as done.
@@ -203,24 +194,12 @@ public final class ArmorUpgrades
 		return Collections.unmodifiableList(left);
 	}
 
-	/** The goal's steps already reached: the owned tiers with each slot capped at the target. */
-	public int countDone(int goal) { return getStepCount(goal) - findSteps(goal).size(); }
-
 	public boolean isComplete(int goal) { return findSteps(goal).isEmpty(); }
-
-	/** The goal's next craft, or null when it is complete. */
-	public Step findNextStep(int goal)
-	{
-		List<Step> left = findSteps(goal);
-		return left.isEmpty() ? null : left.get(0);
-	}
 
 	public int computeShards(int goal) { return sumShards(findSteps(goal)); }
 
-	/** Ore, bark and linum tirinum each (every step takes the same number of all three). */
-	public int computeMaterials(int goal) { return sumMaterials(findSteps(goal)); }
-
 	public static int sumShards(List<Step> steps) { return steps.stream().mapToInt(step -> step.shards).sum(); }
 
+	/** Ore, bark and linum tirinum each (every step takes the same number of all three). */
 	public static int sumMaterials(List<Step> steps) { return steps.stream().mapToInt(step -> step.materials).sum(); }
 }

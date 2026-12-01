@@ -28,10 +28,8 @@
 
 package com.gauntlethelper.plan;
 
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.Map;
-import net.runelite.api.gameval.ItemID;
+import java.util.*;
+import net.runelite.api.gameval.*;
 
 /** Immutable observed inventory/equipment. */
 public final class Inventory

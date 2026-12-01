@@ -28,17 +28,9 @@
 
 package com.gauntlethelper.config;
 
-import com.gauntlethelper.boss.HunllefProjectileStyle;
-import com.gauntlethelper.boss.PrayerTileMode;
-import com.gauntlethelper.boss.TornadoTileMode;
-import java.awt.Color;
-import net.runelite.client.config.Alpha;
-import net.runelite.client.config.Config;
-import net.runelite.client.config.ConfigGroup;
-import net.runelite.client.config.ConfigItem;
-import net.runelite.client.config.ConfigSection;
-import net.runelite.client.config.Range;
-import net.runelite.client.config.Units;
+import com.gauntlethelper.boss.*;
+import java.awt.*;
+import net.runelite.client.config.*;
 
 // Sections follow what a new user sets first; only Setup opens by default. Each key is its method's name, built from the
 // label, with a verb first on an on/off setting (show, highlight, hide, ...); renaming one resets its saved value.

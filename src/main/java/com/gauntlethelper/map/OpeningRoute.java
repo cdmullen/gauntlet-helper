@@ -28,11 +28,10 @@
 
 package com.gauntlethelper.map;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import net.runelite.api.Point;
-import net.runelite.api.coords.WorldPoint;
+import java.util.*;
+import lombok.*;
+import net.runelite.api.*;
+import net.runelite.api.coords.*;
 
 /** A five-room U around spawn, in stable instance world coordinates. No NPC state. */
 public final class OpeningRoute
@@ -42,8 +41,11 @@ public final class OpeningRoute
 	static final int ROOM_PITCH = 16;
 	private int centerX, centerY, pitch, bossX, bossY;
 	private List<Point> rooms = Collections.emptyList();
+	@Getter
 	private int step;
 	private boolean finished;
+	/** Why the loop stopped, for diagnostics; null while active or uninitialized. */
+	@Getter
 	private String endReason;
 
 	public void reset()
@@ -138,7 +140,7 @@ public final class OpeningRoute
 
 	public boolean isInitialized() { return pitch != 0; }
 	public boolean isActive() { return isInitialized() && !finished; }
-	public int getStep() { return step; }
+
 	public List<Point> getRemainingRooms()
 	{
 		return rooms.isEmpty() ? Collections.emptyList() : List.copyOf(rooms.subList(Math.max(0, step - 1), Math.min(5, rooms.size())));
@@ -170,9 +172,6 @@ public final class OpeningRoute
 			endReason = "home with only fish left in the loop";
 		}
 	}
-
-	/** Why the loop stopped, for diagnostics; null while active or uninitialized. */
-	public String getEndReason() { return endReason; }
 
 	/** Compact state for logs: geometry, side order and progress. */
 	public String describe()

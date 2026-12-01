@@ -28,15 +28,10 @@
 
 package com.gauntlethelper.guidance;
 
-import com.gauntlethelper.game.GauntletIds;
-import com.gauntlethelper.game.ObjectKind;
-import net.runelite.api.GameObject;
-import net.runelite.api.GameState;
-import net.runelite.api.NPC;
-import net.runelite.api.Tile;
-import net.runelite.api.TileObject;
-import net.runelite.api.WorldView;
-import net.runelite.api.coords.WorldPoint;
+import com.gauntlethelper.game.*;
+import lombok.*;
+import net.runelite.api.*;
+import net.runelite.api.coords.*;
 import net.runelite.api.gameval.ObjectID;
 
 /**
@@ -45,16 +40,11 @@ import net.runelite.api.gameval.ObjectID;
  * target object or enemy goes. The object fields stay on Guidance, where the overlays and the other helpers read
  * them.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class ObjectObserver
 {
 	private final Guidance guidance;
 	private final GuidanceState targeting;
-
-	ObjectObserver(Guidance guidance, GuidanceState targeting)
-	{
-		this.guidance = guidance;
-		this.targeting = targeting;
-	}
 
 	/** Forgets the scanned objects and what was chosen from them (attempt reset and scan). */
 	void clear()

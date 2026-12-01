@@ -28,26 +28,13 @@
 
 package com.gauntlethelper.guidance;
 
-import com.gauntlethelper.game.EnemyType;
-import com.gauntlethelper.game.ObjectKind;
-import com.gauntlethelper.map.GauntletMap;
-import com.gauntlethelper.map.GauntletRoom;
-import com.gauntlethelper.plan.DemiBossPlan;
-import com.gauntlethelper.plan.DemiBossTracker;
-import com.gauntlethelper.plan.GroundLoot;
-import com.gauntlethelper.plan.Inventory;
-import com.gauntlethelper.plan.Requirement;
-import com.gauntlethelper.plan.Requirements;
-import com.gauntlethelper.plan.Simulation;
-import com.gauntlethelper.plan.TripPlanner;
-import com.gauntlethelper.plan.WeaponType;
-import java.util.Collections;
-import java.util.Objects;
-import java.util.Set;
-import net.runelite.api.NPC;
-import net.runelite.api.Point;
-import net.runelite.api.WorldView;
-import net.runelite.api.coords.WorldPoint;
+import com.gauntlethelper.game.*;
+import com.gauntlethelper.map.*;
+import com.gauntlethelper.plan.*;
+import java.util.*;
+import lombok.*;
+import net.runelite.api.*;
+import net.runelite.api.coords.*;
 
 /**
  * The demi hunt for TaskPriorities: whether forecast demi shards suppress
@@ -55,6 +42,7 @@ import net.runelite.api.coords.WorldPoint;
  * the perimeter search) and the after-kill forecast that shows Next during a fight and its drop pickup. Each step decides
  * from the TickContext; the forecast runs at decision time, and TaskPriorities.publish writes its result after the pause.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class DemiHunt
 {
 	/** Walking tiles to a demi across the room line that make it the fight: a demi stops about two tiles from the player. */
@@ -65,12 +53,8 @@ final class DemiHunt
 	private final HuntState state = new HuntState();
 	private final KillObjective kills;
 
-	DemiHunt(KillObjective kills)
-	{
-		this.kills = kills;
-	}
-
 	/** The forecast's coverage for this update and the fight's after-kill forecast, kept for its drop pickup. */
+	@Getter(AccessLevel.PACKAGE)
 	private static final class HuntState
 	{
 		/** Forecast demi shards cover the shortfall, so ordinary kill cues are suppressed; each update decides afresh. */
@@ -87,7 +71,6 @@ final class DemiHunt
 		/** The demi fought in its own room, whose objective holds while the fight crosses a doorway; null when none. */
 		private NPC heldFight;
 
-		boolean isOrdinarySuppressed() { return ordinarySuppressed; }
 		void clearSuppression() { ordinarySuppressed = false; }
 		void suppressOrdinaryEnemies(boolean suppressed) { ordinarySuppressed = suppressed; }
 
@@ -109,13 +92,6 @@ final class DemiHunt
 			fightRoom = null;
 			move = null;
 		}
-
-		GauntletRoom getFightRoom() { return fightRoom; }
-		AfterKill getMove() { return move; }
-		Set<WeaponType> getDrops() { return drops; }
-		Set<WeaponType> getUpgrades() { return upgrades; }
-		int getKills() { return kills; }
-		NPC getHeldFight() { return heldFight; }
 	}
 
 	/** Attempt reset. The kill suppression stays until the next update replaces it. */
@@ -460,6 +436,7 @@ final class DemiHunt
 	}
 
 	/** A forecast move: the room it heads for (null when it stays here or teleports) and its Next text, null when not certain. */
+	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 	static final class AfterKill
 	{
 		/** A demi fight with no certain move: Next stays empty rather than showing the nearest object. */
@@ -473,13 +450,6 @@ final class DemiHunt
 		AfterKill(Point room, String label)
 		{
 			this(room, label, null);
-		}
-
-		AfterKill(Point room, String label, String objective)
-		{
-			this.room = room;
-			this.label = label;
-			this.objective = objective;
 		}
 
 		boolean isSame(AfterKill other) { return label.equals(other.label) && Objects.equals(room, other.room); }

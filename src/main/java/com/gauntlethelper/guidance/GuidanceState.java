@@ -28,16 +28,10 @@
 
 package com.gauntlethelper.guidance;
 
-import com.gauntlethelper.game.ObjectKind;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import net.runelite.api.NPC;
-import net.runelite.api.Point;
-import net.runelite.api.TileObject;
-import net.runelite.api.coords.WorldPoint;
+import com.gauntlethelper.game.*;
+import java.util.*;
+import net.runelite.api.*;
+import net.runelite.api.coords.*;
 
 /**
  * The current guidance target Guidance chooses each update: the routed task, its path, the next and side cues and
@@ -91,7 +85,6 @@ public final class GuidanceState
 	Point tourExitRoom;
 	ObjectKind roomPlanNextKind, roomTerminalService;
 	String roomRouteSummary;
-	String tourSummary;
 
 	/**
 	 * Clears the routed task: target, kill cues, inspection goal, path and the room route plan. Guidance

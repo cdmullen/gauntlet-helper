@@ -28,21 +28,13 @@
 
 package com.gauntlethelper.guidance;
 
-import com.gauntlethelper.game.ObjectKind;
-import com.gauntlethelper.map.GauntletMap;
-import com.gauntlethelper.map.GauntletRoom;
-import com.gauntlethelper.plan.GroundLoot;
-import com.gauntlethelper.plan.Inventory;
-import com.gauntlethelper.plan.Requirement;
-import com.gauntlethelper.plan.Requirements;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import net.runelite.api.Player;
-import net.runelite.api.Point;
-import net.runelite.api.TileObject;
-import net.runelite.api.WorldView;
-import net.runelite.api.coords.LocalPoint;
+import com.gauntlethelper.game.*;
+import com.gauntlethelper.map.*;
+import com.gauntlethelper.plan.*;
+import java.util.*;
+import lombok.*;
+import net.runelite.api.*;
+import net.runelite.api.coords.*;
 import net.runelite.api.gameval.ItemID;
 
 /**
@@ -64,16 +56,15 @@ final class Sceptre
 	}
 
 	/** Whether this tick's task is a recovery, and the drop cue's latch between ticks. */
+	@Getter(AccessLevel.PACKAGE)
 	private static final class SceptreState
 	{
 		private boolean recovery;
 		/** The drop cue, latched until a Light door is the task again (isSceptreDone). */
 		private boolean cued;
 
-		boolean isRecovery() { return recovery; }
 		void startRecovery() { recovery = true; }
 		void clearRecovery() { recovery = false; }
-		boolean isCued() { return cued; }
 		void latchCue() { cued = true; }
 		void clearCue() { cued = false; }
 	}
@@ -138,16 +129,11 @@ final class Sceptre
 	}
 
 	/** A dropped sceptre within reach and the path to it. */
+	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 	static final class Pile
 	{
 		final GroundLoot.Entry entry;
 		final List<Point> path;
-
-		Pile(GroundLoot.Entry entry, List<Point> path)
-		{
-			this.entry = entry;
-			this.path = path;
-		}
 	}
 
 	/**

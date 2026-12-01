@@ -28,48 +28,21 @@
 
 package com.gauntlethelper.record;
 
-import com.gauntlethelper.GauntletHelperPlugin;
-import com.gauntlethelper.config.ArmorGoal;
-import com.gauntlethelper.config.GauntletHelperConfig;
-import com.gauntlethelper.game.GauntletIds;
-import com.gauntlethelper.game.GauntletMode;
-import com.gauntlethelper.game.ObjectKind;
-import com.gauntlethelper.guidance.Guidance;
-import com.gauntlethelper.guidance.SceneGeometry;
-import com.gauntlethelper.map.GauntletRoom;
-import com.gauntlethelper.overlay.GauntletTimeLeft;
-import com.gauntlethelper.plan.GroundLoot;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.TreeMap;
-import net.runelite.api.Actor;
-import net.runelite.api.Client;
-import net.runelite.api.CollisionData;
-import net.runelite.api.DecorativeObject;
-import net.runelite.api.GameObject;
-import net.runelite.api.GameState;
-import net.runelite.api.Hitsplat;
-import net.runelite.api.Item;
-import net.runelite.api.ItemContainer;
-import net.runelite.api.NPC;
-import net.runelite.api.ObjectComposition;
-import net.runelite.api.Player;
-import net.runelite.api.Point;
-import net.runelite.api.Skill;
-import net.runelite.api.Tile;
-import net.runelite.api.TileItem;
-import net.runelite.api.TileObject;
-import net.runelite.api.WallObject;
-import net.runelite.api.WorldView;
-import net.runelite.api.coords.LocalPoint;
-import net.runelite.api.coords.WorldArea;
-import net.runelite.api.coords.WorldPoint;
+import com.gauntlethelper.*;
+import com.gauntlethelper.config.*;
+import com.gauntlethelper.game.*;
+import com.gauntlethelper.guidance.*;
+import com.gauntlethelper.map.*;
+import com.gauntlethelper.overlay.*;
+import com.gauntlethelper.plan.*;
+import java.util.*;
+import lombok.*;
+import net.runelite.api.*;
+import net.runelite.api.coords.*;
+import net.runelite.api.gameval.*;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.NpcID;
-import net.runelite.api.gameval.VarbitID;
-import net.runelite.client.RuneLiteProperties;
+import net.runelite.client.*;
 
 /**
  * What the Log attempts setting records each tick:
@@ -77,6 +50,7 @@ import net.runelite.client.RuneLiteProperties;
  * per tick from the plugin's own client, config and scene, after its observation; reads state only. AttemptRecorder
  * writes the frames (bump AttemptRecorder.FORMAT when a field's meaning changes).
  */
+@RequiredArgsConstructor
 public final class AttemptCapture
 {
 	/** The end line's "result": Hunllef's death was seen, the player died, or neither before the recording ended. */
@@ -89,14 +63,6 @@ public final class AttemptCapture
 	private final Client client;
 	private final GauntletHelperConfig config;
 	private final Guidance guidance;
-
-	public AttemptCapture(GauntletHelperPlugin plugin, Client client, GauntletHelperConfig config, Guidance guidance)
-	{
-		this.plugin = plugin;
-		this.client = client;
-		this.config = config;
-		this.guidance = guidance;
-	}
 
 	/** Setting Log attempts: one recorder line per tick of changed observations and guidance. */
 	public void record(AttemptRecorder recorder)

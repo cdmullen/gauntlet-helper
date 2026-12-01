@@ -28,15 +28,16 @@
 
 package com.gauntlethelper.boss;
 
+import lombok.*;
+
 /** Tile-mode values and labels match The Gauntlet's TileOutline options. */
+@RequiredArgsConstructor
 public enum TornadoTileMode
 {
 	OFF("Off"),
 	ON("On"),
 	TRUE_TILE("True Tile");
 	private final String name;
-
-	TornadoTileMode(String name) { this.name = name; }
 	@Override
 	public String toString() { return name; }
 }

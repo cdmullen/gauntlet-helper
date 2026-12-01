@@ -28,33 +28,20 @@
 
 package com.gauntlethelper.guidance;
 
-import com.gauntlethelper.game.GauntletMode;
-import com.gauntlethelper.game.ObjectKind;
-import com.gauntlethelper.map.GauntletMap;
-import com.gauntlethelper.map.GauntletRoom;
-import com.gauntlethelper.map.OpeningRoute;
-import com.gauntlethelper.map.PerimeterSearch;
-import com.gauntlethelper.plan.DemiBossTracker;
-import com.gauntlethelper.plan.GroundLoot;
-import com.gauntlethelper.plan.HomeCraftPlan;
-import com.gauntlethelper.plan.HomeVisit;
-import com.gauntlethelper.plan.Inventory;
-import com.gauntlethelper.plan.Requirements;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import net.runelite.api.NPC;
-import net.runelite.api.Player;
-import net.runelite.api.Point;
-import net.runelite.api.TileObject;
-import net.runelite.api.WorldView;
-import net.runelite.api.coords.WorldPoint;
+import com.gauntlethelper.game.*;
+import com.gauntlethelper.map.*;
+import com.gauntlethelper.plan.*;
+import java.util.*;
+import lombok.*;
+import net.runelite.api.*;
+import net.runelite.api.coords.*;
 
 /**
  * One run of the task steps' inputs, read-only to the steps. It is built before the first step, once update and the
  * inventory advice have run, and again when the opening ends mid-run and update runs a second time. The player's
  * position is read once, when a step first needs it.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class TickContext
 {
 	final Requirements plan;
@@ -165,25 +152,7 @@ final class TickContext
 		void setTourExits(Point room, Set<Point> exits);
 		void setAfterRoomLabel(String label);
 		void setRoomTerminalService(ObjectKind service);
-		void setTourSummary(String summary);
 		ObjectKind gatherCurrentRoom(Requirements plan, WorldView view, WorldPoint here);
-	}
-
-	TickContext(Requirements plan, Inventory inv, GroundLoot loot, boolean urgent, LocalPathfinder route, GauntletMap map, OpeningRoute opening,
-		GauntletMode mode, Map<TileObject, ObjectKind> objects, DemiBossTracker demiHistory, PerimeterSearch perimeter, Reads reads)
-	{
-		this.plan = plan;
-		this.inv = inv;
-		this.loot = loot;
-		this.urgent = urgent;
-		this.route = route;
-		this.map = map;
-		this.opening = opening;
-		this.mode = mode;
-		this.objects = objects;
-		this.demiHistory = demiHistory;
-		this.perimeter = perimeter;
-		this.reads = reads;
 	}
 
 	/** The context for this run of the task steps, reading through guidance. */
@@ -379,19 +348,13 @@ final class TickContext
 	void setAfterRoomLabel(String label) { reads.setAfterRoomLabel(label); }
 	/** This room's tour ends at this home station. */
 	void setRoomTerminalService(ObjectKind service) { reads.setRoomTerminalService(service); }
-	/** The trip forecast line shown with the route summary. */
-	void setTourSummary(String summary) { reads.setTourSummary(summary); }
 	/** This room's tour becomes the task: the kind of its first stop, null when the room has no needed node. */
 	ObjectKind gatherCurrentRoom(WorldPoint at) { return reads.gatherCurrentRoom(plan, getView(), at); }
 
+	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 	private static final class GuidanceReads implements Reads
 	{
 		private final Guidance guidance;
-
-		GuidanceReads(Guidance guidance)
-		{
-			this.guidance = guidance;
-		}
 
 		@Override
 		public WorldView getView() { return guidance.client.getTopLevelWorldView(); }
@@ -526,9 +489,6 @@ final class TickContext
 
 		@Override
 		public void setRoomTerminalService(ObjectKind service) { guidance.targeting.roomTerminalService = service; }
-
-		@Override
-		public void setTourSummary(String summary) { guidance.targeting.tourSummary = summary; }
 
 		@Override
 		public ObjectKind gatherCurrentRoom(Requirements plan, WorldView view, WorldPoint here)

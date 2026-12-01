@@ -28,17 +28,10 @@
 
 package com.gauntlethelper.plan;
 
-import com.gauntlethelper.game.ArmorSlot;
-import com.gauntlethelper.game.ObjectKind;
-import com.gauntlethelper.game.Tier;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.function.ToIntFunction;
+import com.gauntlethelper.game.*;
+import java.util.*;
+import java.util.function.*;
+import lombok.*;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_BARK_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_CRYSTAL_SHARD_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_FIBRE_HM;
@@ -55,9 +48,9 @@ public final class HomeCraftPlan
 	/** Shards for the attuned weapon upgrade; a basic weapon is free from a frame, perfected uses the component. */
 	public static final int ATTUNE_SHARDS = 50;
 	private final List<Requirements.Craft> planned = new ArrayList<>();
-	private final List<String> notes = new ArrayList<>();
 	private final Inventory start;
 	private Inventory forecast;
+	@Getter
 	private String blocked;
 	private final List<Requirements.Craft> wanted;
 	/** After the base crafts and vials: the forecast owns the T1 base and the staff, so upgrades may follow. */
@@ -94,26 +87,12 @@ public final class HomeCraftPlan
 		planned.clear();
 		forecast = inventory;
 		schedule();
-		String vialsAfter = vialsFirst ? "Vials after the staff: " : "Vials after gear: ";
-		notes.add(vialsAfter + countPlanned(GAUNTLET_VIAL_EMPTY_HM) + "/" + missingVials + " craftable (10 shards + 1 slot each)");
 	}
 
 	private void select(Inventory inventory, int missingVials, boolean needStaff, List<WeaponType> upgradeTypes, Set<ArmorSlot> groundArmor)
 	{
 		List<ArmorUpgrades.Step> armorSteps = ArmorUpgrades.owned(inventory).withGround(groundArmor).findSteps(baseArmorGoal);
-		int armorShards = ArmorUpgrades.sumShards(armorSteps);
-		int armorMaterials = ArmorUpgrades.sumMaterials(armorSteps);
 		boolean staffReady = !needStaff || inventory.getOwned(GAUNTLET_MAGIC_T2_HM) + inventory.getOwned(GAUNTLET_MAGIC_T3_HM) > 0;
-		int afterStaff = Math.max(0, inventory.getHeld(GAUNTLET_CRYSTAL_SHARD_HM) - (staffReady ? 0 : ATTUNE_SHARDS));
-		boolean hasArmorMaterials = inventory.getHeld(GAUNTLET_ORE_HM) >= armorMaterials
-				&& inventory.getHeld(GAUNTLET_BARK_HM) >= armorMaterials
-				&& inventory.getHeld(GAUNTLET_FIBRE_HM) >= armorMaterials;
-		String armorAfter = vialsFirst ? "T1 armor after the staff, vials and dust: " : "T1 armor after the attuned staff: ";
-		notes.add(armorSteps.isEmpty() ? "T1 armor: complete" : armorAfter
-				+ armorShards + " shards"
-				+ (hasArmorMaterials && afterStaff >= armorShards ? " (materials/shards ready)" : " (need "
-				+ Math.max(0, armorShards - afterStaff) + " more shards"
-				+ (hasArmorMaterials ? "" : ", missing materials") + ")"));
 		// The basic staff is free from a frame; the attuned staff and then armor come from the shards.
 		if (!staffReady && inventory.getOwned(GAUNTLET_MAGIC_T1_HM) == 0)
 			append(GAUNTLET_MAGIC_T1_HM, "Basic staff");
@@ -179,13 +158,6 @@ public final class HomeCraftPlan
 				break;
 			spent += step.shards;
 		}
-		notes.add("Armor upgrades after vials: " + countUpgrades(planned) + "/" + armorUpgrades.size() + " craftable ("
-				+ Math.max(0, upgradeSpare) + " spare shards)");
-	}
-
-	private static int countUpgrades(List<Requirements.Craft> crafts)
-	{
-		return (int) crafts.stream().filter(craft -> isArmorUpgrade(craft.itemId)).count();
 	}
 
 	/** An upgrade step above basic: the bowl upgrades the piece in place. */
@@ -383,20 +355,6 @@ public final class HomeCraftPlan
 	/** Crafts the shards and materials allow but the free slots don't yet: cooking and dropping fish first helps. */
 	public int countWaitingForSpace() { return wanted.size() - planned.size(); }
 
-	/** How many of this item the shards and materials choose for the visit, whether or not it has room yet. */
-	public int countWanted(int itemId)
-	{
-		return (int) wanted.stream().filter(craft -> craft.itemId == itemId).count();
-	}
-
-	/** How many of this item the visit's plan crafts (vials repeat, one entry each). */
-	public int countPlanned(int itemId)
-	{
-		return (int) planned.stream().filter(craft -> craft.itemId == itemId).count();
-	}
-
-	List<String> getNotes() { return Collections.unmodifiableList(notes); }
-	public String getBlocked() { return blocked; }
 	/** Generic: the craft overlay marks the item, so the text never names it. */
 	public String getInstruction()
 	{

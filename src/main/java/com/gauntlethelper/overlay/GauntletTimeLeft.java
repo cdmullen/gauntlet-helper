@@ -28,9 +28,9 @@
 
 package com.gauntlethelper.overlay;
 
-import net.runelite.api.Client;
+import net.runelite.api.*;
 import net.runelite.api.gameval.InterfaceID;
-import net.runelite.api.widgets.Widget;
+import net.runelite.api.widgets.*;
 
 /**
  * The game's own "Time Left" box (interface 637, the Gauntlet overlay). While the Hide the game's Time Left box setting is on, its

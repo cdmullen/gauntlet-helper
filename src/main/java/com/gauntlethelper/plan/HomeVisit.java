@@ -28,23 +28,23 @@
 
 package com.gauntlethelper.plan;
 
-import java.util.List;
+import java.util.*;
+import lombok.*;
 
 /**
  * One tick's bowl state for the live plan: the home visit's forecast once a task or overlay has asked for it, and whether
  * the visit's crafts have replaced the plan's own next recipes. It stays apart from Requirements, which is immutable and
  * rebuilt by the trip search, and is replaced with each tick's plan.
  */
+@RequiredArgsConstructor
 public final class HomeVisit
 {
+	@Getter
 	private final Requirements requirements;
+	/** The latest forecast; null until something has asked for one. */
+	@Getter
 	private HomeCraftPlan homeCraftPlan;
 	private boolean homeCraftPriority;
-
-	public HomeVisit(Requirements requirements)
-	{
-		this.requirements = requirements;
-	}
 
 	/**
 	 * At home with a bowl craft makeable now, an equip task waits until the visit's crafts are made: the bowl stays the
@@ -61,8 +61,6 @@ public final class HomeVisit
 		visit.homeCraftPlan = home;
 		return visit;
 	}
-
-	public Requirements getRequirements() { return requirements; }
 	public boolean isFor(Requirements plan) { return requirements == plan; }
 
 	/** The visit's crafts become the plan's next recipes (canCraft, getCrafts) from here on. */
@@ -77,9 +75,6 @@ public final class HomeVisit
 		homeCraftPlan = requirements.computeHomeCrafts();
 		return homeCraftPlan;
 	}
-
-	/** The latest forecast; null until something has asked for one. */
-	public HomeCraftPlan getHomeCraftPlan() { return homeCraftPlan; }
 	public boolean canCraft() { return !homeCraftPriority ? requirements.canCraft() : homeCraftPlan.getNextCraft() != null; }
 	public List<Requirements.Craft> getCrafts() { return !homeCraftPriority ? requirements.getCrafts() : homeCraftPlan.getCrafts(); }
 }

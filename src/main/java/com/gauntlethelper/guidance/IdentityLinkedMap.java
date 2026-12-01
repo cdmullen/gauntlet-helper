@@ -28,13 +28,9 @@
 
 package com.gauntlethelper.guidance;
 
-import java.util.AbstractMap;
-import java.util.AbstractSet;
-import java.util.Iterator;
-import java.util.LinkedHashMap;
-import java.util.Map;
-import java.util.Set;
-import javax.annotation.Nonnull;
+import java.util.*;
+import javax.annotation.*;
+import lombok.*;
 
 /**
  * A map keyed by identity, like IdentityHashMap, that iterates in insertion order. Guidance.objects uses it so that
@@ -43,14 +39,10 @@ import javax.annotation.Nonnull;
  */
 final class IdentityLinkedMap<K, V> extends AbstractMap<K, V>
 {
+	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 	private static final class Key
 	{
 		final Object value;
-
-		Key(Object value)
-		{
-			this.value = value;
-		}
 
 		@Override
 		public boolean equals(Object other)

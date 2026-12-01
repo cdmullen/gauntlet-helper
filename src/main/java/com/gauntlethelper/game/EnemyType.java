@@ -28,11 +28,13 @@
 
 package com.gauntlethelper.game;
 
-import com.gauntlethelper.plan.WeaponType;
-import java.util.Locale;
-import net.runelite.api.gameval.NpcID;
+import com.gauntlethelper.plan.*;
+import java.util.*;
+import lombok.*;
+import net.runelite.api.gameval.*;
 
 /** Every Gauntlet NPC the plugin recognizes (by its Corrupted or regular id, GauntletIds.npc) and what each kind is for in prep. */
+@Getter
 public enum EnemyType
 {
 	RAT(Category.WEAK, null),
@@ -58,7 +60,9 @@ public enum EnemyType
 	}
 
 	private final Category category;
+	/** The weapon type whose component this demi drops on a first kill; null for anything but a demi. */
 	private final WeaponType drop;
+	/** The name in instructions, e.g. "dark beast". */
 	private final String label;
 
 	EnemyType(Category category, WeaponType drop)
@@ -68,8 +72,6 @@ public enum EnemyType
 		this.label = name().toLowerCase(Locale.ROOT).replace('_', ' ');
 	}
 
-	public Category getCategory() { return category; }
-
 	/** A rat, spider or bat: the weak monsters that drop the first frame. */
 	public boolean isWeak() { return category == Category.WEAK; }
 
@@ -77,12 +79,6 @@ public enum EnemyType
 	public boolean isLarge() { return category == Category.LARGE; }
 
 	public boolean isDemiBoss() { return category == Category.DEMI; }
-
-	/** The name in instructions, e.g. "dark beast". */
-	public String getLabel() { return label; }
-
-	/** The weapon type whose component this demi drops on a first kill; null for anything but a demi. */
-	public WeaponType getDrop() { return drop; }
 
 	/** The demi that drops this weapon type's component. */
 	public static EnemyType ofDrop(WeaponType type)

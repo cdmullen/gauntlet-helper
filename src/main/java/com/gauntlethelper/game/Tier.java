@@ -28,22 +28,22 @@
 
 package com.gauntlethelper.game;
 
+import lombok.*;
+
 /**
  * The three crafted tiers weapons and armor share, lowest first: a type's items are indexed by ordinal(). Wherever an
  * owned tier is kept, null means no tier is owned.
  */
+@Getter
+@RequiredArgsConstructor
 public enum Tier
 {
 	BASIC("Basic"),
 	ATTUNED("Attuned"),
 	PERFECTED("Perfected");
 
-	private final String label;
-
-	Tier(String label) { this.label = label; }
-
 	/** The tier's name in craft labels, e.g. "Attuned". */
-	public String getLabel() { return label; }
+	private final String label;
 
 	/** The tier above this one, or null above PERFECTED. */
 	public Tier getNext() { return this == PERFECTED ? null : values()[ordinal() + 1]; }

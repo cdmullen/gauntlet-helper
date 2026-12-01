@@ -28,23 +28,17 @@
 
 package com.gauntlethelper.map;
 
-import com.gauntlethelper.game.EnemyType;
-import com.gauntlethelper.game.ObjectKind;
-import com.gauntlethelper.plan.GroundLoot;
-import com.gauntlethelper.plan.Requirement;
-import java.util.Collections;
-import java.util.EnumMap;
-import java.util.EnumSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.OptionalInt;
-import java.util.Set;
-import net.runelite.api.coords.WorldPoint;
+import com.gauntlethelper.game.*;
+import com.gauntlethelper.plan.*;
+import java.util.*;
+import lombok.*;
+import net.runelite.api.coords.*;
 
 /** A persistent room in one attempt. Public access is read-only; contents are observed, never predicted. */
 public final class GauntletRoom
 {
+	@Getter
+	@RequiredArgsConstructor
 	public enum Direction
 	{
 		NORTH(0, 1),
@@ -52,19 +46,10 @@ public final class GauntletRoom
 		SOUTH(0, -1),
 		WEST(-1, 0);
 
-		private final int dx;
-		private final int dy;
-
-		Direction(int dx, int dy)
-		{
-			this.dx = dx;
-			this.dy = dy;
-		}
-
 		/** The room column step toward this side: east +1, west -1. */
-		public int getDx() { return dx; }
+		private final int dx;
 		/** The room row step toward this side: north +1, south -1. */
-		public int getDy() { return dy; }
+		private final int dy;
 	}
 
 	public enum Connection
@@ -90,71 +75,54 @@ public final class GauntletRoom
 		ABSENT
 	}
 
+	@Getter
+	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 	public static final class ResourceNode
 	{
 		private final WorldPoint location;
 		private final ObjectKind kind;
 		private final boolean active;
-
-		ResourceNode(WorldPoint location, ObjectKind kind, boolean active)
-		{
-			this.location = location;
-			this.kind = kind;
-			this.active = active;
-		}
-
-		public WorldPoint getLocation() { return location; }
-		public ObjectKind getKind() { return kind; }
-		public boolean isActive() { return active; }
-
-		/** Node count is known; the server's remaining harvest yield is not. */
-		OptionalInt getRemainingYield() { return active ? OptionalInt.empty() : OptionalInt.of(0); }
 	}
 
+	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 	public static final class Enemy
 	{
+		@Getter
 		private final long key;
-		private final int npcId, npcIndex, observedTick;
+		private final int npcId, npcIndex;
+		@Getter
 		private final EnemyType type;
+		@Getter
 		private final WorldPoint location;
+		@Getter
 		private final EnemyState state;
+		@Getter
 		private final boolean visible;
+		@Getter
+		private final int observedTick;
 
-		Enemy(long key, int npcId, int index, EnemyType type, WorldPoint location, EnemyState state, boolean visible, int tick)
-		{
-			this.key = key;
-			this.npcId = npcId;
-			this.npcIndex = index;
-			this.type = type;
-			this.location = location;
-			this.state = state;
-			this.visible = visible;
-			this.observedTick = tick;
-		}
-
-		public long getKey() { return key; }
-		public EnemyType getType() { return type; }
-		public WorldPoint getLocation() { return location; }
-		public EnemyState getState() { return state; }
 		public boolean isAlive() { return state == EnemyState.ALIVE; }
 		public boolean isDemiBoss() { return type.isDemiBoss(); }
-		public boolean isVisible() { return visible; }
-		public int getObservedTick() { return observedTick; }
 		Enemy withState(EnemyState next, boolean visible, int tick)
 		{
 			return new Enemy(key, npcId, npcIndex, type, location, next, visible, tick);
 		}
 	}
 
+	@Getter
 	private final int row, column;
+	@Getter
 	private final boolean startingRoom;
-	private boolean discovered, visited, contentsObserved, demiSearchChecked;
+	@Getter
+	private boolean discovered, visited, demiSearchChecked;
+	private boolean contentsObserved;
 	private final Map<WorldPoint, ResourceNode> resources = new LinkedHashMap<>();
 	private final Map<Long, Enemy> enemies = new LinkedHashMap<>();
 	/** Every enemy type ever observed here, kept after the enemy dies or unloads. */
 	private final Set<EnemyType> seenTypes = EnumSet.noneOf(EnemyType.class);
 	private final Map<WorldPoint, ObjectKind> facilities = new LinkedHashMap<>();
 	private final Map<Direction, Connection> connections = new EnumMap<>(Direction.class);
+	@Getter
 	private List<GroundLoot.Entry> loot = Collections.emptyList();
 
 	GauntletRoom(int row, int column, int startIndex)
@@ -172,10 +140,7 @@ public final class GauntletRoom
 			connections.put(Direction.WEST, Connection.UNKNOWN);
 	}
 
-	public int getRow() { return row; }
-	public int getColumn() { return column; }
 	public int getIndex() { return row * GauntletMap.SIZE + column; }
-	public boolean isStartingRoom() { return startingRoom; }
 	public boolean isHunllefRoom() { return row == 3 && column == 3; }
 	public boolean isPerimeter() { return row == 0 || row == 6 || column == 0 || column == 6; }
 
@@ -192,12 +157,8 @@ public final class GauntletRoom
 		return row == 3 && (column == 0 || column == 6) || column == 3 && (row == 0 || row == 6);
 	}
 
-	public boolean isDiscovered() { return discovered; }
-	public boolean isVisited() { return visited; }
-
 	/** True only after an entire room interior and its NPC collection were available to observe. */
 	public boolean hasObservedContents() { return contentsObserved; }
-	public boolean isDemiSearchChecked() { return demiSearchChecked; }
 	public List<ResourceNode> getResources() { return List.copyOf(resources.values()); }
 	public List<Enemy> getEnemies() { return List.copyOf(enemies.values()); }
 	public Map<WorldPoint, ObjectKind> getFacilities()
@@ -219,7 +180,6 @@ public final class GauntletRoom
 	/** The remembered enemy with this key, or null. */
 	Enemy findEnemy(long key) { return enemies.get(key); }
 
-	public List<GroundLoot.Entry> getLoot() { return loot; }
 	public int countResourceNodes(Requirement resource)
 	{
 		return (int) resources.values().stream().filter(n -> n.active && n.kind.resource == resource).count();

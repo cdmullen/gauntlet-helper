@@ -28,38 +28,24 @@
 
 package com.gauntlethelper.guidance;
 
-import com.gauntlethelper.game.EnemyType;
-import com.gauntlethelper.map.GauntletRoom;
-import com.gauntlethelper.plan.DemiBossPlan;
-import com.gauntlethelper.plan.GroundLoot;
-import com.gauntlethelper.plan.Requirement;
-import com.gauntlethelper.plan.Requirements;
-import com.gauntlethelper.plan.WeaponType;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.EnumSet;
-import java.util.List;
-import java.util.Set;
-import net.runelite.api.NPC;
-import net.runelite.api.Point;
-import net.runelite.api.WorldView;
-import net.runelite.api.coords.WorldArea;
-import net.runelite.api.coords.WorldPoint;
+import com.gauntlethelper.game.*;
+import com.gauntlethelper.map.*;
+import com.gauntlethelper.plan.*;
+import java.util.*;
+import lombok.*;
+import net.runelite.api.*;
+import net.runelite.api.coords.*;
 
 /**
  * The demi-room cue for Guidance: the room-stay objective
  * (DemiRoomObjective), the living loaded demis whose drop is still needed (the clickbox), the one the hunt fights
- * first in a room, and the demi room's area.
+ * first in a room.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class DemiCue
 {
 	private final Guidance guidance;
 	final DemiRoomObjective demiRoom = new DemiRoomObjective();
-
-	DemiCue(Guidance guidance)
-	{
-		this.guidance = guidance;
-	}
 
 	void reset()
 	{
@@ -136,16 +122,5 @@ final class DemiCue
 				return npc;
 		}
 		return null;
-	}
-
-	WorldArea getRoomArea()
-	{
-		GauntletRoom room = demiRoom.getRoom();
-		WorldView view = guidance.client == null ? null : guidance.client.getTopLevelWorldView();
-		if (room == null || view == null || !guidance.opening.isInitialized() || guidance.attempt.isInventorySpaceReturn() || guidance.attempt.isHomeReturn())
-			return null;
-		Point center = guidance.opening.getRoomCenter(guidance.gauntletMap.getRelative(room));
-		int radius = guidance.opening.getRoomPitch() / 2 - 1;
-		return new WorldArea(center.getX() - radius, center.getY() - radius, radius * 2 + 1, radius * 2 + 1, view.getPlane());
 	}
 }

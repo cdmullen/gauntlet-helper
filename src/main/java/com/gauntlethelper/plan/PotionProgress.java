@@ -27,12 +27,8 @@
  */
 
 package com.gauntlethelper.plan;
+import static net.runelite.api.gameval.ItemID.*;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_CRYSTAL_SHARD_CRUSHED_HM;
-import static net.runelite.api.gameval.ItemID.GAUNTLET_POTION_1;
-import static net.runelite.api.gameval.ItemID.GAUNTLET_POTION_2;
-import static net.runelite.api.gameval.ItemID.GAUNTLET_POTION_3;
-import static net.runelite.api.gameval.ItemID.GAUNTLET_POTION_4;
-import static net.runelite.api.gameval.ItemID.GAUNTLET_POTION_UNFINISHED;
 
 /**
  * Attempt-local craft credit in potions, one per Grym leaf. Drinking, decanting and retrieving dropped potions do not

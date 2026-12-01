@@ -28,11 +28,9 @@
 
 package com.gauntlethelper.plan;
 
-import com.gauntlethelper.game.GauntletIds;
-import java.util.ArrayList;
-import java.util.List;
-import net.runelite.api.MenuAction;
-import net.runelite.api.MenuEntry;
+import com.gauntlethelper.game.*;
+import java.util.*;
+import net.runelite.api.*;
 import net.runelite.api.gameval.ObjectID;
 
 /**

@@ -28,33 +28,19 @@
 
 package com.gauntlethelper.overlay;
 
-import com.gauntlethelper.config.GauntletHelperConfig;
-import com.gauntlethelper.game.EnemyType;
-import com.gauntlethelper.game.GauntletMode;
-import com.gauntlethelper.map.GauntletMap;
-import com.gauntlethelper.map.GauntletRoom;
-import com.gauntlethelper.plan.Requirement;
-import java.awt.AlphaComposite;
-import java.awt.BasicStroke;
-import java.awt.Color;
-import java.awt.Composite;
-import java.awt.Dimension;
-import java.awt.Graphics2D;
-import java.awt.Image;
-import java.awt.Rectangle;
-import java.awt.RenderingHints;
-import java.awt.Stroke;
-import java.awt.geom.Rectangle2D;
-import java.awt.image.BufferedImage;
-import java.util.ArrayList;
-import java.util.Arrays;
+import com.gauntlethelper.config.*;
+import com.gauntlethelper.game.*;
+import com.gauntlethelper.map.*;
+import com.gauntlethelper.plan.*;
+import java.awt.*;
+import java.awt.geom.*;
+import java.awt.image.*;
+import java.util.*;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Supplier;
-import net.runelite.client.ui.overlay.components.BackgroundComponent;
-import net.runelite.client.ui.overlay.components.ComponentConstants;
-import net.runelite.client.util.ImageUtil;
+import java.util.concurrent.*;
+import java.util.function.*;
+import net.runelite.client.ui.overlay.components.*;
+import net.runelite.client.util.*;
 
 /**
  * The room map in the look of the Gauntlet Map plugin: its room tiles (resources under gauntletmap/, BSD 2-Clause,
@@ -537,14 +523,6 @@ final class GauntletMapStyle
 		image = build.get();
 		BufferedImage stored = tiles.putIfAbsent(key, image);
 		return stored != null ? stored : image;
-	}
-
-	/** Swaps the tile cache for the given map and returns the one it replaces. */
-	static Map<String, BufferedImage> replaceCache(Map<String, BufferedImage> cache)
-	{
-		Map<String, BufferedImage> old = tiles;
-		tiles = cache;
-		return old;
 	}
 
 	/** What a room draws at the given size with no plan. */

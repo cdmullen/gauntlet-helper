@@ -28,34 +28,22 @@
 
 package com.gauntlethelper.guidance;
 
-import com.gauntlethelper.game.ObjectKind;
-import com.gauntlethelper.map.GauntletMap;
-import com.gauntlethelper.map.GauntletRoom;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
-import net.runelite.api.NPC;
-import net.runelite.api.Player;
-import net.runelite.api.Point;
-import net.runelite.api.Tile;
-import net.runelite.api.TileObject;
-import net.runelite.api.WorldView;
-import net.runelite.api.coords.LocalPoint;
-import net.runelite.api.coords.WorldPoint;
-import net.runelite.api.gameval.VarbitID;
+import com.gauntlethelper.game.*;
+import com.gauntlethelper.map.*;
+import java.util.*;
+import lombok.*;
+import net.runelite.api.*;
+import net.runelite.api.coords.*;
+import net.runelite.api.gameval.*;
 
 /**
  * Observes the loaded scene, map varbits and NPCs into Guidance's persistent per-attempt dungeon map. Writes only
  * the map; guidance targets stay in Guidance.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class MapObserver
 {
 	private final Guidance guidance;
-
-	MapObserver(Guidance guidance)
-	{
-		this.guidance = guidance;
-	}
 
 	void refreshGlobalMap(WorldView view, Player player, Tile[][] tiles)
 	{

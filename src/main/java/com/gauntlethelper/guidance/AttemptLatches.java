@@ -28,7 +28,8 @@
 
 package com.gauntlethelper.guidance;
 
-import com.gauntlethelper.plan.Requirements;
+import com.gauntlethelper.plan.*;
+import lombok.*;
 
 /**
  * The attempt's guidance state that Guidance and its helpers share, apart from the target and path (GuidanceState).
@@ -37,24 +38,36 @@ import com.gauntlethelper.plan.Requirements;
 final class AttemptLatches
 {
 	// Per update: the plan being followed.
+	@Getter(AccessLevel.PACKAGE)
 	private Requirements navigationPlan;
 
 	// Home return: where the player is and why this update's task heads home. The space return latches across
 	// updates until home (or ready); the others are decided afresh each update.
+	@Getter(AccessLevel.PACKAGE)
 	private boolean atHome;
+	@Getter(AccessLevel.PACKAGE)
 	private boolean inventorySpaceReturn;
 	/** The crystal was used for the space return: the slot it leaves doesn't release the return. */
+	@Getter(AccessLevel.PACKAGE)
 	private boolean spaceReturnTeleported;
+	@Getter(AccessLevel.PACKAGE)
 	private boolean homeReturn;
+	@Getter(AccessLevel.PACKAGE)
 	private boolean staffReturn;
+	@Getter(AccessLevel.PACKAGE)
 	private boolean tripTeleport;
 	/** The demi search is heading outward, away from home. */
+	@Getter(AccessLevel.PACKAGE)
 	private boolean outwardTrip;
 
 	// Opening loop: its shard budget, its home visit and the outward room check that follows it; the fish allowance, which also limits the demi hunt.
+	@Getter(AccessLevel.PACKAGE)
 	private int fishAllowance = Integer.MAX_VALUE;
+	@Getter(AccessLevel.PACKAGE)
 	private int openingShardTarget;
+	@Getter(AccessLevel.PACKAGE)
 	private boolean openingHomeFinished;
+	@Getter(AccessLevel.PACKAGE)
 	private boolean outerRoomChecked;
 
 	/** The first home visit after the circle. */
@@ -72,6 +85,7 @@ final class AttemptLatches
 	private boolean firstHomeArrived;
 
 	/** Time low at home left an armor upgrade the held shards can't pay for: it stays out of reach until the attempt ends. */
+	@Getter(AccessLevel.PACKAGE)
 	private boolean upgradesOutOfReach;
 
 	// Instruction text: the current task's own wording, shown instead of the target's label.
@@ -117,16 +131,6 @@ final class AttemptLatches
 		homeReturn = false;
 	}
 
-	Requirements getNavigationPlan() { return navigationPlan; }
-
-	boolean isAtHome() { return atHome; }
-	boolean isInventorySpaceReturn() { return inventorySpaceReturn; }
-	boolean isSpaceReturnTeleported() { return spaceReturnTeleported; }
-	boolean isHomeReturn() { return homeReturn; }
-	boolean isStaffReturn() { return staffReturn; }
-	boolean isTripTeleport() { return tripTeleport; }
-	boolean isOutwardTrip() { return outwardTrip; }
-
 	boolean isReturningHome() { return inventorySpaceReturn || homeReturn || !atHome && (staffReturn || tripTeleport); }
 
 	/** Where the player stands this update (spawn room, or beside the bowl before the grid is known). */
@@ -142,16 +146,10 @@ final class AttemptLatches
 	}
 
 	void startHomeReturn() { homeReturn = true; }
-	boolean isUpgradesOutOfReach() { return upgradesOutOfReach; }
 	void latchUpgradesOutOfReach() { upgradesOutOfReach = true; }
 	void startStaffReturn() { staffReturn = true; }
 	void startTripTeleport() { tripTeleport = true; }
 	void startOutwardTrip() { outwardTrip = true; }
-
-	int getFishAllowance() { return fishAllowance; }
-	int getOpeningShardTarget() { return openingShardTarget; }
-	boolean isOpeningHomeFinished() { return openingHomeFinished; }
-	boolean isOuterRoomChecked() { return outerRoomChecked; }
 
 	void planOpeningShards(int target) { openingShardTarget = target; }
 	void allowFish(int allowance) { fishAllowance = allowance; }

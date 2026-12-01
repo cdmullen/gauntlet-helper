@@ -28,25 +28,14 @@
 
 package com.gauntlethelper.overlay;
 
-import com.gauntlethelper.GauntletHelperPlugin;
-import com.gauntlethelper.config.GauntletHelperConfig;
-import com.gauntlethelper.game.EnemyType;
-import java.awt.BasicStroke;
-import java.awt.Color;
-import java.awt.Dimension;
-import java.awt.Graphics2D;
-import java.awt.Polygon;
-import java.awt.Stroke;
-import javax.inject.Inject;
-import net.runelite.api.Client;
-import net.runelite.api.NPC;
-import net.runelite.api.Perspective;
-import net.runelite.api.WorldView;
-import net.runelite.api.coords.LocalPoint;
-import net.runelite.api.coords.WorldArea;
-import net.runelite.client.ui.overlay.Overlay;
-import net.runelite.client.ui.overlay.OverlayLayer;
-import net.runelite.client.ui.overlay.OverlayPosition;
+import com.gauntlethelper.*;
+import com.gauntlethelper.config.*;
+import com.gauntlethelper.game.*;
+import java.awt.*;
+import javax.inject.*;
+import net.runelite.api.*;
+import net.runelite.api.coords.*;
+import net.runelite.client.ui.overlay.*;
 
 /**
  * Every living demi in view, in its type's color, on its true tile. Separate from the needed-demi clickbox, which

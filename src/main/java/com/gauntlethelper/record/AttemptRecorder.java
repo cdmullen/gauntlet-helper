@@ -28,36 +28,16 @@
 
 package com.gauntlethelper.record;
 
-import com.google.gson.Gson;
-import com.google.gson.JsonArray;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonPrimitive;
-import java.io.IOException;
-import java.io.Writer;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Iterator;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
-import java.util.TreeSet;
-import java.util.concurrent.Executor;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
-import net.runelite.client.util.Filepath;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.google.gson.*;
+import java.io.*;
+import java.time.*;
+import java.time.format.*;
+import java.util.*;
+import java.util.concurrent.*;
+import java.util.stream.*;
+import lombok.*;
+import lombok.extern.slf4j.*;
+import net.runelite.client.util.*;
 
 /**
  * Default-off attempt recorder: one JSON line per tick with only what changed since the previous tick, so a live run
@@ -77,6 +57,7 @@ import org.slf4j.LoggerFactory;
  *
  * <p>State is owned by the client thread; file writes run on a single background thread.</p>
  */
+@Slf4j
 public final class AttemptRecorder
 {
 	public static final int FORMAT = 11;
@@ -89,7 +70,6 @@ public final class AttemptRecorder
 	public static final String MOVING_SET = "npc";
 	/** A "key-" value meaning every member of the previous tick was removed. */
 	public static final String ALL_REMOVED = "*";
-	private static final Logger log = LoggerFactory.getLogger(AttemptRecorder.class);
 	private static final DateTimeFormatter FILE_TIME = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
 
 	/** Opens the writer for one attempt file. Called on the writer thread. */
@@ -107,16 +87,11 @@ public final class AttemptRecorder
 	}
 
 	/** A recording file and when it was last written, for choosing which old recordings to delete. */
+	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 	static final class StoredRecording
 	{
 		final String path;
 		final long modified;
-
-		StoredRecording(String path, long modified)
-		{
-			this.path = path;
-			this.modified = modified;
-		}
 	}
 
 	/** Where the attempts folder lives; called on the writer thread, since finding it may touch the disk. */
@@ -133,6 +108,7 @@ public final class AttemptRecorder
 	private final Map<String, TreeSet<String>> lastSets = new HashMap<>();
 	private final List<String> pendingEvents = new ArrayList<>();
 	private String result;
+	@Getter
 	private boolean recording;
 	// This attempt's recording failed: no new one starts until endAttempt.
 	private boolean attemptFailed;
@@ -165,11 +141,6 @@ public final class AttemptRecorder
 		this.sink = sink;
 		this.writer = writer;
 		this.ownedWriter = writer instanceof ExecutorService ? (ExecutorService) writer : null;
-	}
-
-	public boolean isRecording()
-	{
-		return recording;
 	}
 
 	/**
@@ -456,37 +427,6 @@ public final class AttemptRecorder
 		return before.substring(hash + 1, at + 1) + newTokens[0] + (local == null ? "" : " " + local);
 	}
 
-	/** The member after a move entry from {@link #describeMove}: its tile and local point replaced in place. */
-	public static String applyMove(String member, String move)
-	{
-		int at = member.indexOf('@');
-		String[] tokens = member.substring(at + 1).split(" ");
-		String[] change = move.substring(move.indexOf('@') + 1).split(" ");
-		tokens[0] = change[0];
-		for (int i = 1; i < tokens.length; i++)
-		{
-			if (tokens[i].startsWith("l="))
-			{
-				tokens[i] = change[1];
-			}
-		}
-		return member.substring(0, at + 1) + String.join(" ", tokens);
-	}
-
-	/** The index a move entry ("index@x,y ...") names. */
-	public static String getMoveIndex(String move)
-	{
-		return move.substring(0, move.indexOf('@'));
-	}
-
-	/** The index of a member ("id#index@x,y ..."), or "" for a member without one. */
-	public static String getMemberIndex(String member)
-	{
-		int hash = member.indexOf('#');
-		int at = member.indexOf('@');
-		return hash < 0 || at < hash ? "" : member.substring(hash + 1, at);
-	}
-
 	/** Ends the current recording, if any. */
 	public void stop(int tick, String reason)
 	{
@@ -611,16 +551,12 @@ public final class AttemptRecorder
 	}
 
 	/** Attempt files below the attempts directory; only the writer thread uses it. */
+	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 	private static final class FileSink implements Sink
 	{
 		private final DirectoryProvider directory;
 		private Filepath root;
 		private Filepath current;
-
-		FileSink(DirectoryProvider directory)
-		{
-			this.directory = directory;
-		}
 
 		@Override
 		public Writer open(String fileName) throws IOException

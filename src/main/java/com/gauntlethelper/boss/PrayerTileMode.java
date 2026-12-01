@@ -28,15 +28,16 @@
 
 package com.gauntlethelper.boss;
 
+import lombok.*;
+
 /** Hunllef tile color modes; values and labels match The Gauntlet's PrayerTileOutline options. */
+@RequiredArgsConstructor
 public enum PrayerTileMode
 {
 	OFF("Off"),
 	ON("On"),
 	INVERTED("Inverted");
 	private final String name;
-
-	PrayerTileMode(String name) { this.name = name; }
 	@Override
 	public String toString() { return name; }
 }

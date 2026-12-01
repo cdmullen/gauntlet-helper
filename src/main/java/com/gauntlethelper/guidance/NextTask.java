@@ -28,30 +28,20 @@
 
 package com.gauntlethelper.guidance;
 
-import com.gauntlethelper.game.ObjectKind;
-import com.gauntlethelper.map.GauntletMap;
-import com.gauntlethelper.map.GauntletRoom;
-import com.gauntlethelper.plan.DemiBossPlan;
-import com.gauntlethelper.plan.HomeCraftPlan;
-import com.gauntlethelper.plan.Requirement;
-import com.gauntlethelper.plan.Requirements;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import net.runelite.api.NPC;
-import net.runelite.api.Point;
-import net.runelite.api.TileObject;
-import net.runelite.api.coords.WorldPoint;
+import com.gauntlethelper.game.*;
+import com.gauntlethelper.map.*;
+import com.gauntlethelper.plan.*;
+import java.util.*;
+import lombok.*;
+import net.runelite.api.*;
+import net.runelite.api.coords.*;
 
 /**
  * The Next preview for Guidance: `update` chooses Next with the ordered `NEXT_STEPS` list (the first NextDecision
  * wins) and `publish` writes it to GuidanceState, with Next's path from where the current path ends. The home tasks whose
  * Next is fixed call previewStation, previewNext and previewDeparture, which publish the same way.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class NextTask
 {
 	/** One way to choose Next: its NextDecision, so the steps after it don't run, else null. */
@@ -71,12 +61,6 @@ final class NextTask
 
 	private final Guidance guidance;
 	private final GuidanceState targeting;
-
-	NextTask(Guidance guidance, GuidanceState targeting)
-	{
-		this.guidance = guidance;
-		this.targeting = targeting;
-	}
 
 	/** Chooses Next, then publishes it with its path from where the current path ends. */
 	void update(Requirements plan)

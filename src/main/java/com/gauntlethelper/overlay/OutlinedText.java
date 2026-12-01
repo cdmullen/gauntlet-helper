@@ -28,12 +28,9 @@
 
 package com.gauntlethelper.overlay;
 
-import java.awt.Color;
-import java.awt.Graphics2D;
-import java.awt.Rectangle;
-import java.awt.Shape;
+import java.awt.*;
+import net.runelite.api.*;
 import net.runelite.api.Point;
-import net.runelite.api.TileObject;
 
 /**
  * World captions with a full 1px black outline, so a yellow "Pick grym leaf" stays readable on the yellow grym root and

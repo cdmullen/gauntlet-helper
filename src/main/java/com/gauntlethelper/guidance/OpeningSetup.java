@@ -28,33 +28,28 @@
 
 package com.gauntlethelper.guidance;
 
-import com.gauntlethelper.game.ObjectKind;
-import com.gauntlethelper.map.GauntletMap;
-import com.gauntlethelper.map.GauntletRoom;
-import com.gauntlethelper.map.MapCoordinates;
-import com.gauntlethelper.plan.OpeningBudget;
-import com.gauntlethelper.plan.Requirements;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import net.runelite.api.GameObject;
-import net.runelite.api.Player;
-import net.runelite.api.Point;
-import net.runelite.api.TileObject;
-import net.runelite.api.coords.WorldPoint;
-import net.runelite.api.gameval.VarbitID;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.gauntlethelper.game.*;
+import com.gauntlethelper.map.*;
+import com.gauntlethelper.plan.*;
+import java.util.*;
+import lombok.*;
+import lombok.extern.slf4j.*;
+import net.runelite.api.*;
+import net.runelite.api.coords.*;
+import net.runelite.api.gameval.*;
 
 /**
  * Opening setup and orientation for Guidance: locating spawn, the physical Hunllef side and map orientation, the
  * first-room latch, and opening-loop position observation.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+@Slf4j
 final class OpeningSetup
 {
-	private static final Logger log = LoggerFactory.getLogger(OpeningSetup.class);
 	private final Guidance guidance;
+	@Getter(AccessLevel.PACKAGE)
 	private boolean awaitingOpeningOrientation;
+	@Getter(AccessLevel.PACKAGE)
 	private boolean initialDoorScanNeeded;
 	int openingStartRoom = -1; // World-oriented start encoding (from the physical Hunllef side).
 	private int mapStartRoom = -1; // Raw GAUNTLET_START varbit.
@@ -63,33 +58,18 @@ final class OpeningSetup
 	private MapCoordinates.Orientation mapOrientation = MapCoordinates.Orientation.IDENTITY;
 	String openingWaitReason;
 	// The first-room latch: private, each change has a method named for it (finishFirstRoom, latchFirstDoor, ...).
+	@Getter(AccessLevel.PACKAGE)
 	private Point pendingPassageRoom;
+	@Getter(AccessLevel.PACKAGE)
 	private WorldPoint firstDoorLocation;
+	@Getter(AccessLevel.PACKAGE)
 	private Point firstRoom;
+	@Getter(AccessLevel.PACKAGE)
 	private boolean firstRoomOpened;
+	@Getter(AccessLevel.PACKAGE)
 	private boolean firstRoomEntered;
+	@Getter(AccessLevel.PACKAGE)
 	private boolean firstRoomFinished;
-
-	OpeningSetup(Guidance guidance)
-	{
-		this.guidance = guidance;
-	}
-
-	boolean isAwaitingOpeningOrientation() { return awaitingOpeningOrientation; }
-
-	boolean isInitialDoorScanNeeded() { return initialDoorScanNeeded; }
-
-	Point getPendingPassageRoom() { return pendingPassageRoom; }
-
-	WorldPoint getFirstDoorLocation() { return firstDoorLocation; }
-
-	Point getFirstRoom() { return firstRoom; }
-
-	boolean isFirstRoomOpened() { return firstRoomOpened; }
-
-	boolean isFirstRoomEntered() { return firstRoomEntered; }
-
-	boolean isFirstRoomFinished() { return firstRoomFinished; }
 
 	/** The first room is open and its work not yet finished: guidance stays on it. */
 	boolean isFirstRoomFocus()

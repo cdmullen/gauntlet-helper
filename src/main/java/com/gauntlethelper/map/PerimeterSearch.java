@@ -27,26 +27,22 @@
  */
 
 package com.gauntlethelper.map;
-import com.gauntlethelper.plan.DemiBossPlan;
-import com.gauntlethelper.plan.DemiBossTracker;
-import com.gauntlethelper.plan.Requirement;
-import com.gauntlethelper.plan.Requirements;
-import com.gauntlethelper.plan.WeaponType;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Set;
-import java.util.function.Predicate;
-import java.util.function.ToIntFunction;
-import net.runelite.api.Point;
+import com.gauntlethelper.plan.*;
+import java.util.*;
+import java.util.function.*;
+import lombok.*;
+import net.runelite.api.*;
 
 /** Stable adjacent-first perimeter circuit. Shortcuts use observed targets or cheaper guaranteed legs. */
 public final class PerimeterSearch
 {
+	@Getter
 	private int direction;
 	/** The upgrades missing when the destination was chosen; null before the first choice. */
 	private Set<WeaponType> missingUpgrades;
-	private Point destination, lastRoom;
+	@Getter
+	private Point destination;
+	private Point lastRoom;
 
 	public void reset()
 	{
@@ -67,8 +63,6 @@ public final class PerimeterSearch
 		return copy;
 	}
 
-	public int getDirection() { return direction; }
-	public Point getDestination() { return destination; }
 	public void prefer(Point room, Requirements plan)
 	{
 		destination = room;

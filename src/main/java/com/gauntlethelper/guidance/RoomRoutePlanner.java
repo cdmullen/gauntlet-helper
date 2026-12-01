@@ -28,17 +28,9 @@
 
 package com.gauntlethelper.guidance;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.TreeMap;
-import net.runelite.api.Point;
+import java.util.*;
+import lombok.*;
+import net.runelite.api.*;
 
 /** Walking tour through observed needed nodes, including interaction sides and the planned exit. */
 public final class RoomRoutePlanner
@@ -66,16 +58,11 @@ public final class RoomRoutePlanner
 		}
 	}
 
+	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 	private static final class Contact
 	{
 		final int node;
 		final Point tile;
-
-		Contact(int node, Point tile)
-		{
-			this.node = node;
-			this.tile = tile;
-		}
 	}
 
 	private static final class Tour
@@ -94,17 +81,11 @@ public final class RoomRoutePlanner
 	}
 
 	/** A first stop, the tiles it was from the player when first chosen and the fewest it has been since. */
+	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 	private static final class HeldStop
 	{
 		final String node;
 		final int chosenReach, nearestReach;
-
-		HeldStop(String node, int chosenReach, int nearestReach)
-		{
-			this.node = node;
-			this.chosenReach = chosenReach;
-			this.nearestReach = nearestReach;
-		}
 	}
 
 	private String cachedKey;
@@ -127,7 +108,6 @@ public final class RoomRoutePlanner
 	 */
 	private final Map<String, HeldStop> heldStops = new HashMap<>();
 	private List<LocalPathfinder.Goal> cachedNodes;
-	private int builds;
 
 	public void reset()
 	{
@@ -141,7 +121,6 @@ public final class RoomRoutePlanner
 		cachedNodes = null;
 	}
 
-	int getBuildCount() { return builds; }
 	private static final Comparator<LocalPathfinder.Goal> GEOMETRY = Comparator.comparingInt((LocalPathfinder.Goal g) -> g.minX)
 			.thenComparingInt(g -> g.minY)
 			.thenComparingInt(g -> g.maxX)
@@ -196,7 +175,6 @@ public final class RoomRoutePlanner
 				|| route.findPath(cachedContacts.get(cached.contacts.get(0)).tile.getX(),
 				cachedContacts.get(cached.contacts.get(0)).tile.getY()).isEmpty())
 		{
-			builds++;
 			cachedKey = key;
 			cachedGrid = route.getGrid();
 			List<Contact> contacts = new ArrayList<>();

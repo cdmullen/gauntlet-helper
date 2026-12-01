@@ -28,36 +28,22 @@
 
 package com.gauntlethelper.plan;
 
-import com.gauntlethelper.game.ArmorSlot;
-import com.gauntlethelper.game.Tier;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.TreeMap;
+import com.gauntlethelper.game.*;
+import java.util.*;
+import lombok.*;
+import static net.runelite.api.gameval.ItemID.*;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_BARK_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_COMBO_FOOD_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_CRYSTAL_SHARD_CRUSHED_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_CRYSTAL_SHARD_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_FIBRE_HM;
-import static net.runelite.api.gameval.ItemID.GAUNTLET_FOOD;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_HERB_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_MAGIC_T1_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_MAGIC_T2_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_ORE_HM;
-import static net.runelite.api.gameval.ItemID.GAUNTLET_PESTLE;
-import static net.runelite.api.gameval.ItemID.GAUNTLET_POTION_3;
-import static net.runelite.api.gameval.ItemID.GAUNTLET_POTION_UNFINISHED;
-import static net.runelite.api.gameval.ItemID.GAUNTLET_RAW_FOOD;
-import static net.runelite.api.gameval.ItemID.GAUNTLET_SCEPTRE;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_SCEPTRE_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_TELEPORT_CRYSTAL_HM;
-import static net.runelite.api.gameval.ItemID.GAUNTLET_VIAL_EMPTY;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_VIAL_EMPTY_HM;
-import static net.runelite.api.gameval.ItemID.GAUNTLET_VIAL_WATER;
 
 /** Forecasts inventory changes on copied state for route planning. */
 public final class Simulation
@@ -83,36 +69,25 @@ public final class Simulation
 		public boolean isInventoryOnly() { return this == DROP_TOOL || this == EQUIP || this == MIX || this == GRIND; }
 	}
 
+	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 	public static final class Operation
 	{
 		public final Kind kind;
 		public final int itemId, quantity;
 		public final String label;
-
-		Operation(Kind kind, int id, int quantity, String label)
-		{
-			this.kind = kind;
-			this.itemId = id;
-			this.quantity = quantity;
-			this.label = label;
-		}
 	}
 
+	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 	public static final class Capacity
 	{
 		public final int additionalSlots, peakSlots, rawToStore, cookedToStore;
-
-		Capacity(int additional, int peak, int raw, int cooked)
-		{
-			additionalSlots = additional;
-			peakSlots = peak;
-			rawToStore = raw;
-			cookedToStore = cooked;
-		}
 	}
 
 	private final Map<Integer, Integer> held, worn;
-	private int used, peak, storedRaw, storedCooked, craftedPotions;
+	int used;
+	private int peak, craftedPotions;
+	@Getter
+	private int storedRaw, storedCooked;
 	/** The first loop's forecast: dust is ground at home, not on the way (InventoryAdvice.buildActions). */
 	private boolean grindAtHomeOnly;
 	private final Requirements goal;
@@ -176,10 +151,7 @@ public final class Simulation
 		return cachedPlan;
 	}
 
-	int getUsedSlots() { return used; }
 	public int getPeakSlots() { return peak; }
-	public int getStoredRaw() { return storedRaw; }
-	public int getStoredCooked() { return storedCooked; }
 	public List<Operation> getOperations() { return List.copyOf(operations); }
 	public static boolean isStacked(int id)
 	{

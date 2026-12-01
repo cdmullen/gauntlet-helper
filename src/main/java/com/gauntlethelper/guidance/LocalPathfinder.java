@@ -28,23 +28,11 @@
 
 package com.gauntlethelper.guidance;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.function.BiPredicate;
-import net.runelite.api.Point;
-import static net.runelite.api.CollisionDataFlag.BLOCK_MOVEMENT_EAST;
-import static net.runelite.api.CollisionDataFlag.BLOCK_MOVEMENT_FULL;
-import static net.runelite.api.CollisionDataFlag.BLOCK_MOVEMENT_NORTH;
-import static net.runelite.api.CollisionDataFlag.BLOCK_MOVEMENT_NORTH_EAST;
-import static net.runelite.api.CollisionDataFlag.BLOCK_MOVEMENT_NORTH_WEST;
-import static net.runelite.api.CollisionDataFlag.BLOCK_MOVEMENT_SOUTH;
-import static net.runelite.api.CollisionDataFlag.BLOCK_MOVEMENT_SOUTH_EAST;
-import static net.runelite.api.CollisionDataFlag.BLOCK_MOVEMENT_SOUTH_WEST;
-import static net.runelite.api.CollisionDataFlag.BLOCK_MOVEMENT_WEST;
+import java.util.*;
+import java.util.function.*;
+import lombok.*;
+import net.runelite.api.*;
+import static net.runelite.api.CollisionDataFlag.*;
 
 /**
  * Bounded eight-direction BFS with the game's movement rules: a diagonal step costs one tile like a straight one and is
@@ -55,7 +43,9 @@ public final class LocalPathfinder
 {
 	private final int[][] flags;
 	private final boolean[][] loaded;
-	/** What routing reads, kept as a copy: each loaded tile's collision flags, -1 for a tile not loaded. */
+	/** What routing reads, kept as a copy: each loaded tile's collision flags, -1 for a tile not loaded.
+	 * Never changed after construction; callers of getGrid must not change it either. */
+	@Getter(AccessLevel.PACKAGE)
 	private final int[][] grid;
 	private final int[][] parent;
 	private final int[][] distance;
@@ -176,8 +166,6 @@ public final class LocalPathfinder
 		return new LocalPathfinder(flags, mask, sx, sy);
 	}
 
-	/** The walkable grid this route searched. Never changed after construction; callers must not change it either. */
-	int[][] getGrid() { return grid; }
 	/** Whether this route searched the same walkable grid as one kept from an earlier route. */
 	boolean hasSameGrid(int[][] other) { return Arrays.deepEquals(grid, other); }
 	/**
@@ -217,6 +205,7 @@ public final class LocalPathfinder
 				|| (y >= goal.minY && y <= goal.maxY && (x == goal.minX - 1 || x == goal.maxX + 1));
 	}
 
+	@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 	public static final class Goal
 	{
 		final int index;
@@ -267,17 +256,6 @@ public final class LocalPathfinder
 		{
 			this(index, minX, minY, maxX, maxY, exploration, false);
 		}
-
-		private Goal(int index, int minX, int minY, int maxX, int maxY, boolean exploration, boolean walkTo)
-		{
-			this.index = index;
-			this.minX = minX;
-			this.minY = minY;
-			this.maxX = maxX;
-			this.maxY = maxY;
-			this.exploration = exploration;
-			this.walkTo = walkTo;
-		}
 	}
 
 	/** Legal adjacent Light contact, with the intended crossing used to choose the interaction side. */
@@ -302,16 +280,11 @@ public final class LocalPathfinder
 		return new Goal(index, x, y, x, y, true, true);
 	}
 
+	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 	public static final class Choice
 	{
 		public final int index;
 		public final List<Point> path;
-
-		Choice(int index, List<Point> path)
-		{
-			this.index = index;
-			this.path = path;
-		}
 	}
 
 	static final int DOOR_DEPTH_ALLOWANCE = 2;

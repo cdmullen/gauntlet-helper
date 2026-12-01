@@ -28,22 +28,13 @@
 
 package com.gauntlethelper.guidance;
 
-import com.gauntlethelper.game.EnemyType;
-import com.gauntlethelper.game.GauntletMode;
-import com.gauntlethelper.game.ObjectKind;
-import com.gauntlethelper.map.GauntletMap;
-import com.gauntlethelper.map.GauntletRoom;
-import com.gauntlethelper.plan.Requirements;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import net.runelite.api.Actor;
-import net.runelite.api.NPC;
-import net.runelite.api.Player;
-import net.runelite.api.Point;
-import net.runelite.api.TileObject;
-import net.runelite.api.WorldView;
-import net.runelite.api.coords.WorldPoint;
+import com.gauntlethelper.game.*;
+import com.gauntlethelper.map.*;
+import com.gauntlethelper.plan.*;
+import java.util.*;
+import lombok.*;
+import net.runelite.api.*;
+import net.runelite.api.coords.*;
 import net.runelite.api.gameval.ItemID;
 
 /**
@@ -60,6 +51,7 @@ final class KillObjective
 	private final KillState state = new KillState();
 
 	/** The enemies remembered between ticks. */
+	@Getter(AccessLevel.PACKAGE)
 	private static final class KillState
 	{
 		/** The enemy the kill objective chose; it stays the objective in any room until it dies. */
@@ -67,8 +59,6 @@ final class KillObjective
 		/** The enemy last highlighted beside a resource task. */
 		private NPC side;
 
-		NPC getChosen() { return chosen; }
-		NPC getSide() { return side; }
 		void choose(NPC npc) { chosen = npc; }
 		void rememberSide(NPC npc) { side = npc; }
 
@@ -238,16 +228,11 @@ final class KillObjective
 		return path.size() < 2 ? null : context.map.findFrontier(path);
 	}
 
+	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 	static final class KnownEnemyRoom
 	{
 		final Point room;
 		final String instruction;
-
-		KnownEnemyRoom(Point room, String instruction)
-		{
-			this.room = room;
-			this.instruction = instruction;
-		}
 	}
 
 	/** The room returnToKnownEnemyRoom heads for, with its instruction; changes no state. Null when there is none. */
@@ -322,18 +307,12 @@ final class KillObjective
 		return route.size() - (largeOnly ? 2 : 0);
 	}
 
+	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 	static final class EnemyChoice
 	{
 		final NPC npc;
 		final List<Point> path;
 		final String reason;
-
-		EnemyChoice(NPC npc, List<Point> path, String reason)
-		{
-			this.npc = npc;
-			this.path = path;
-			this.reason = reason;
-		}
 	}
 
 	/**

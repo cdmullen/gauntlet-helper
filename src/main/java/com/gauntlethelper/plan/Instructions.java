@@ -28,12 +28,9 @@
 
 package com.gauntlethelper.plan;
 
-import com.gauntlethelper.game.ObjectKind;
-import com.gauntlethelper.game.Tier;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Locale;
+import com.gauntlethelper.game.*;
+import java.util.*;
+import lombok.*;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_CRYSTAL_SHARD_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_GENERIC_COMPONENT_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_VIAL_EMPTY_HM;
@@ -49,8 +46,11 @@ public final class Instructions
 	private static final String UPGRADE_ACTION = "Upgrade your armor at home";
 
 	private final Requirements plan;
+	@Getter
 	private final List<String> actions;
+	@Getter
 	private final String instruction;
+	@Getter
 	private final String next;
 
 	private Instructions(Requirements plan)
@@ -176,9 +176,6 @@ public final class Instructions
 	private static boolean isShort(Requirements plan, Requirement resource) { return plan.getHeldRow(resource).getMissing() > 0; }
 
 	public boolean isFor(Requirements other) { return plan == other; }
-	public List<String> getActions() { return actions; }
-	public String getInstruction() { return instruction; }
-	public String getNext() { return next; }
 
 	public static String getLoadoutName(Requirements plan)
 	{

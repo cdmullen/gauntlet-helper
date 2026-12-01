@@ -28,17 +28,16 @@
 
 package com.gauntlethelper.plan;
 
-import com.gauntlethelper.config.ArmorGoal;
-import com.gauntlethelper.config.GauntletHelperConfig;
-import com.gauntlethelper.config.WeaponPair;
-import java.util.Collections;
-import java.util.EnumSet;
-import java.util.Objects;
-import java.util.Set;
+import com.gauntlethelper.config.*;
+import java.util.*;
+import lombok.*;
 
 /** What the attempt aims for: the targets, weapon pair and armor goal, plus the potions already crafted. Immutable. */
+@Getter
+@EqualsAndHashCode
 public final class Goals
 {
+	/** The food target asked for; the plan may cap it to what the final inventory holds (Requirements.getFoodTarget). */
 	private final int foodTarget, leafTarget, craftedPotions;
 	private final WeaponPair weaponPair;
 	/** The pair's weapons plus those the attempt has committed to. */
@@ -87,35 +86,14 @@ public final class Goals
 
 	public Goals withFoodTarget(int target) { return new Goals(this, target, craftedPotions); }
 	public Goals withCraftedPotions(int crafted) { return new Goals(this, foodTarget, crafted); }
-
-	/** The food target asked for; the plan may cap it to what the final inventory holds (Requirements.getFoodTarget). */
-	public int getFoodTarget() { return foodTarget; }
-	public int getLeafTarget() { return leafTarget; }
-	public int getCraftedPotions() { return craftedPotions; }
-	public WeaponPair getWeaponPair() { return weaponPair; }
-	public Set<WeaponType> getSelection() { return selection; }
-	public int getArmorGoal() { return armorGoal; }
 	public boolean isStaffRequired() { return selection.contains(WeaponType.STAFF); }
 
 	/**
 	 * Every field as one string, for caches keyed on the goals (TripPlanner's forecast key). A new field must be added
-	 * here as well as to equals and hashCode, or a cache keeps a result planned for other goals.
+	 * here, or a cache keeps a result planned for other goals.
 	 */
 	public String buildCacheKey()
 	{
 		return foodTarget + ":" + leafTarget + ":" + craftedPotions + ":" + weaponPair + ":" + selection + ":" + armorGoal;
 	}
-
-	@Override
-	public boolean equals(Object other)
-	{
-		if (!(other instanceof Goals))
-			return false;
-		Goals that = (Goals) other;
-		return foodTarget == that.foodTarget && leafTarget == that.leafTarget && craftedPotions == that.craftedPotions
-				&& weaponPair == that.weaponPair && selection.equals(that.selection) && armorGoal == that.armorGoal;
-	}
-
-	@Override
-	public int hashCode() { return Objects.hash(foodTarget, leafTarget, craftedPotions, weaponPair, selection, armorGoal); }
 }

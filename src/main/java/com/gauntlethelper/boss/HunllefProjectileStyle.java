@@ -29,13 +29,15 @@
 
 package com.gauntlethelper.boss;
 
-import net.runelite.api.gameval.SpotanimID;
+import lombok.*;
+import net.runelite.api.gameval.*;
 
 /**
  * Graphics for Hunllef's prayer-disable orb. The raid choices are the projectile styles of the Hunllef Projectiles
  * plugin (Plugin Hub: hunllef-projectiles), which takes them from the Vardorvis Projectiles plugin; THIRD_PARTY_NOTICES.md
  * has both. Original keeps the game's own orb.
  */
+@RequiredArgsConstructor
 public enum HunllefProjectileStyle
 {
 	ORIGINAL("Original", -1),
@@ -47,16 +49,9 @@ public enum HunllefProjectileStyle
 	TOA("ToA", SpotanimID.FX_WARDENS_BOMB01);
 
 	private final String name;
-	private final int spotanimId;
-
-	HunllefProjectileStyle(String name, int spotanimId)
-	{
-		this.name = name;
-		this.spotanimId = spotanimId;
-	}
-
 	/** The replacement graphic, or -1 to leave the orb alone. */
-	public int getSpotanimId() { return spotanimId; }
+	@Getter
+	private final int spotanimId;
 
 	@Override
 	public String toString() { return name; }

@@ -28,12 +28,9 @@
 
 package com.gauntlethelper.guidance;
 
-import com.gauntlethelper.game.EnemyType;
-import com.gauntlethelper.plan.ArmorUpgrades;
-import com.gauntlethelper.plan.Inventory;
-import com.gauntlethelper.plan.Requirement;
-import com.gauntlethelper.plan.Requirements;
-import net.runelite.api.gameval.ItemID;
+import com.gauntlethelper.game.*;
+import com.gauntlethelper.plan.*;
+import net.runelite.api.gameval.*;
 
 /** Ordinary prep NPCs only. */
 public final class EnemyRules

@@ -36,7 +36,7 @@ package com.gauntlethelper.plan;
  */
 public final class FoodTargetLatch
 {
-	private boolean met;
+	boolean met;
 
 	/** The plan to guide by this tick: the same plan, or once the quota was met, one aimed at the fish still owned. */
 	public Requirements apply(Requirements plan)
@@ -48,8 +48,6 @@ public final class FoodTargetLatch
 			return plan;
 		return plan.withFoodTarget(fish.have).withStoredFood(plan.getStoredFood());
 	}
-
-	public boolean isMet() { return met; }
 
 	public void reset()
 	{

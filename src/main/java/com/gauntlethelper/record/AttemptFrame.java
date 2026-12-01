@@ -28,21 +28,18 @@
 
 package com.gauntlethelper.record;
 
-import com.gauntlethelper.config.GauntletHelperConfig;
-import java.awt.Color;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.LinkedHashMap;
+import com.gauntlethelper.config.*;
+import java.awt.*;
+import java.util.*;
 import java.util.List;
-import java.util.Map;
-import java.util.TreeMap;
-import java.util.TreeSet;
-import java.util.function.Supplier;
+import java.util.function.*;
+import lombok.*;
 
 /**
  * One tick of attempt-recorder data, built on the client thread from plain values. Values are compared with the
  * previous frame and written only when they change; sets are written as additions and removals.
  */
+@RequiredArgsConstructor
 public final class AttemptFrame
 {
 	private static final String DELTA = "=";
@@ -50,11 +47,6 @@ public final class AttemptFrame
 	final int tick;
 	public final Map<String, Object> values = new LinkedHashMap<>();
 	public final Map<String, TreeSet<String>> sets = new LinkedHashMap<>();
-
-	public AttemptFrame(int tick)
-	{
-		this.tick = tick;
-	}
 
 	/** A scalar or list value (String, Number, Boolean or List of those). Null removes the key from the record. */
 	public AttemptFrame put(String key, Object value)
@@ -173,40 +165,6 @@ public final class AttemptFrame
 		if (run > 0)
 			text.append(value).append('*').append(run);
 		return text.length() < current.length() ? text.toString() : null;
-	}
-
-	/** Whether a map value is a delta from {@link #encodeDelta} rather than a full map. */
-	public static boolean isDelta(String value)
-	{
-		return value.startsWith(DELTA);
-	}
-
-	/** The full map a delta from {@link #encodeDelta} describes, given the previous map it was written against. */
-	public static String applyDelta(String previous, String delta)
-	{
-		int colon = delta.indexOf(':');
-		String[] shift = delta.substring(DELTA.length(), colon).split(",");
-		int dx = Integer.parseInt(shift[0]);
-		int dy = Integer.parseInt(shift[1]);
-		int[][] before = decodeRunLength(previous);
-		int height = before.length == 0 ? 0 : before[0].length;
-		int[][] now = new int[before.length][height];
-		int cell = 0;
-		for (String run : delta.substring(colon + 1).split(","))
-		{
-			if (run.isEmpty())
-				continue;
-			int star = run.indexOf('*');
-			String token = run.substring(0, star);
-			int count = Integer.parseInt(run.substring(star + 1));
-			for (int i = 0; i < count; i++, cell++)
-			{
-				int x = cell / height;
-				int y = cell % height;
-				now[x][y] = token.equals(SAME) ? before[x + dx][y + dy] : Integer.parseInt(token);
-			}
-		}
-		return encodeRunLength(now);
 	}
 
 	/**

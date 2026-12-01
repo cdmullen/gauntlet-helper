@@ -28,28 +28,13 @@
 
 package com.gauntlethelper.map;
 
-import com.gauntlethelper.game.EnemyType;
-import com.gauntlethelper.game.ObjectKind;
-import com.gauntlethelper.plan.DemiBossPlan;
-import com.gauntlethelper.plan.GroundLoot;
-import com.gauntlethelper.plan.Requirement;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.IdentityHashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.PriorityQueue;
-import java.util.Set;
-import java.util.function.Function;
-import java.util.function.Predicate;
-import java.util.function.ToIntFunction;
-import net.runelite.api.Point;
-import net.runelite.api.coords.WorldPoint;
+import com.gauntlethelper.game.*;
+import com.gauntlethelper.plan.*;
+import java.util.*;
+import java.util.function.*;
+import lombok.*;
+import net.runelite.api.*;
+import net.runelite.api.coords.*;
 
 /** One run's 7x7 public map. Indexing is [row][column], north at row zero. */
 public final class GauntletMap
@@ -71,18 +56,12 @@ public final class GauntletMap
 	/** Cost of one room step; an unopened step adds one, so it only breaks ties between equally short routes. */
 	private static final int ROOM_STEP_COST = 100;
 
+	@RequiredArgsConstructor
 	public static final class SearchTarget
 	{
 		public final GauntletRoom objective;
 		public final Point waypoint;
 		private final String description;
-
-		public SearchTarget(GauntletRoom objective, Point waypoint, String description)
-		{
-			this.objective = objective;
-			this.waypoint = waypoint;
-			this.description = description;
-		}
 
 		public String getLabel()
 		{
@@ -94,6 +73,7 @@ public final class GauntletMap
 	}
 
 	/** A room waiting in a path search's queue: lowest cost first, then the earliest queued, so ties stay breadth-first. */
+	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 	private static final class QueuedRoom
 	{
 		static final Comparator<QueuedRoom> ORDER = Comparator.comparingInt((QueuedRoom room) -> room.cost).thenComparingInt(room -> room.order);
@@ -101,13 +81,6 @@ public final class GauntletMap
 		final Point point;
 		final int cost;
 		final int order;
-
-		QueuedRoom(Point point, int cost, int order)
-		{
-			this.point = point;
-			this.cost = cost;
-			this.order = order;
-		}
 	}
 
 	private GauntletRoom[][] rooms;

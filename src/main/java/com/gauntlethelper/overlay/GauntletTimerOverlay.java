@@ -28,20 +28,15 @@
 
 package com.gauntlethelper.overlay;
 
-import com.gauntlethelper.GauntletHelperPlugin;
-import com.gauntlethelper.config.GauntletHelperConfig;
-import com.gauntlethelper.game.GauntletMode;
-import java.awt.Color;
-import java.awt.Dimension;
-import java.awt.Graphics2D;
-import java.util.ArrayList;
+import com.gauntlethelper.*;
+import com.gauntlethelper.config.*;
+import com.gauntlethelper.game.*;
+import java.awt.*;
+import java.util.*;
 import java.util.List;
-import javax.inject.Inject;
-import javax.inject.Singleton;
-import net.runelite.client.ui.overlay.OverlayPanel;
-import net.runelite.client.ui.overlay.OverlayPosition;
-import net.runelite.client.ui.overlay.components.LineComponent;
-import net.runelite.client.ui.overlay.components.TitleComponent;
+import javax.inject.*;
+import net.runelite.client.ui.overlay.*;
+import net.runelite.client.ui.overlay.components.*;
 
 /**
  * The Gauntlet plugin's timer overlay, without its chat timer: elapsed preparation time, then a grayed preparation
@@ -60,8 +55,8 @@ public class GauntletTimerOverlay extends OverlayPanel
 	private final GauntletHelperPlugin plugin;
 	private final GauntletHelperConfig config;
 	// Game ticks: the entry tick and the tick Hunllef's fight started (-1 until then).
-	private long gauntletStart = -1;
-	private long hunllefStart = -1;
+	long gauntletStart = -1;
+	long hunllefStart = -1;
 	private GauntletMode mode = GauntletMode.CORRUPTED;
 
 	@Inject
@@ -103,10 +98,6 @@ public class GauntletTimerOverlay extends OverlayPanel
 		if (inBossFight && hunllefStart == -1)
 			hunllefStart = tick;
 	}
-
-	long getGauntletStart() { return gauntletStart; }
-
-	long getHunllefStart() { return hunllefStart; }
 
 	@Override
 	public Dimension render(Graphics2D graphics)

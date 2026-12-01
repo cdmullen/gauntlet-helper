@@ -28,17 +28,11 @@
 
 package com.gauntlethelper.overlay;
 
-import com.gauntlethelper.game.ArmorSlot;
-import com.gauntlethelper.game.Tier;
-import com.gauntlethelper.plan.ArmorUpgrades;
-import com.gauntlethelper.plan.Requirements;
-import com.gauntlethelper.plan.WeaponType;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import net.runelite.api.gameval.ItemID;
+import com.gauntlethelper.game.*;
+import com.gauntlethelper.plan.*;
+import java.util.*;
+import java.util.concurrent.*;
+import net.runelite.api.gameval.*;
 
 /**
  * The singing bowl menu's number key for each recipe the plan crafts, for the key line under the bowl caption. The

@@ -28,39 +28,30 @@
 
 package com.gauntlethelper.overlay;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
-import java.util.function.BooleanSupplier;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-import net.runelite.client.plugins.grounditems.GroundItemsConfig;
-import net.runelite.client.util.Text;
-import net.runelite.client.util.WildcardMatcher;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import java.util.*;
+import java.util.function.*;
+import java.util.regex.*;
+import lombok.*;
+import lombok.extern.slf4j.*;
+import net.runelite.client.plugins.grounditems.*;
+import net.runelite.client.util.*;
 
 /**
  * Read-only view of the RuneLite Ground Items settings that decide which name lines it stacks on a tile.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+@Slf4j
 public class GroundItemsSettings
 {
 	/** Ground Items' line spacing (GroundItemsOverlay.STRING_GAP). */
 	static final int LINE_GAP = 15;
 	private static final Pattern THRESHOLD = Pattern.compile("^(.+?)\\s*([<>])\\s*(\\d{1,9})$");
-	private static final Logger log = LoggerFactory.getLogger(GroundItemsSettings.class);
 
 	private final BooleanSupplier enabled;
 	private final GroundItemsConfig config;
 	private boolean unreadable;
 	private String hiddenSource, highlightSource;
 	private List<String> hidden = new ArrayList<>(), highlighted = new ArrayList<>();
-
-	GroundItemsSettings(BooleanSupplier enabled, GroundItemsConfig config)
-	{
-		this.enabled = enabled;
-		this.config = config;
-	}
 
 	/** Settings for when Ground Items can't be read: it counts as off, so the helper stacks its own names. */
 	static GroundItemsSettings disabled() { return new GroundItemsSettings(() -> false, null); }

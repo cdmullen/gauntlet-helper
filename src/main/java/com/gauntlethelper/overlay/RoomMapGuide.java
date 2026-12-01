@@ -28,32 +28,25 @@
 
 package com.gauntlethelper.overlay;
 
-import com.gauntlethelper.config.GauntletHelperConfig;
-import com.gauntlethelper.map.GauntletMap;
-import com.gauntlethelper.map.GauntletRoom;
-import com.gauntlethelper.plan.Requirement;
-import com.gauntlethelper.plan.Requirements;
-import java.awt.BasicStroke;
-import java.awt.Color;
-import java.awt.Graphics2D;
-import java.awt.Rectangle;
-import java.awt.Stroke;
-import java.awt.geom.Path2D;
-import java.awt.geom.Point2D;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.EnumSet;
+import com.gauntlethelper.config.*;
+import com.gauntlethelper.map.*;
+import com.gauntlethelper.plan.*;
+import java.awt.*;
+import java.awt.geom.*;
+import java.util.*;
 import java.util.List;
-import java.util.Set;
+import lombok.*;
 import net.runelite.api.Point;
+import net.runelite.client.util.*;
 
 /**
  * What the plan adds to the room map: which gathered resources are still short, and the rooms of the current and Next
  * tasks. Everything it draws stays inside the observed-only rule: the
  * route runs only over lit rooms and the doors seen from them, and an unlit room is outlined only where the fixed
- * layout or a door seen from a lit room already shows it.
+ * layout or a door seen from a lit room already shows it. With hideCompleted, a resource the plan has enough of loses
+ * its icon; without it every resource seen keeps one.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class RoomMapGuide
 {
 	/** No plan: every seen resource is marked and there is no route. */
@@ -94,17 +87,10 @@ final class RoomMapGuide
 
 	private final boolean hideCompleted;
 	private final Set<Requirement> shortResources;
+	@Getter(AccessLevel.PACKAGE)
 	private final GauntletRoom destination;
+	@Getter(AccessLevel.PACKAGE)
 	private final GauntletRoom next;
-
-	/** With hideCompleted, a resource the plan has enough of loses its icon; without it every resource seen keeps one. */
-	RoomMapGuide(boolean hideCompleted, Set<Requirement> shortResources, GauntletRoom destination, GauntletRoom next)
-	{
-		this.hideCompleted = hideCompleted;
-		this.shortResources = shortResources;
-		this.destination = destination;
-		this.next = next;
-	}
 
 	/**
 	 * The guide for a plan, with Hide completed resource icons as given; with no plan nothing is known to be complete,
@@ -122,8 +108,6 @@ final class RoomMapGuide
 	}
 
 	boolean isShort(Requirement resource) { return shortResources.contains(resource); }
-	GauntletRoom getDestination() { return destination; }
-	GauntletRoom getNext() { return next; }
 
 	/** Bark, linum tirinum and ore: the resources the Classic style shows as item icons rather than tiles of their own. */
 	static boolean isPlanResource(Requirement resource)
@@ -283,7 +267,7 @@ final class RoomMapGuide
 		if (!color.equals(fillBase))
 		{
 			int alpha = (int) Math.round(color.getAlpha() * CURRENT_ROOM_FILL_ALPHA);
-			fill = new Color(color.getRed(), color.getGreen(), color.getBlue(), alpha);
+			fill = ColorUtil.colorWithAlpha(color, alpha);
 			fillBase = color;
 		}
 		return fill;
@@ -318,20 +302,13 @@ final class RoomMapGuide
 	}
 
 	/** A route's line and the arrowhead at its end: the line stops at the head's base, the tip points along the last step. */
+	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 	static final class RouteLine
 	{
 		final Path2D line;
 		final Path2D head;
 		final Point2D tip;
 		final Point2D base;
-
-		RouteLine(Path2D line, Path2D head, Point2D tip, Point2D base)
-		{
-			this.line = line;
-			this.head = head;
-			this.tip = tip;
-			this.base = base;
-		}
 	}
 
 	/**
