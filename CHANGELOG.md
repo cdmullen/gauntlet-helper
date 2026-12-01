@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.1
+
+### Fixes
+
+- Spare shards are no longer marked to drop while gathering additional resources.
+- While you're out gathering the last resources, shards from gathering no longer send you back home early.
+- No more brief walking path flashing up while the teleport crystal is casting.
+- After a kill, the next enemy no longer flashes as the target before the drop appears.
+- The resource shown as Next is now the one the guide picks next, instead of switching to a different spot once the current one is done.
+- Smaller code size for Plugin Hub review. No change in behavior.
+
 ## 1.2.0
 
 ### Changes

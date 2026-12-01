@@ -103,6 +103,7 @@ final class TickContext
 		boolean shouldHighlightEnemies();
 		boolean isOrdinarySuppressed();
 		String getEnemyReason(Requirements plan, Inventory inv);
+		int getTickCount();
 		List<LocalPathfinder.Goal> findRoomExitGoals(Point room, List<TileObject> candidates);
 		ObjectKind getTaskKind();
 		boolean isResourceTask();
@@ -261,6 +262,10 @@ final class TickContext
 	boolean isOrdinarySuppressed() { return reads.isOrdinarySuppressed(); }
 	/** What an ordinary kill is for right now; null when none is needed. */
 	String getEnemyReason() { return reads.getEnemyReason(plan, inv); }
+	/** What an ordinary kill would be for with this plan and inventory, e.g. once a drop is picked up; null when none. */
+	String getEnemyReason(Requirements after, Inventory afterInv) { return reads.getEnemyReason(after, afterInv); }
+	/** The client's game tick. */
+	int getTickCount() { return reads.getTickCount(); }
 	/** The goals that end a tour of this room, adding new objects to candidates. */
 	List<LocalPathfinder.Goal> findRoomExitGoals(Point room, List<TileObject> candidates) { return reads.findRoomExitGoals(room, candidates); }
 	/** The kind of the task published so far this tick, null when there is none. */
@@ -508,6 +513,9 @@ final class TickContext
 
 		@Override
 		public String getEnemyReason(Requirements plan, Inventory inv) { return guidance.getEnemyReason(plan, inv); }
+
+		@Override
+		public int getTickCount() { return guidance.client.getTickCount(); }
 
 		@Override
 		public List<LocalPathfinder.Goal> findRoomExitGoals(Point room, List<TileObject> candidates)

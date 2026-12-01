@@ -118,7 +118,7 @@ final class LootPickup
 	}
 
 	/** Needed piles the player may pick up here, each with its walking path, in the loot's order (item id within a tile). */
-	private static Map<GroundLoot.Entry, List<Point>> findPilesInReach(TickContext context)
+	static Map<GroundLoot.Entry, List<Point>> findPilesInReach(TickContext context)
 	{
 		GroundLoot loot = context.loot;
 		WorldView view = context.getView();

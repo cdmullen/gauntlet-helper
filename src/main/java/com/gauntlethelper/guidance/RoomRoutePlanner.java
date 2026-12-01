@@ -88,6 +88,14 @@ public final class RoomRoutePlanner
 		final int chosenReach, nearestReach;
 	}
 
+	/** The last plan's second stop, and the side of its first stop the player gathers from. */
+	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+	private static final class PromisedStop
+	{
+		final String node;
+		final Point after;
+	}
+
 	private String cachedKey;
 	/** The walkable grid of the last build; a plan is rebuilt when the grid changes (a door opens, tiles load). */
 	private int[][] cachedGrid;
@@ -107,6 +115,11 @@ public final class RoomRoutePlanner
 	 * Kept through reset, like shownSides.
 	 */
 	private final Map<String, HeldStop> heldStops = new HashMap<>();
+	/**
+	 * The second stop of the last plan (the stop the Next preview shows), keyed by the nodes left once its first stop is
+	 * gathered. A plan for exactly those nodes starts there (see keepPromisedFirstStop). Kept through reset, like shownSides.
+	 */
+	private final Map<String, PromisedStop> promisedStops = new HashMap<>();
 	private List<LocalPathfinder.Goal> cachedNodes;
 
 	public void reset()
@@ -229,6 +242,8 @@ public final class RoomRoutePlanner
 			if (nodes.size() <= EXACT_LIMIT && (1L << nodes.size()) * size <= MAX_EXACT_STATES)
 			{
 				tour = planExact(contacts, nodes.size(), legDistance, legStart, legFinish, exitIndex, group, required);
+				tour = keepPromisedFirstStop(tour, promisedStops.remove(buildSignature(nodes)), route, nodes, contacts, start, legDistance, legStart,
+						legFinish, exitIndex, group, required);
 				HeldStop held = heldStops.get(stopsKey);
 				tour = keepHeldFirstStop(tour, held, nodes, contacts, start, legDistance, legStart, legFinish, exitIndex, group, required);
 			}
@@ -255,6 +270,7 @@ public final class RoomRoutePlanner
 		{
 			Contact second = cachedContacts.get(tour.contacts.get(1));
 			shownSides.put(getNodeKey(cachedNodes.get(second.node)), second.tile);
+			promiseSecondStop(first, getNodeKey(cachedNodes.get(second.node)));
 		}
 		List<Point> path = route.findPath(first.tile.getX(), first.tile.getY());
 		rememberFirstStop(stopsKey, getNodeKey(cachedNodes.get(first.node)), path.size() - 1);
@@ -286,6 +302,50 @@ public final class RoomRoutePlanner
 		if (reach >= held.chosenReach || reach > held.nearestReach + 1 || getNodeKey(nodes.get(contacts.get(tour.contacts.get(0)).node)).equals(held.node))
 			return tour;
 		Tour kept = planExact(contacts, nodes.size(), legDistance, heldStart, legFinish, exitIndex, group, required);
+		return kept == null ? tour : kept;
+	}
+
+	/**
+	 * Remembers the second stop for the plan that follows once the first stop's node is gone: the first leg's extra weight
+	 * (getStartCost) would otherwise pick the stop nearest the gathered node rather than the one the whole tour chose and
+	 * the Next preview showed.
+	 */
+	private void promiseSecondStop(Contact first, String secondNode)
+	{
+		List<LocalPathfinder.Goal> rest = new ArrayList<>(cachedNodes);
+		rest.remove(first.node);
+		if (promisedStops.size() > 64)
+			promisedStops.clear();
+		promisedStops.put(buildSignature(rest), new PromisedStop(secondNode, first.tile));
+	}
+
+	/**
+	 * The plan for the nodes left after the last plan's first stop starts at that plan's second stop, so the stop shown as
+	 * Next becomes the task. Only while the player is within a tile of the side the gathered stop was planned from, so a
+	 * node that left the tour for another reason (the plan's needs changed, the player walked off) promises nothing.
+	 * Unchanged when the promised node is not among these nodes or can't be reached.
+	 */
+	private Tour keepPromisedFirstStop(Tour tour, PromisedStop promise, LocalPathfinder route, List<LocalPathfinder.Goal> nodes, List<Contact> contacts,
+			int[] start, int[][] legDistance, int[] legStart, int[] legFinish, int[] exitIndex, int[] group, Map<Integer, Integer> required)
+	{
+		if (tour == null || promise == null)
+			return tour;
+		int away = route.getDistance(promise.after.getX(), promise.after.getY());
+		String promised = promise.node;
+		if (away < 0 || away > 1 || getNodeKey(nodes.get(contacts.get(tour.contacts.get(0)).node)).equals(promised))
+			return tour;
+		int[] promisedStart = new int[legStart.length];
+		Arrays.fill(promisedStart, INF);
+		boolean found = false;
+		for (int c = 0; c < contacts.size(); c++)
+			if (getNodeKey(nodes.get(contacts.get(c).node)).equals(promised) && start[c] >= 0)
+			{
+				promisedStart[c] = legStart[c];
+				found = true;
+			}
+		if (!found)
+			return tour;
+		Tour kept = planExact(contacts, nodes.size(), legDistance, promisedStart, legFinish, exitIndex, group, required);
 		return kept == null ? tour : kept;
 	}
 
