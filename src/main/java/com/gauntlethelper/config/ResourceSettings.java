@@ -28,8 +28,8 @@
 
 package com.gauntlethelper.config;
 
-import com.gauntlethelper.plan.Requirement;
-import java.awt.Color;
+import com.gauntlethelper.plan.*;
+import java.awt.*;
 
 /** Resource selectors live outside RuneLite's configuration proxy. */
 public final class ResourceSettings

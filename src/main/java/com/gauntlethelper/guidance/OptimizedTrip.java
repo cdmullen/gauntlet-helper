@@ -28,26 +28,14 @@
 
 package com.gauntlethelper.guidance;
 
-import com.gauntlethelper.game.GauntletMode;
-import com.gauntlethelper.game.ObjectKind;
-import com.gauntlethelper.map.GauntletMap;
-import com.gauntlethelper.map.GauntletRoom;
-import com.gauntlethelper.plan.DemiBossPlan;
-import com.gauntlethelper.plan.Requirement;
-import com.gauntlethelper.plan.Requirements;
-import com.gauntlethelper.plan.Simulation;
-import com.gauntlethelper.plan.TripPlanner;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
-import java.util.function.Predicate;
-import java.util.function.ToIntFunction;
-import net.runelite.api.Point;
-import net.runelite.api.coords.WorldPoint;
+import com.gauntlethelper.game.*;
+import com.gauntlethelper.map.*;
+import com.gauntlethelper.plan.*;
+import java.util.*;
+import java.util.function.*;
+import lombok.*;
+import net.runelite.api.*;
+import net.runelite.api.coords.*;
 
 /**
  * The optimized trip for TaskPriorities: the bounded trip forecast's first
@@ -56,6 +44,7 @@ import net.runelite.api.coords.WorldPoint;
  * the forecast's summary go up at decision time through the context, because the room tour reads them and they stay when
  * the step doesn't claim.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class OptimizedTrip
 {
 	/** Travel-time estimate that limits an optimized tour against the remaining prep time. */
@@ -75,11 +64,6 @@ final class OptimizedTrip
 
 	private final TripPlanner tripPlanner = new TripPlanner();
 	private final KillObjective kills;
-
-	OptimizedTrip(KillObjective kills)
-	{
-		this.kills = kills;
-	}
 
 	void reset()
 	{
@@ -204,7 +188,6 @@ final class OptimizedTrip
 				|| isNearSearchFirst(context, forecast, current, gathers))
 				&& !isHomeWorkFirst(context, forecast, current, gathers))
 			return null;
-		context.setTourSummary(forecast.buildSummary());
 		if (first.kind == Simulation.Kind.TELEPORT)
 			return teleportOrWalkHome(context, first);
 		if (!first.room.equals(current))

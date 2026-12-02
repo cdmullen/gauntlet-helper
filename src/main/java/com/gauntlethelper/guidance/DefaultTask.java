@@ -28,37 +28,24 @@
 
 package com.gauntlethelper.guidance;
 
-import com.gauntlethelper.game.ObjectKind;
-import com.gauntlethelper.map.GauntletMap;
-import com.gauntlethelper.plan.HomeCraftPlan;
-import com.gauntlethelper.plan.Instructions;
-import com.gauntlethelper.plan.Requirements;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import net.runelite.api.Player;
-import net.runelite.api.Point;
-import net.runelite.api.TileObject;
-import net.runelite.api.WorldView;
-import net.runelite.api.coords.WorldPoint;
+import com.gauntlethelper.game.*;
+import com.gauntlethelper.map.*;
+import com.gauntlethelper.plan.*;
+import java.util.*;
+import lombok.*;
+import net.runelite.api.*;
+import net.runelite.api.coords.*;
 
 /**
  * The current object task for Guidance.update: the first room and the
  * opening loop's rooms and doors, a path into an opened loop room and on to the first home station, the first home
  * visit and outer-room search after the loop, and otherwise the nearest useful station or Light door.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class DefaultTask
 {
 	private final Guidance guidance;
 	private final GuidanceState targeting;
-
-	DefaultTask(Guidance guidance, GuidanceState targeting)
-	{
-		this.guidance = guidance;
-		this.targeting = targeting;
-	}
 
 	/**
 	 * The current task among the loaded objects, once no water or post-loop task claimed the update: in the first

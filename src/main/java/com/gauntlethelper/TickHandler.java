@@ -28,45 +28,25 @@
 
 package com.gauntlethelper;
 
-import com.gauntlethelper.config.GauntletHelperConfig;
-import com.gauntlethelper.game.GauntletIds;
-import com.gauntlethelper.game.GauntletMode;
-import com.gauntlethelper.game.ObjectKind;
-import com.gauntlethelper.guidance.Guidance;
-import com.gauntlethelper.overlay.GauntletTimeLeft;
-import com.gauntlethelper.overlay.TrackerInfoBox;
-import com.gauntlethelper.plan.GroundLoot;
-import com.gauntlethelper.plan.HomeVisit;
-import com.gauntlethelper.plan.Inventory;
-import com.gauntlethelper.plan.InventoryAdvice;
-import com.gauntlethelper.plan.InventoryCue;
-import com.gauntlethelper.plan.Requirement;
-import com.gauntlethelper.plan.Requirements;
-import com.gauntlethelper.plan.Simulation;
-import com.gauntlethelper.record.AttemptCapture;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import net.runelite.api.Client;
-import net.runelite.api.GameState;
-import net.runelite.api.Item;
-import net.runelite.api.ItemContainer;
-import net.runelite.api.Player;
-import net.runelite.api.Skill;
-import net.runelite.api.Tile;
-import net.runelite.api.TileItem;
-import net.runelite.api.WorldView;
-import net.runelite.api.coords.WorldPoint;
+import com.gauntlethelper.config.*;
+import com.gauntlethelper.game.*;
+import com.gauntlethelper.guidance.*;
+import com.gauntlethelper.overlay.*;
+import com.gauntlethelper.plan.*;
+import com.gauntlethelper.record.*;
+import java.util.*;
+import lombok.*;
+import net.runelite.api.*;
+import net.runelite.api.coords.*;
+import net.runelite.api.gameval.*;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
-import net.runelite.api.gameval.VarbitID;
 
 /**
  * The plugin's per-tick observation: reads the client, rebuilds the plan, runs the guidance and publishes the map
  * view. The state it writes stays on the plugin. Client thread only.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class TickHandler
 {
 	/** Ticks a used crystal keeps the teleport guidance, from where it was used, before the player lands at home. */
@@ -88,11 +68,6 @@ final class TickHandler
 	private enum Idle
 	{
 		NONE, LEFT, CLEARED
-	}
-
-	TickHandler(GauntletHelperPlugin plugin)
-	{
-		this.plugin = plugin;
 	}
 
 	/** The only per-tick observe (GauntletHelperPlugin.onGameTick says why no other handler is needed). */
@@ -307,8 +282,12 @@ final class TickHandler
 		if (teleportHold <= 0)
 			return false;
 		teleportHold--;
-		if (here != null && teleportFrom != null && here.distanceTo2D(teleportFrom) <= 1)
+		// A run already under way carries the player up to two tiles a tick while the crystal casts; the landing is a jump.
+		if (here != null && teleportFrom != null && here.distanceTo2D(teleportFrom) <= 2)
+		{
+			teleportFrom = here;
 			return true;
+		}
 		teleportHold = 0;
 		return false;
 	}

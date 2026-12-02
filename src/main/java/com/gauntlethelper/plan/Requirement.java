@@ -28,12 +28,15 @@
 
 package com.gauntlethelper.plan;
 
-import net.runelite.api.gameval.ItemID;
+import lombok.*;
+import net.runelite.api.gameval.*;
 
 /**
  * The rows of the prep plan (Requirements.getRow): gathered resources, drops and the progress rows (potions, armor,
  * weapons). The gathered rows carry the item each one counts, the instruction that gathers it and the tool it takes.
  */
+@Getter
+@RequiredArgsConstructor
 public enum Requirement
 {
 	ORE("Ore", ItemID.GAUNTLET_ORE_HM, "Mine ore", ItemID.GAUNTLET_PICKAXE_HM),
@@ -61,10 +64,13 @@ public enum Requirement
 	public static final Requirement[] TOOLED = {ORE, BARK, FISH, DUST};
 
 	private final String label;
-	private final String trackerName;
 	private final int itemId;
+	/** The instruction that gathers this resource from a node ("Mine ore"), null for a row nothing gathers. */
 	private final String gatherLabel;
+	/** The tool this resource is gathered or ground with (pickaxe, axe, harpoon, pestle), or -1. */
 	private final int tool;
+	/** The name a tracker infobox is saved under; fixed, so a reworded label never moves a detached infobox. */
+	private final String trackerName;
 
 	Requirement(String label, int itemId) { this(label, itemId, null, -1); }
 
@@ -72,27 +78,6 @@ public enum Requirement
 	{
 		this(label, itemId, gatherLabel, tool, label);
 	}
-
-	Requirement(String label, int itemId, String gatherLabel, int tool, String trackerName)
-	{
-		this.trackerName = trackerName;
-		this.label = label;
-		this.itemId = itemId;
-		this.gatherLabel = gatherLabel;
-		this.tool = tool;
-	}
-
-	public String getLabel() { return label; }
-
-	/** The name a tracker infobox is saved under; fixed, so a reworded label never moves a detached infobox. */
-	public String getTrackerName() { return trackerName; }
-	public int getItemId() { return itemId; }
-
-	/** The instruction that gathers this resource from a node ("Mine ore"), null for a row nothing gathers. */
-	public String getGatherLabel() { return gatherLabel; }
-
-	/** The tool this resource is gathered or ground with (pickaxe, axe, harpoon, pestle), or -1. */
-	public int getTool() { return tool; }
 
 	/**
 	 * The row an item on the ground or in a pile counts toward: the gathered resources, shards, frames, dust, the

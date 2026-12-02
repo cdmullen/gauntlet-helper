@@ -28,29 +28,23 @@
 
 package com.gauntlethelper.guidance;
 
-import com.gauntlethelper.map.GauntletMap;
-import com.gauntlethelper.map.GauntletRoom;
-import com.gauntlethelper.plan.DemiBossPlan;
-import com.gauntlethelper.plan.DemiBossTracker;
-import com.gauntlethelper.plan.GroundLoot;
-import com.gauntlethelper.plan.Requirements;
-import com.gauntlethelper.plan.WeaponType;
-import java.util.Collections;
-import java.util.EnumSet;
-import java.util.Set;
+import com.gauntlethelper.map.*;
+import com.gauntlethelper.plan.*;
+import java.util.*;
+import lombok.*;
 
 /** A room-level stay/loot cue, based only on an observed useful demi and actual drops. */
 final class DemiRoomObjective
 {
 	// The death event may precede the ground-item event; this is a short observation grace.
 	static final int DROP_GRACE_TICKS = 3;
+	@Getter(AccessLevel.PACKAGE)
 	private GauntletRoom room;
 	private int deathTick = -1;
 	private Set<WeaponType> heldUpgrades = Collections.emptySet();
 	private Set<WeaponType> wantedDrops = Collections.emptySet();
 	private boolean sawNeededLoot;
 
-	GauntletRoom getRoom() { return room; }
 	void reset()
 	{
 		room = null;

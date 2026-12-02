@@ -28,43 +28,25 @@
 
 package com.gauntlethelper.overlay;
 
-import com.gauntlethelper.GauntletHelperPlugin;
-import com.gauntlethelper.config.GauntletHelperConfig;
-import com.gauntlethelper.config.ResourceSettings;
-import com.gauntlethelper.game.EnemyType;
-import com.gauntlethelper.game.ObjectKind;
-import com.gauntlethelper.guidance.Guidance;
-import com.gauntlethelper.map.GauntletMap;
-import com.gauntlethelper.plan.Requirement;
-import com.gauntlethelper.plan.Requirements;
-import java.awt.BasicStroke;
-import java.awt.Color;
-import java.awt.Dimension;
-import java.awt.Graphics2D;
-import java.awt.Rectangle;
-import java.awt.RenderingHints;
-import java.awt.geom.Ellipse2D;
-import java.awt.geom.Path2D;
-import java.awt.image.BufferedImage;
-import java.util.Map;
-import javax.inject.Inject;
-import net.runelite.api.Client;
-import net.runelite.api.NPC;
-import net.runelite.api.Perspective;
+import com.gauntlethelper.*;
+import com.gauntlethelper.config.*;
+import com.gauntlethelper.game.*;
+import com.gauntlethelper.guidance.*;
+import com.gauntlethelper.map.*;
+import com.gauntlethelper.plan.*;
+import java.awt.*;
+import java.awt.geom.*;
+import java.awt.image.*;
+import java.util.*;
+import javax.inject.*;
+import net.runelite.api.*;
 import net.runelite.api.Point;
-import net.runelite.api.Skill;
-import net.runelite.api.TileObject;
-import net.runelite.api.WorldView;
-import net.runelite.api.coords.LocalPoint;
-import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.coords.*;
+import net.runelite.api.gameval.*;
 import net.runelite.api.gameval.InterfaceID;
-import net.runelite.api.gameval.VarbitID;
-import net.runelite.api.widgets.Widget;
-import net.runelite.client.game.ItemManager;
-import net.runelite.client.game.SkillIconManager;
-import net.runelite.client.ui.overlay.Overlay;
-import net.runelite.client.ui.overlay.OverlayLayer;
-import net.runelite.client.ui.overlay.OverlayPosition;
+import net.runelite.api.widgets.*;
+import net.runelite.client.game.*;
+import net.runelite.client.ui.overlay.*;
 
 /** The minimap markers: the route, the spawn and Hunllef room crystals, resource icons and the demi-boss icons. */
 public class MinimapOverlay extends Overlay

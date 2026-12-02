@@ -28,23 +28,19 @@
 
 package com.gauntlethelper.guidance;
 
-import com.gauntlethelper.game.ObjectKind;
-import com.gauntlethelper.plan.Requirement;
-import com.gauntlethelper.plan.Requirements;
-import com.gauntlethelper.plan.Simulation;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import net.runelite.api.Player;
-import net.runelite.api.Point;
-import net.runelite.api.TileObject;
-import net.runelite.api.coords.WorldPoint;
+import com.gauntlethelper.game.*;
+import com.gauntlethelper.plan.*;
+import java.util.*;
+import lombok.*;
+import net.runelite.api.*;
+import net.runelite.api.coords.*;
 
 /**
  * Harvest tracking for Guidance: the items gathered at each resource
  * node, and from them how many a node still gives (the "×n" labels), how many nodes a room tour plans for and
  * what a room's nodes surely still cover. Cleared on attempt reset only.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class Harvests
 {
 	private final Guidance guidance;
@@ -54,12 +50,6 @@ final class Harvests
 	private final Map<Requirement, Integer> harvestHeld = new HashMap<>();
 	/** Nodes that left the scene since the last trackHarvest. */
 	private final Map<TileObject, ObjectKind> gone = new IdentityLinkedMap<>();
-
-	Harvests(Guidance guidance, GuidanceState targeting)
-	{
-		this.guidance = guidance;
-		this.targeting = targeting;
-	}
 
 	void reset()
 	{

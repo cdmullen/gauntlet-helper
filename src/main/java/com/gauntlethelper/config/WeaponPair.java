@@ -28,10 +28,9 @@
 
 package com.gauntlethelper.config;
 
-import com.gauntlethelper.plan.WeaponType;
-import java.util.Collections;
-import java.util.EnumSet;
-import java.util.Set;
+import com.gauntlethelper.plan.*;
+import java.util.*;
+import lombok.*;
 
 /**
  * Weapon pair policy; "either" choices commit to whichever upgrade appears first, so getWeapons holds only the weapons
@@ -45,6 +44,7 @@ public enum WeaponPair
 	BOW_HALBERD("Bow + halberd", EnumSet.of(WeaponType.BOW, WeaponType.HALBERD)),
 	ANY_TWO("Any two", EnumSet.noneOf(WeaponType.class));
 	private final String label;
+	@Getter
 	private final Set<WeaponType> weapons;
 
 	WeaponPair(String label, Set<WeaponType> weapons)
@@ -52,8 +52,6 @@ public enum WeaponPair
 		this.label = label;
 		this.weapons = Collections.unmodifiableSet(weapons);
 	}
-
-	public Set<WeaponType> getWeapons() { return weapons; }
 	public boolean isFixed() { return weapons.size() == 2; }
 	@Override
 	public String toString() { return label; }

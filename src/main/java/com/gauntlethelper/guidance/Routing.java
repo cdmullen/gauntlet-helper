@@ -28,31 +28,19 @@
 
 package com.gauntlethelper.guidance;
 
-import com.gauntlethelper.game.ObjectKind;
-import com.gauntlethelper.map.GauntletMap;
-import com.gauntlethelper.map.GauntletRoom;
-import com.gauntlethelper.plan.Inventory;
-import com.gauntlethelper.plan.Requirements;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import net.runelite.api.NPC;
-import net.runelite.api.Player;
-import net.runelite.api.Point;
-import net.runelite.api.TileObject;
-import net.runelite.api.WorldView;
-import net.runelite.api.coords.LocalPoint;
-import net.runelite.api.coords.WorldArea;
-import net.runelite.api.coords.WorldPoint;
+import com.gauntlethelper.game.*;
+import com.gauntlethelper.map.*;
+import com.gauntlethelper.plan.*;
+import java.util.*;
+import lombok.*;
+import net.runelite.api.*;
+import net.runelite.api.coords.*;
 
 /**
  * Room navigation for Guidance: routes to rooms, services and doorways across the known map, and the route
  * goal helpers for doors and objects. Opening and task guidance both use it.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public final class Routing
 {
 	/**
@@ -82,12 +70,6 @@ public final class Routing
 	private final Guidance guidance;
 	private final GuidanceState targeting;
 
-	Routing(Guidance guidance, GuidanceState targeting)
-	{
-		this.guidance = guidance;
-		this.targeting = targeting;
-	}
-
 	/** Adds object to candidates and returns its index there, the index its route goal carries. */
 	static int addCandidate(List<TileObject> candidates, TileObject object)
 	{
@@ -96,21 +78,10 @@ public final class Routing
 	}
 
 	/**
-	 * Unlit doors on the edge of a discovered room into one of the four guaranteed demi rooms not discovered yet. The
-	 * guaranteed rooms are fixed public layout, so nothing about the dark room itself is read.
-	 */
-	List<TileObject> findGuaranteedDemiDoors()
-	{
-		List<TileObject> doors = new ArrayList<>();
-		for (DemiDoorway doorway : findGuaranteedDemiDoorways())
-			doors.addAll(doorway.getDoors());
-		return doors;
-	}
-
-	/**
-	 * The doors of findGuaranteedDemiDoors grouped by doorway, each with the direction into the dark room. A boundary
-	 * has one doorway, whose two halves stand on either side of a two-tile gap, so every door found at a boundary is
-	 * one doorway.
+	 * Unlit doorways on the edge of a discovered room into one of the four guaranteed demi rooms not discovered yet. The
+	 * guaranteed rooms are fixed public layout, so nothing about the dark room itself is read. Each has the direction
+	 * into the dark room. A boundary has one doorway, whose two halves stand on either side of a two-tile gap, so every
+	 * door found at a boundary is one doorway.
 	 */
 	List<DemiDoorway> findGuaranteedDemiDoorways()
 	{

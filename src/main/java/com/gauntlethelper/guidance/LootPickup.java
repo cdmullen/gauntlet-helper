@@ -28,20 +28,12 @@
 
 package com.gauntlethelper.guidance;
 
-import com.gauntlethelper.game.ObjectKind;
-import com.gauntlethelper.map.GauntletMap;
-import com.gauntlethelper.map.GauntletRoom;
-import com.gauntlethelper.plan.GroundLoot;
-import com.gauntlethelper.plan.WeaponType;
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import net.runelite.api.Point;
-import net.runelite.api.TileObject;
-import net.runelite.api.WorldView;
-import net.runelite.api.coords.LocalPoint;
-import net.runelite.api.coords.WorldPoint;
+import com.gauntlethelper.game.*;
+import com.gauntlethelper.map.*;
+import com.gauntlethelper.plan.*;
+import java.util.*;
+import net.runelite.api.*;
+import net.runelite.api.coords.*;
 
 /**
  * Ground loot pickup for TaskPriorities: the nearest needed pile in reach,
@@ -126,7 +118,7 @@ final class LootPickup
 	}
 
 	/** Needed piles the player may pick up here, each with its walking path, in the loot's order (item id within a tile). */
-	private static Map<GroundLoot.Entry, List<Point>> findPilesInReach(TickContext context)
+	static Map<GroundLoot.Entry, List<Point>> findPilesInReach(TickContext context)
 	{
 		GroundLoot loot = context.loot;
 		WorldView view = context.getView();

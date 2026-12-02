@@ -29,28 +29,18 @@
 // Resource-model rendering adapted from The Gauntlet MazeOverlay; T1 visibility and integration for this plugin.
 package com.gauntlethelper.overlay;
 
-import com.gauntlethelper.GauntletHelperPlugin;
-import com.gauntlethelper.config.GauntletHelperConfig;
-import com.gauntlethelper.config.ResourceSettings;
-import com.gauntlethelper.game.ObjectKind;
-import com.gauntlethelper.guidance.Guidance;
-import com.gauntlethelper.plan.Requirement;
-import com.gauntlethelper.plan.Requirements;
-import java.awt.BasicStroke;
-import java.awt.Color;
-import java.awt.Dimension;
-import java.awt.Graphics2D;
-import java.awt.Polygon;
-import java.util.Map;
-import javax.inject.Inject;
-import net.runelite.api.GameObject;
-import net.runelite.api.TileObject;
-import net.runelite.client.ui.overlay.Overlay;
-import net.runelite.client.ui.overlay.OverlayLayer;
-import net.runelite.client.ui.overlay.OverlayPosition;
-import net.runelite.client.ui.overlay.OverlayUtil;
-import net.runelite.client.ui.overlay.outline.ModelOutlineRenderer;
-import net.runelite.client.util.ColorUtil;
+import com.gauntlethelper.*;
+import com.gauntlethelper.config.*;
+import com.gauntlethelper.game.*;
+import com.gauntlethelper.guidance.*;
+import com.gauntlethelper.plan.*;
+import java.awt.*;
+import java.util.*;
+import javax.inject.*;
+import net.runelite.api.*;
+import net.runelite.client.ui.overlay.*;
+import net.runelite.client.ui.overlay.outline.*;
+import net.runelite.client.util.*;
 
 /** Model outlines do not depend on a projected clickbox or the current path target. */
 public class ResourceOverlay extends Overlay

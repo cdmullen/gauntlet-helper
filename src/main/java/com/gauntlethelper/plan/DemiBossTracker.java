@@ -28,15 +28,9 @@
 
 package com.gauntlethelper.plan;
 
-import com.gauntlethelper.game.EnemyType;
-import java.util.Collections;
-import java.util.EnumMap;
-import java.util.EnumSet;
-import java.util.IdentityHashMap;
-import java.util.Map;
-import java.util.Set;
-import net.runelite.api.Actor;
-import net.runelite.api.NPC;
+import com.gauntlethelper.game.*;
+import java.util.*;
+import net.runelite.api.*;
 
 /**
  * Observed deaths and upgrade components seen on the ground. Neither substitutes for collecting an upgrade: they only

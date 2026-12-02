@@ -28,9 +28,9 @@
 
 package com.gauntlethelper.map;
 
-import java.util.ArrayList;
-import java.util.List;
-import net.runelite.api.Point;
+import java.util.*;
+import lombok.*;
+import net.runelite.api.*;
 
 /** Public map state: script 2910 places spawn, 2912 places the player. */
 public final class MapCoordinates
@@ -75,6 +75,7 @@ public final class MapCoordinates
 		private static final int[][] ALL = {{1, 0, 0, -1}, {1, 0, 0, 1}, {-1, 0, 0, 1}, {-1, 0, 0, -1}, {0, 1, 1, 0},
 				{0, -1, -1, 0}, {0, 1, -1, 0}, {0, -1, 1, 0}};
 		private final int a, b, c, d;
+		@Getter
 		final boolean confirmed;
 
 		private Orientation(int[] matrix, boolean confirmed)
@@ -98,8 +99,6 @@ public final class MapCoordinates
 		{
 			return new Point(a * worldVector.getX() + c * worldVector.getY(), b * worldVector.getX() + d * worldVector.getY());
 		}
-
-		public boolean isConfirmed() { return confirmed; }
 
 		/**
 		 * Candidates mapping the map's Hunllef direction onto the observed one; the north/south flip seen in every live

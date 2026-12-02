@@ -28,31 +28,20 @@
 
 package com.gauntlethelper.guidance;
 
-import com.gauntlethelper.game.ObjectKind;
-import com.gauntlethelper.map.GauntletRoom;
-import com.gauntlethelper.plan.Requirement;
-import com.gauntlethelper.plan.Requirements;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.StringJoiner;
-import net.runelite.api.NPC;
-import net.runelite.api.Player;
-import net.runelite.api.Point;
-import net.runelite.api.TileObject;
-import net.runelite.api.WorldView;
-import net.runelite.api.coords.LocalPoint;
-import net.runelite.api.coords.WorldArea;
-import net.runelite.api.coords.WorldPoint;
+import com.gauntlethelper.game.*;
+import com.gauntlethelper.map.*;
+import com.gauntlethelper.plan.*;
+import java.util.*;
+import lombok.*;
+import net.runelite.api.*;
+import net.runelite.api.coords.*;
 
 /**
  * Room resource tours for Guidance: the order of a room's needed
  * nodes, ending at its exit or an eligible kill (RoomRoutePlanner), and the tour's first and next stops, which the
  * Next preview (NextTask) reads. gatherRoom and gatherCurrentRoom make a room's tour the current task.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class RoomTour
 {
 	private final Guidance guidance;
@@ -62,15 +51,8 @@ final class RoomTour
 	/** The tour's goal for roomPlanNext (a door's Light-side goal), so the Next path ends where the tour would. */
 	LocalPathfinder.Goal roomPlanNextGoal;
 	/** A needed node in the room has no path; the task names it with "gather manually". */
+	@Getter(AccessLevel.PACKAGE)
 	private boolean openingResourcePathMissing;
-
-	RoomTour(Guidance guidance, GuidanceState targeting)
-	{
-		this.guidance = guidance;
-		this.targeting = targeting;
-	}
-
-	boolean isOpeningResourcePathMissing() { return openingResourcePathMissing; }
 
 	/** The opened-room preview gave up on the pathless node, so the task no longer names it as manual. */
 	void clearOpeningResourcePathMissing()

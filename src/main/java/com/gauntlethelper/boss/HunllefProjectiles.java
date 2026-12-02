@@ -29,11 +29,10 @@
 
 package com.gauntlethelper.boss;
 
-import com.gauntlethelper.config.GauntletHelperConfig;
-import javax.inject.Inject;
-import net.runelite.api.Client;
-import net.runelite.api.Projectile;
-import net.runelite.api.gameval.SpotanimID;
+import com.gauntlethelper.config.*;
+import javax.inject.*;
+import net.runelite.api.*;
+import net.runelite.api.gameval.*;
 
 /**
  * Setting "Prayer-disable projectile": swaps the orb of Hunllef's prayer-disable attack (Crystalline and Corrupted)

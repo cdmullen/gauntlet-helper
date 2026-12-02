@@ -28,12 +28,9 @@
 
 package com.gauntlethelper.guidance;
 
-import com.gauntlethelper.game.EnemyType;
-import com.gauntlethelper.plan.ArmorUpgrades;
-import com.gauntlethelper.plan.Inventory;
-import com.gauntlethelper.plan.Requirement;
-import com.gauntlethelper.plan.Requirements;
-import net.runelite.api.gameval.ItemID;
+import com.gauntlethelper.game.*;
+import com.gauntlethelper.plan.*;
+import net.runelite.api.gameval.*;
 
 /** Ordinary prep NPCs only. */
 public final class EnemyRules
@@ -117,12 +114,7 @@ public final class EnemyRules
 	 */
 	public static boolean isGatheringFirst(Requirements plan)
 	{
-		if (!plan.getRow(Requirement.UPGRADES).isComplete())
-			return false;
-		for (Requirement resource : Requirement.GATHERED)
-			if (!plan.getRow(resource).isComplete())
-				return true;
-		return false;
+		return plan.getRow(Requirement.UPGRADES).isComplete() && plan.isGatheringShort();
 	}
 
 	public static String getReason(Requirements plan, Inventory inventory)

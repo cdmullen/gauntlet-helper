@@ -28,34 +28,23 @@
 
 package com.gauntlethelper.plan;
 
-import com.gauntlethelper.game.ArmorSlot;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.EnumSet;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import net.runelite.api.coords.WorldPoint;
+import com.gauntlethelper.game.*;
+import java.util.*;
+import lombok.*;
+import net.runelite.api.coords.*;
+import static net.runelite.api.gameval.ItemID.*;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_AXE_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_CHESTPLATE_T1_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_CRYSTAL_SHARD_HM;
-import static net.runelite.api.gameval.ItemID.GAUNTLET_FOOD;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_GENERIC_COMPONENT_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_HARPOON_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_HELMET_T1_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_HERB_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_MAGIC_COMPONENT_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_MELEE_COMPONENT_HM;
-import static net.runelite.api.gameval.ItemID.GAUNTLET_PESTLE;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_PICKAXE_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_PLATELEGS_T1_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_RANGED_COMPONENT_HM;
-import static net.runelite.api.gameval.ItemID.GAUNTLET_RAW_FOOD;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_TELEPORT_CRYSTAL_HM;
 
 /**
@@ -68,20 +57,12 @@ import static net.runelite.api.gameval.ItemID.GAUNTLET_TELEPORT_CRYSTAL_HM;
  */
 public final class GroundLoot
 {
+	@RequiredArgsConstructor
 	public static final class Entry
 	{
 		public final WorldPoint point;
 		public final int id, quantity, expires;
 		public final boolean home;
-
-		public Entry(WorldPoint point, int id, int quantity, int expires, boolean home)
-		{
-			this.point = point;
-			this.id = id;
-			this.quantity = quantity;
-			this.expires = expires;
-			this.home = home;
-		}
 	}
 
 	private static final Comparator<Entry> PILE_ORDER = Comparator.<Entry>comparingInt(e -> e.id)

@@ -28,9 +28,8 @@
 
 package com.gauntlethelper.plan;
 
-import com.gauntlethelper.config.WeaponPair;
-import java.util.EnumSet;
-import java.util.Set;
+import com.gauntlethelper.config.*;
+import java.util.*;
 
 /** Attempt-local stable adaptive selection; only actual usable upgrades commit a type. */
 public final class WeaponSelection

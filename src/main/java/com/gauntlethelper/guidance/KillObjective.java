@@ -28,22 +28,13 @@
 
 package com.gauntlethelper.guidance;
 
-import com.gauntlethelper.game.EnemyType;
-import com.gauntlethelper.game.GauntletMode;
-import com.gauntlethelper.game.ObjectKind;
-import com.gauntlethelper.map.GauntletMap;
-import com.gauntlethelper.map.GauntletRoom;
-import com.gauntlethelper.plan.Requirements;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import net.runelite.api.Actor;
-import net.runelite.api.NPC;
-import net.runelite.api.Player;
-import net.runelite.api.Point;
-import net.runelite.api.TileObject;
-import net.runelite.api.WorldView;
-import net.runelite.api.coords.WorldPoint;
+import com.gauntlethelper.game.*;
+import com.gauntlethelper.map.*;
+import com.gauntlethelper.plan.*;
+import java.util.*;
+import lombok.*;
+import net.runelite.api.*;
+import net.runelite.api.coords.*;
 import net.runelite.api.gameval.ItemID;
 
 /**
@@ -55,27 +46,64 @@ final class KillObjective
 {
 	/** Seconds after the walk home for the upgrade at the bowl and the walk to the barrier. */
 	private static final int UPGRADE_RESERVE_SECONDS = 25;
+	/**
+	 * Ticks after the kill objective dies during which no other enemy takes its place while its drop is due. Across the
+	 * observed runs a weak enemy's drop lands one tick after its death, rarely two; the demi grace is the same bound.
+	 */
+	static final int DROP_GRACE_TICKS = DemiRoomObjective.DROP_GRACE_TICKS;
+	private static final int NO_DEATH = Integer.MIN_VALUE;
 
 	private final RoomRoutePlanner enemyPlanner = new RoomRoutePlanner();
 	private final KillState state = new KillState();
 
 	/** The enemies remembered between ticks. */
+	@Getter(AccessLevel.PACKAGE)
 	private static final class KillState
 	{
 		/** The enemy the kill objective chose; it stays the objective in any room until it dies. */
 		private NPC chosen;
 		/** The enemy last highlighted beside a resource task. */
 		private NPC side;
+		/** The enemy the kill objective last offered, as the task or beside one; watched for its death. */
+		private NPC target;
+		/** The target was offered beside a resource task rather than as the task. */
+		private boolean targetSide;
+		/** The tick the target died on, NO_DEATH when none is waited on. */
+		private int deathTick = NO_DEATH;
+		/** The Defeat instruction of the target that died as the task, held while its drop is due; else null. */
+		private String heldInstruction;
+		/** The Defeat instruction last published as the task. */
+		private String taskInstruction;
 
-		NPC getChosen() { return chosen; }
-		NPC getSide() { return side; }
 		void choose(NPC npc) { chosen = npc; }
 		void rememberSide(NPC npc) { side = npc; }
+		void publish(String instruction) { taskInstruction = instruction; }
+
+		void offer(NPC npc, boolean beside)
+		{
+			target = npc;
+			targetSide = beside;
+		}
+
+		void died(int tick)
+		{
+			if (chosen != null && chosen.getIndex() == target.getIndex())
+				chosen = null;
+			if (side != null && side.getIndex() == target.getIndex())
+				side = null;
+			heldInstruction = targetSide ? null : taskInstruction;
+			target = null;
+			deathTick = tick;
+		}
 
 		void clear()
 		{
 			chosen = null;
 			side = null;
+			target = null;
+			deathTick = NO_DEATH;
+			heldInstruction = null;
+			taskInstruction = null;
 		}
 	}
 
@@ -110,14 +138,22 @@ final class KillObjective
 	Decision fightOrdinaryEnemy(TickContext context)
 	{
 		EnemyChoice choice = chooseOrdinaryEnemy(context, false);
-		if (choice == null)
+		boolean holding = choice == null && state.getHeldInstruction() != null && isDropDue(context.getTickCount())
+				&& context.getEnemyReason() != null;
+		if (choice == null && !holding)
 			return null;
 		// Opening-room gathering remains authoritative even if an enemy is closer.
 		if (context.gatherCurrentRoom(context.getHere()) != null)
 			return Decision.CLAIM_ONLY;
+		// The enemy fought as the task just died: its instruction stays, with nothing highlighted and no path, until its
+		// drop is seen and the pickup claims first (a frame), or the shards it gives straight to the inventory leave no
+		// kill wanted, as a demi room holds for its drops.
+		if (holding)
+			return Decision.CLAIM_ONLY.withGuidancePaused().withInstruction(state.getHeldInstruction());
 		state.choose(choice.npc);
 		String name = EnemyType.fromNpcId(choice.npc.getId()).getLabel();
 		String instruction = "Defeat " + context.mode.getEnemyPrefix() + " " + name + " for " + choice.reason;
+		state.publish(instruction);
 		return Decision.fight(choice.npc, choice.path).withGuidancePaused().withInstruction(instruction);
 	}
 
@@ -219,7 +255,7 @@ final class KillObjective
 		if (kind != null && kind != ObjectKind.DOOR)
 			return null;
 		Point room = findGuaranteedEnemyRoom(context);
-		return room != null && context.canWalkTo(room) ? Decision.walkTo(room, "Light room") : null;
+		return room != null && !isWaitingOnDrop(context) && context.canWalkTo(room) ? Decision.walkTo(room, "Light room") : null;
 	}
 
 	/** The first room to light (or walk into) toward the nearest undiscovered ring room for returnToGuaranteedEnemyRoom, or null. */
@@ -238,16 +274,11 @@ final class KillObjective
 		return path.size() < 2 ? null : context.map.findFrontier(path);
 	}
 
+	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 	static final class KnownEnemyRoom
 	{
 		final Point room;
 		final String instruction;
-
-		KnownEnemyRoom(Point room, String instruction)
-		{
-			this.room = room;
-			this.instruction = instruction;
-		}
 	}
 
 	/** The room returnToKnownEnemyRoom heads for, with its instruction; changes no state. Null when there is none. */
@@ -256,7 +287,7 @@ final class KillObjective
 		if (!context.shouldHighlightEnemies() || context.isOrdinarySuppressed() || context.isStaffReturn() || context.isAtHome() && context.canCraft())
 			return null;
 		String reason = context.getEnemyReason();
-		if (reason == null)
+		if (reason == null || isWaitingOnDrop(context))
 			return null;
 		Point current = context.opening.getRoomAt(context.getHere());
 		boolean largeAllowed = EnemyRules.areLargeKillsAllowed(context.plan);
@@ -322,18 +353,12 @@ final class KillObjective
 		return route.size() - (largeOnly ? 2 : 0);
 	}
 
+	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 	static final class EnemyChoice
 	{
 		final NPC npc;
 		final List<Point> path;
 		final String reason;
-
-		EnemyChoice(NPC npc, List<Point> path, String reason)
-		{
-			this.npc = npc;
-			this.path = path;
-			this.reason = reason;
-		}
 	}
 
 	/**
@@ -350,6 +375,9 @@ final class KillObjective
 			return null;
 		WorldView view = context.getView();
 		if (view == null || view.npcs() == null)
+			return null;
+		noteTargetDeath(context, view);
+		if (isDropDue(context.getTickCount()))
 			return null;
 		Requirements plan = context.plan;
 		// The side kill fought at the door from the spawn room keeps its highlight, even with a home craft available.
@@ -385,7 +413,65 @@ final class KillObjective
 			candidates.add(npc);
 		}
 		LocalPathfinder.Choice choice = chooseWithExitTail(context, goals, current);
-		return choice == null ? null : new EnemyChoice(candidates.get(choice.index), choice.path, reason);
+		if (choice == null || isReasonOnGround(context))
+			return null;
+		NPC npc = candidates.get(choice.index);
+		state.offer(npc, side);
+		return new EnemyChoice(npc, choice.path, reason);
+	}
+
+	/**
+	 * The enemy last offered died this tick: its drop is due, so no other enemy is offered for DROP_GRACE_TICKS.
+	 * One that left the scene alive is simply forgotten.
+	 */
+	private void noteTargetDeath(TickContext context, WorldView view)
+	{
+		NPC target = state.getTarget();
+		if (target == null)
+			return;
+		for (NPC npc : view.npcs())
+			if (npc.getIndex() == target.getIndex() && npc.getId() == target.getId())
+			{
+				if (npc.isDead())
+					state.died(context.getTickCount());
+				return;
+			}
+		state.offer(null, false);
+	}
+
+	/** Within DROP_GRACE_TICKS of the kill objective's death, before its drop is seen; never longer, so a lost drop can't hold it. */
+	private boolean isDropDue(int tick)
+	{
+		int died = state.getDeathTick();
+		return died != NO_DEATH && tick >= died && tick - died < DROP_GRACE_TICKS;
+	}
+
+	/**
+	 * The frame or shards the kill is for already lie on the ground where the pickup reaches them: with them picked up
+	 * no kill would be wanted, so no other enemy is the objective while the drop waits to be taken (it is the pickup's
+	 * task, or Next beside a node being finished). A drop picked up, lost or expired leaves the ground, and the plan
+	 * reads as before.
+	 */
+	private static boolean isReasonOnGround(TickContext context)
+	{
+		if (context.loot == null)
+			return false;
+		Simulation after = null;
+		for (GroundLoot.Entry entry : LootPickup.findPilesInReach(context).keySet())
+		{
+			if (entry.id != ItemID.GAUNTLET_GENERIC_COMPONENT_HM && entry.id != ItemID.GAUNTLET_CRYSTAL_SHARD_HM)
+				continue;
+			if (after == null)
+				after = new Simulation(context.plan, context.inv, context.loot.countHomeFood(), 0);
+			after.acquire(entry.id, context.loot.computePickupQuantity(entry, context.plan, context.inv, context.retrieveFood()));
+		}
+		return after != null && context.getEnemyReason(after.plan(), after.snapshot()) == null;
+	}
+
+	/** The kill objective waits on its drop: due after the death, or lying on the ground to cover what kills are for. */
+	private boolean isWaitingOnDrop(TickContext context)
+	{
+		return isDropDue(context.getTickCount()) || isReasonOnGround(context);
 	}
 
 	/**

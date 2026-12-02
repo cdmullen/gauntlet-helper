@@ -28,21 +28,13 @@
 
 package com.gauntlethelper;
 
-import com.gauntlethelper.overlay.GroundLootOverlay;
-import com.gauntlethelper.plan.GroundLoot;
-import com.gauntlethelper.plan.HunllefEntryGuard;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import net.runelite.api.Client;
-import net.runelite.api.ItemContainer;
-import net.runelite.api.MenuAction;
-import net.runelite.api.MenuEntry;
-import net.runelite.api.Player;
-import net.runelite.api.WorldView;
-import net.runelite.api.coords.WorldPoint;
-import net.runelite.api.events.MenuOptionClicked;
+import com.gauntlethelper.overlay.*;
+import com.gauntlethelper.plan.*;
+import java.util.*;
+import lombok.*;
+import net.runelite.api.*;
+import net.runelite.api.coords.*;
+import net.runelite.api.events.*;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
 
@@ -50,14 +42,10 @@ import net.runelite.api.gameval.ItemID;
  * The plugin's menu handling: clicked options, the needed-loot Take order and the Hunllef entry guard. Client thread
  * only.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class MenuHandler
 {
 	private final GauntletHelperPlugin plugin;
-
-	MenuHandler(GauntletHelperPlugin plugin)
-	{
-		this.plugin = plugin;
-	}
 
 	void handleOptionClicked(MenuOptionClicked event)
 	{

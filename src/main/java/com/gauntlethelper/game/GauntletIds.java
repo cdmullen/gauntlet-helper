@@ -28,12 +28,8 @@
 
 package com.gauntlethelper.game;
 
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.Map;
-import net.runelite.api.gameval.ItemID;
-import net.runelite.api.gameval.NpcID;
-import net.runelite.api.gameval.ObjectID;
+import java.util.*;
+import net.runelite.api.gameval.*;
 
 /**
  * The regular Gauntlet's item, NPC and object IDs paired with their Corrupted (`_HM`) twins. The plugin reads the game
@@ -45,9 +41,9 @@ import net.runelite.api.gameval.ObjectID;
  */
 public final class GauntletIds
 {
-	private static final Map<Integer, Integer> ITEMS = new HashMap<>();
-	private static final Map<Integer, Integer> NPCS = new HashMap<>();
-	private static final Map<Integer, Integer> OBJECTS = new HashMap<>();
+	static final Map<Integer, Integer> ITEMS = new HashMap<>();
+	static final Map<Integer, Integer> NPCS = new HashMap<>();
+	static final Map<Integer, Integer> OBJECTS = new HashMap<>();
 
 	static
 	{
@@ -134,13 +130,4 @@ public final class GauntletIds
 
 	/** A scene object ID as the plan reads it: a regular object becomes its Corrupted twin, anything else is unchanged. */
 	public static int object(int id) { return OBJECTS.getOrDefault(id, id); }
-
-	/** The pairs, regular to Corrupted. */
-	public static Map<Integer, Integer> getItemPairs() { return Collections.unmodifiableMap(ITEMS); }
-
-	/** As getItemPairs, for NPC ids. */
-	public static Map<Integer, Integer> getNpcPairs() { return Collections.unmodifiableMap(NPCS); }
-
-	/** As getItemPairs, for object ids. */
-	public static Map<Integer, Integer> getObjectPairs() { return Collections.unmodifiableMap(OBJECTS); }
 }

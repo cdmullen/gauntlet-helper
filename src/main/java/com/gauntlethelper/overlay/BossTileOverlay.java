@@ -28,32 +28,17 @@
 
 package com.gauntlethelper.overlay;
 
-import com.gauntlethelper.GauntletHelperPlugin;
-import com.gauntlethelper.boss.PrayerTileMode;
-import com.gauntlethelper.boss.TornadoTileMode;
-import com.gauntlethelper.config.GauntletHelperConfig;
-import java.awt.BasicStroke;
-import java.awt.Color;
-import java.awt.Dimension;
-import java.awt.Graphics2D;
-import java.awt.Polygon;
-import java.awt.Stroke;
-import java.util.ArrayList;
+import com.gauntlethelper.*;
+import com.gauntlethelper.boss.*;
+import com.gauntlethelper.config.*;
+import java.awt.*;
+import java.util.*;
 import java.util.List;
-import javax.inject.Inject;
-import net.runelite.api.Client;
-import net.runelite.api.GameState;
-import net.runelite.api.NPC;
-import net.runelite.api.Perspective;
-import net.runelite.api.WorldView;
-import net.runelite.api.coords.LocalPoint;
-import net.runelite.api.coords.WorldArea;
-import net.runelite.api.coords.WorldPoint;
+import javax.inject.*;
+import net.runelite.api.*;
+import net.runelite.api.coords.*;
 import net.runelite.api.gameval.NpcID;
-import net.runelite.client.ui.overlay.Overlay;
-import net.runelite.client.ui.overlay.OverlayLayer;
-import net.runelite.client.ui.overlay.OverlayPosition;
-import net.runelite.client.ui.overlay.OverlayUtil;
+import net.runelite.client.ui.overlay.*;
 
 /**
  * Adapted from The Gauntlet BossOverlay: current prayer colors and tornado true tiles. The room tile markers are a

@@ -28,15 +28,16 @@
 
 package com.gauntlethelper.guidance;
 
-import com.gauntlethelper.game.ObjectKind;
-import net.runelite.api.NPC;
-import net.runelite.api.TileObject;
+import com.gauntlethelper.game.*;
+import lombok.*;
+import net.runelite.api.*;
 
 /**
  * What a Next step decided, which NextTask.publish writes to GuidanceState's Next fields. A step returns null when it
  * doesn't decide. A null field leaves what is already published. The path isn't here: publish works it out from the
  * object, continuing from the current path's end.
  */
+@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 final class NextDecision
 {
 	/** Decided with nothing to show: the steps stop here and Next stays empty. */
@@ -48,14 +49,6 @@ final class NextDecision
 	final String label;
 	/** Next is a visible demi, an NPC with no path, instead of an object. */
 	final NPC enemy;
-
-	private NextDecision(TileObject target, ObjectKind kind, String label, NPC enemy)
-	{
-		this.target = target;
-		this.kind = kind;
-		this.label = label;
-		this.enemy = enemy;
-	}
 
 	/** Next is an object to use and its kind. */
 	static NextDecision object(TileObject target, ObjectKind kind)

@@ -28,17 +28,10 @@
 
 package com.gauntlethelper.guidance;
 
-import com.gauntlethelper.map.GauntletRoom;
-import java.util.ArrayList;
-import java.util.List;
-import net.runelite.api.CollisionData;
-import net.runelite.api.CollisionDataFlag;
-import net.runelite.api.Constants;
-import net.runelite.api.GameObject;
-import net.runelite.api.Point;
-import net.runelite.api.TileObject;
-import net.runelite.api.WorldView;
-import net.runelite.api.coords.WorldPoint;
+import com.gauntlethelper.map.*;
+import java.util.*;
+import net.runelite.api.*;
+import net.runelite.api.coords.*;
 
 /**
  * Tile geometry for Routing and the other scene classes: object footprints, the tile to stand on beside a

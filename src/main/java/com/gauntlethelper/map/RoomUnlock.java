@@ -28,8 +28,8 @@
 
 package com.gauntlethelper.map;
 
-import com.gauntlethelper.game.GauntletIds;
-import net.runelite.api.gameval.ObjectID;
+import com.gauntlethelper.game.*;
+import net.runelite.api.gameval.*;
 
 /** Corrupted room unlock nodes; boss barriers are deliberately excluded. */
 public final class RoomUnlock

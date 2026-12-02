@@ -28,26 +28,17 @@
 
 package com.gauntlethelper.plan;
 
-import com.gauntlethelper.game.EnemyType;
-import com.gauntlethelper.game.Tier;
-import com.gauntlethelper.map.GauntletMap;
-import com.gauntlethelper.map.GauntletRoom;
-import java.util.Collections;
-import java.util.EnumSet;
-import java.util.Set;
-import java.util.StringJoiner;
+import com.gauntlethelper.game.*;
+import com.gauntlethelper.map.*;
+import java.util.*;
+import lombok.*;
 
 /** Rank observed demi rooms by missing loadout upgrades. */
+@RequiredArgsConstructor
 public final class DemiBossPlan
 {
 	private final Requirements plan;
 	private final DemiBossTracker history;
-
-	public DemiBossPlan(Requirements plan, DemiBossTracker history)
-	{
-		this.plan = plan;
-		this.history = history;
-	}
 
 	/**
 	 * Whether this weapon's component has already dropped: it is owned, it was seen on the ground (held, left there or

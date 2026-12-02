@@ -28,50 +28,32 @@
 
 package com.gauntlethelper.overlay;
 
-import com.gauntlethelper.GauntletHelperPlugin;
-import com.gauntlethelper.config.GauntletHelperConfig;
-import com.gauntlethelper.game.GauntletIds;
-import com.gauntlethelper.plan.GroundLoot;
-import java.awt.Dimension;
-import java.awt.Graphics2D;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
+import com.gauntlethelper.*;
+import com.gauntlethelper.config.*;
+import com.gauntlethelper.game.*;
+import com.gauntlethelper.plan.*;
+import java.awt.*;
+import java.util.*;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.function.IntFunction;
-import java.util.function.IntPredicate;
-import java.util.function.Predicate;
-import javax.inject.Inject;
-import net.runelite.api.Client;
-import net.runelite.api.ItemLayer;
+import java.util.function.*;
+import javax.inject.*;
+import lombok.extern.slf4j.*;
+import net.runelite.api.*;
 import net.runelite.api.Point;
-import net.runelite.api.Tile;
-import net.runelite.api.TileItem;
-import net.runelite.api.WorldView;
-import net.runelite.api.coords.LocalPoint;
-import net.runelite.api.coords.WorldPoint;
-import net.runelite.client.config.ConfigManager;
-import net.runelite.client.game.ItemManager;
-import net.runelite.client.plugins.grounditems.GroundItemsConfig;
-import net.runelite.client.ui.overlay.Overlay;
-import net.runelite.client.ui.overlay.OverlayLayer;
-import net.runelite.client.ui.overlay.OverlayPosition;
-import net.runelite.client.util.QuantityFormatter;
-import net.runelite.client.util.Text;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import net.runelite.api.coords.*;
+import net.runelite.client.config.*;
+import net.runelite.client.game.*;
+import net.runelite.client.plugins.grounditems.*;
+import net.runelite.client.ui.overlay.*;
+import net.runelite.client.util.*;
 
 /**
  * Only the real item name, above its live ground pile; no extra pickup instruction captions.
  * With RuneLite Ground Items on, each name is drawn over the line Ground Items stacks for that item.
  */
+@Slf4j
 public class GroundLootOverlay extends Overlay
 {
-	private static final Logger log = LoggerFactory.getLogger(GroundLootOverlay.class);
-
 	private final Client client;
 	private final GauntletHelperPlugin plugin;
 	private final GauntletHelperConfig config;

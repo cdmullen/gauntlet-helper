@@ -28,31 +28,20 @@
 
 package com.gauntlethelper.guidance;
 
-import com.gauntlethelper.game.EnemyType;
-import com.gauntlethelper.game.ObjectKind;
-import com.gauntlethelper.map.GauntletMap;
-import com.gauntlethelper.map.GauntletRoom;
-import com.gauntlethelper.plan.HomeCraftPlan;
-import com.gauntlethelper.plan.HomeVisit;
-import com.gauntlethelper.plan.Inventory;
-import com.gauntlethelper.plan.InventoryAdvice;
-import com.gauntlethelper.plan.Requirements;
-import com.gauntlethelper.plan.TeleportEstimate;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import net.runelite.api.Point;
-import net.runelite.api.TileObject;
-import net.runelite.api.WorldView;
-import net.runelite.api.coords.WorldPoint;
+import com.gauntlethelper.game.*;
+import com.gauntlethelper.map.*;
+import com.gauntlethelper.plan.*;
+import java.util.*;
+import lombok.*;
+import net.runelite.api.*;
+import net.runelite.api.coords.*;
 import net.runelite.api.gameval.ItemID;
 
 /**
  * Home work outside the task steps: the home fish-drop hold before a space-constrained departure (prepareHomeSpace, which
  * replaces the steps when it applies) and whether a teleport home beats the walk.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class HomeSpace
 {
 	/** The rooms a known staff-return walk must visit, start and home included, before it gets the crystal. */
@@ -66,12 +55,6 @@ final class HomeSpace
 	private boolean cookingThisVisit;
 	/** The crystal was used on a trip heading for the range: its slot, now free, doesn't change the station on landing. */
 	private boolean landingAtRange;
-
-	HomeSpace(Guidance guidance, GuidanceState targeting)
-	{
-		this.guidance = guidance;
-		this.targeting = targeting;
-	}
 
 	void reset()
 	{

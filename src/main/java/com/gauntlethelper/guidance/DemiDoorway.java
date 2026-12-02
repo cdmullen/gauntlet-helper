@@ -28,17 +28,21 @@
 
 package com.gauntlethelper.guidance;
 
-import java.util.List;
-import net.runelite.api.TileObject;
+import java.util.*;
+import lombok.*;
+import net.runelite.api.*;
 
 /**
  * One unlit doorway into a guaranteed demi room not discovered yet: its door objects (the doorway's two halves on one
  * room boundary, a two-tile gap between them) and the world direction, one step along x or y, from the lit room into the dark one.
  */
+@Getter
 public final class DemiDoorway
 {
 	private final List<TileObject> doors;
+	/** East is +1, west -1, along x. */
 	private final int dx;
+	/** North is +1, south -1, along y. */
 	private final int dy;
 
 	public DemiDoorway(List<TileObject> doors, int dx, int dy)
@@ -47,10 +51,4 @@ public final class DemiDoorway
 		this.dx = dx;
 		this.dy = dy;
 	}
-
-	public List<TileObject> getDoors() { return doors; }
-	/** East is +1, west -1, along x. */
-	public int getDx() { return dx; }
-	/** North is +1, south -1, along y. */
-	public int getDy() { return dy; }
 }

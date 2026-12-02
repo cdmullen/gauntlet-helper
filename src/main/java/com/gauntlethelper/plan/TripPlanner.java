@@ -28,51 +28,31 @@
 
 package com.gauntlethelper.plan;
 
-import com.gauntlethelper.game.ObjectKind;
-import com.gauntlethelper.map.GauntletMap;
-import com.gauntlethelper.map.GauntletRoom;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.StringJoiner;
-import java.util.TreeMap;
-import java.util.function.BiFunction;
-import java.util.function.Function;
-import net.runelite.api.Point;
+import com.gauntlethelper.game.*;
+import com.gauntlethelper.map.*;
+import java.util.*;
+import java.util.function.*;
+import lombok.*;
+import net.runelite.api.*;
+import static net.runelite.api.gameval.ItemID.*;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_AXE_HM;
-import static net.runelite.api.gameval.ItemID.GAUNTLET_FOOD;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_HARPOON_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_MAGIC_COMPONENT_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_MELEE_COMPONENT_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_PICKAXE_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_RANGED_COMPONENT_HM;
-import static net.runelite.api.gameval.ItemID.GAUNTLET_RAW_FOOD;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_TELEPORT_CRYSTAL_HM;
 
 /** Bounded quantity/action search. Observed loot is exact; harvest yields and unexplored objectives are forecasts. */
 public final class TripPlanner
 {
+	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 	public static final class Step
 	{
 		public final Point room;
 		public final Simulation.Kind kind;
 		public final int itemId, quantity;
 		public final String label;
-
-		Step(Point room, Simulation.Kind kind, int id, int quantity, String label)
-		{
-			this.room = room;
-			this.kind = kind;
-			itemId = id;
-			this.quantity = quantity;
-			this.label = label;
-		}
 	}
 
 	public static final class Result
@@ -98,34 +78,12 @@ public final class TripPlanner
 					return step;
 			return null;
 		}
-
-		public String buildSummary()
-		{
-			StringJoiner text = new StringJoiner(" → ");
-			Point previous = null;
-			int shown = 0;
-			for (Step step : steps)
-			{
-				// Unlike getNextTask, the summary still shows mixing and grinding.
-				if (step.kind == Simulation.Kind.DROP_TOOL || step.kind == Simulation.Kind.EQUIP)
-					continue;
-				if (step.room.equals(previous) && step.kind != Simulation.Kind.STORE_FISH)
-					continue;
-				if (shown++ >= 6)
-				{
-					text.add("…");
-					break;
-				}
-				text.add(step.label);
-				previous = step.room;
-			}
-			return "Trip forecast: " + text + " (" + roomSteps + " room steps; peak " + peakSlots + " slots)";
-		}
 	}
 
 	/** Source id of the fill-vials source: a room with water (a fishing spot or the pump), not an item. */
 	private static final int FILL_VIALS = 0;
 
+	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 	private static final class Source
 	{
 		final Point room;
@@ -137,17 +95,6 @@ public final class TripPlanner
 		/** The room has water for vials: an active fishing spot (always true for the fill-vials source). */
 		final boolean roomHasWater;
 		final String label;
-
-		Source(Point room, int id, int quantity, boolean harvest, boolean estimated, boolean roomHasWater, String label)
-		{
-			this.room = room;
-			this.id = id;
-			this.quantity = quantity;
-			this.harvest = harvest;
-			this.estimated = estimated;
-			this.roomHasWater = roomHasWater;
-			this.label = label;
-		}
 
 		boolean isFillVials() { return id == FILL_VIALS; }
 
@@ -670,10 +617,12 @@ public final class TripPlanner
 
 	/**
 	 * An incomplete forecast whose only work is a trip home (teleport, craft, cook, drop fish), while fish are still
-	 * missing and the inventory has room for all of them. That happens when no known fishing spot is in reach: the home
+	 * missing and the inventory has a free slot for them. That happens when no known fishing spot is in reach: the home
 	 * work lowers the deficit, so the home trip wins the progress ranking, and the player must come straight back out
-	 * for the fish. Lighting a nearby room for a new spot is better; the home work waits for the one trip
-	 * after the fish. The same holds for every gathered resource, not only fish.
+	 * for the fish. Lighting a nearby room for a new spot is better; the home work waits for the trip home that comes
+	 * anyway, once the bag is full or the gathering is done. On a walk home that holds when the fish short don't all fit
+	 * too, so a craft the shards just paid for doesn't start a walk of its own; a teleport home needs room for all of
+	 * them. The same holds for every gathered resource, not only fish.
 	 */
 	public static boolean isGatherShortHomeTrip(Result forecast, Requirements plan, Inventory inv)
 	{
@@ -729,7 +678,9 @@ public final class TripPlanner
 			else if (inv.getHeld(id) == 0 && !done.containsKey(id))
 				slots++;
 		}
-		if (missing <= 0 || free < slots)
+		// With no slot free, the full-inventory return takes the player home. A teleport home with too few slots for
+		// what is short stands: the walk back out comes with an empty bag.
+		if (missing <= 0 || free < slots && (free <= 0 || isTeleportFirst(forecast, first)))
 			return false;
 		Point home = GauntletMap.HOME;
 		boolean any = false;
@@ -742,6 +693,15 @@ public final class TripPlanner
 			any = true;
 		}
 		return any;
+	}
+
+	/** The forecast's first move from step first on, past the inventory-only steps, is a teleport. */
+	private static boolean isTeleportFirst(Result forecast, int first)
+	{
+		for (Step step : forecast.steps.subList(first, forecast.steps.size()))
+			if (!step.kind.isInventoryOnly())
+				return step.kind == Simulation.Kind.TELEPORT;
+		return false;
 	}
 
 	/** Fish from a fishing spot count toward the missing quota; fish left at home only once the final pickup is due. */

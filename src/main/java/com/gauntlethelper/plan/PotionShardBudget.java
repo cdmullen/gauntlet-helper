@@ -28,8 +28,8 @@
 
 package com.gauntlethelper.plan;
 
-import com.gauntlethelper.game.Tier;
-import java.util.List;
+import com.gauntlethelper.game.*;
+import java.util.*;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_CRYSTAL_SHARD_CRUSHED_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_CRYSTAL_SHARD_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_MAGIC_T2_HM;

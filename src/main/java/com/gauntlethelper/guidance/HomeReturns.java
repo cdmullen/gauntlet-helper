@@ -28,16 +28,11 @@
 
 package com.gauntlethelper.guidance;
 
-import com.gauntlethelper.map.GauntletMap;
-import com.gauntlethelper.plan.GroundLoot;
-import com.gauntlethelper.plan.HomeCraftPlan;
-import com.gauntlethelper.plan.HomeVisit;
-import com.gauntlethelper.plan.InventoryAdvice;
-import com.gauntlethelper.plan.Requirement;
-import com.gauntlethelper.plan.Requirements;
-import java.util.Collections;
-import java.util.List;
-import net.runelite.api.Point;
+import com.gauntlethelper.map.*;
+import com.gauntlethelper.plan.*;
+import java.util.*;
+import lombok.*;
+import net.runelite.api.*;
 import net.runelite.api.gameval.ItemID;
 
 /**
@@ -53,13 +48,12 @@ final class HomeReturns
 	private static final class FullReturn
 	{
 		/** The trip home will cook and drop fish before the bowl (isStorageFirst). */
+		@Getter(AccessLevel.PACKAGE)
 		private boolean storageFirst;
 
 		void reset() { storageFirst = false; }
 
 		void plan(boolean first) { storageFirst = first; }
-
-		boolean isStorageFirst() { return storageFirst; }
 	}
 
 	void reset()

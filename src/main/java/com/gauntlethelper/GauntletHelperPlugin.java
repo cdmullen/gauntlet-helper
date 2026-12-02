@@ -28,80 +28,29 @@
 
 package com.gauntlethelper;
 
-import com.gauntlethelper.boss.HunllefProjectiles;
-import com.gauntlethelper.config.GauntletHelperConfig;
-import com.gauntlethelper.game.GauntletMode;
-import com.gauntlethelper.guidance.AttemptClock;
-import com.gauntlethelper.guidance.Guidance;
-import com.gauntlethelper.map.GauntletMap;
-import com.gauntlethelper.overlay.BossTileOverlay;
-import com.gauntlethelper.overlay.BowlKeys;
-import com.gauntlethelper.overlay.CraftOverlay;
-import com.gauntlethelper.overlay.DemiOutlineOverlay;
-import com.gauntlethelper.overlay.GauntletTimeLeft;
-import com.gauntlethelper.overlay.GauntletTimerOverlay;
-import com.gauntlethelper.overlay.GroundLootOverlay;
-import com.gauntlethelper.overlay.InventoryOverlay;
-import com.gauntlethelper.overlay.MinimapOverlay;
-import com.gauntlethelper.overlay.ResourceOverlay;
-import com.gauntlethelper.overlay.RoomMapOverlay;
-import com.gauntlethelper.overlay.TasksOverlay;
-import com.gauntlethelper.overlay.TrackerInfoBox;
-import com.gauntlethelper.overlay.WorldOverlay;
-import com.gauntlethelper.plan.DemiBossTracker;
-import com.gauntlethelper.plan.FishDropHold;
-import com.gauntlethelper.plan.FoodTargetLatch;
-import com.gauntlethelper.plan.GroundLoot;
-import com.gauntlethelper.plan.HomeVisit;
-import com.gauntlethelper.plan.Instructions;
-import com.gauntlethelper.plan.Inventory;
-import com.gauntlethelper.plan.InventoryAdvice;
-import com.gauntlethelper.plan.InventoryCue;
-import com.gauntlethelper.plan.PotionProgress;
-import com.gauntlethelper.plan.Requirements;
-import com.gauntlethelper.plan.WeaponSelection;
-import com.gauntlethelper.record.AttemptCapture;
-import com.gauntlethelper.record.AttemptRecorder;
-import com.google.gson.Gson;
-import com.google.inject.Provides;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import com.gauntlethelper.boss.*;
+import com.gauntlethelper.config.*;
+import com.gauntlethelper.game.*;
+import com.gauntlethelper.guidance.*;
+import com.gauntlethelper.map.*;
+import com.gauntlethelper.overlay.*;
+import com.gauntlethelper.plan.*;
+import com.gauntlethelper.record.*;
+import com.google.gson.*;
+import com.google.inject.*;
+import java.util.*;
 import javax.inject.Inject;
-import net.runelite.api.Client;
-import net.runelite.api.GameState;
-import net.runelite.api.NPC;
-import net.runelite.api.events.ActorDeath;
-import net.runelite.api.events.DecorativeObjectDespawned;
-import net.runelite.api.events.DecorativeObjectSpawned;
-import net.runelite.api.events.GameObjectDespawned;
-import net.runelite.api.events.GameObjectSpawned;
-import net.runelite.api.events.GameStateChanged;
-import net.runelite.api.events.GameTick;
-import net.runelite.api.events.GroundObjectDespawned;
-import net.runelite.api.events.GroundObjectSpawned;
-import net.runelite.api.events.HitsplatApplied;
-import net.runelite.api.events.ItemDespawned;
-import net.runelite.api.events.ItemQuantityChanged;
-import net.runelite.api.events.ItemSpawned;
-import net.runelite.api.events.MenuOptionClicked;
-import net.runelite.api.events.NpcDespawned;
-import net.runelite.api.events.NpcSpawned;
-import net.runelite.api.events.PostMenuSort;
-import net.runelite.api.events.ProjectileMoved;
-import net.runelite.api.events.WallObjectDespawned;
-import net.runelite.api.events.WallObjectSpawned;
-import net.runelite.api.events.WorldViewUnloaded;
-import net.runelite.client.callback.ClientThread;
-import net.runelite.client.config.ConfigManager;
-import net.runelite.client.eventbus.Subscribe;
-import net.runelite.client.events.ConfigChanged;
-import net.runelite.client.game.ItemManager;
-import net.runelite.client.plugins.Plugin;
-import net.runelite.client.plugins.PluginDescriptor;
-import net.runelite.client.ui.overlay.OverlayManager;
-import net.runelite.client.ui.overlay.infobox.InfoBoxManager;
+import lombok.*;
+import net.runelite.api.*;
+import net.runelite.api.events.*;
+import net.runelite.client.callback.*;
+import net.runelite.client.config.*;
+import net.runelite.client.eventbus.*;
+import net.runelite.client.events.*;
+import net.runelite.client.game.*;
+import net.runelite.client.plugins.*;
+import net.runelite.client.ui.overlay.*;
+import net.runelite.client.ui.overlay.infobox.*;
 
 /**
  * The entry point and wiring: injection, startUp/shutDown, the config provider, the @Subscribe handlers and the
@@ -168,15 +117,21 @@ public class GauntletHelperPlugin extends Plugin
 	// overlays and infoboxes draw on the client thread too, so none of it needs to be volatile.
 	final List<TrackerInfoBox> boxes = new ArrayList<>();
 	final DemiBossTracker demiBosses = new DemiBossTracker();
+	@Getter
 	Requirements plan;
 	private Instructions planInstructions;
+	@Getter
 	boolean inPrep;
+	@Getter
 	boolean inBossFight;
 	/** The attempt's Gauntlet, CORRUPTED unless the varbits say regular (TickHandler.readGauntletState). */
+	@Getter
 	GauntletMode mode = GauntletMode.CORRUPTED;
 	boolean scanRequired = true;
 	volatile boolean running;
+	@Getter
 	boolean teleportSuggested;
+	@Getter
 	final GroundLoot loot = new GroundLoot();
 	final AttemptClock clock = new AttemptClock();
 	final PotionProgress potionProgress = new PotionProgress();
@@ -184,7 +139,10 @@ public class GauntletHelperPlugin extends Plugin
 	final WeaponSelection weaponSelection = new WeaponSelection();
 	InventoryAdvice inventoryAdvice;
 	Inventory snapshot;
+	/** Inventory action cues by item id, before the settings that show them (the recorder's "cues"). */
+	@Getter
 	Map<Integer, String> inventoryActions = new HashMap<>();
+	@Getter
 	final Map<Integer, String> slotActions = new HashMap<>();
 	final FishDropHold fishDrops = new FishDropHold();
 	int shownFoodDrop;
@@ -192,13 +150,8 @@ public class GauntletHelperPlugin extends Plugin
 	AttemptRecorder recorder;
 	private final TickHandler observer = new TickHandler(this);
 	private final MenuHandler menus = new MenuHandler(this);
+	@Getter
 	private final BowlKeys bowlKeys = new BowlKeys();
-
-	public Map<Integer, String> getSlotActions() { return slotActions; }
-
-	/** Inventory action cues by item id, before the settings that show them (the recorder's "cues"). */
-	public Map<Integer, String> getInventoryActions() { return inventoryActions; }
-	public GroundLoot getLoot() { return loot; }
 
 	public boolean isNeededLoot(GroundLoot.Entry entry)
 	{
@@ -257,9 +210,7 @@ public class GauntletHelperPlugin extends Plugin
 	}
 
 	public GauntletMap getGauntletMap() { return guidance == null ? null : guidance.getGauntletMap(); }
-	public Requirements getPlan() { return plan; }
 	public HomeVisit getHomeVisit() { return guidance.getHomeVisit(getPlan()); }
-	public BowlKeys getBowlKeys() { return bowlKeys; }
 
 	/** The plan's wording, built once for each tick's final plan. */
 	public Instructions getPlanInstructions()
@@ -270,15 +221,10 @@ public class GauntletHelperPlugin extends Plugin
 		return planInstructions;
 	}
 
-	public boolean isInPrep() { return inPrep; }
-	public boolean isInBossFight() { return inBossFight; }
-	public GauntletMode getMode() { return mode; }
-
 	public String getPhaseLabel()
 	{
 		return guidance == null ? "Waiting for preparation" : guidance.getPhaseLabel(getPlan());
 	}
-
 
 	public String getSecondaryInstruction()
 	{
@@ -297,8 +243,6 @@ public class GauntletHelperPlugin extends Plugin
 			return "Cook and drop fish at home";
 		return "Make inventory space at home";
 	}
-
-	public boolean isTeleportSuggested() { return teleportSuggested; }
 
 	public String getInstruction()
 	{

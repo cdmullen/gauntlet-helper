@@ -28,10 +28,9 @@
 
 package com.gauntlethelper.plan;
 
-import com.gauntlethelper.game.Tier;
-import java.util.Collections;
-import java.util.EnumSet;
-import java.util.Set;
+import com.gauntlethelper.game.*;
+import java.util.*;
+import lombok.*;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_MAGIC_COMPONENT_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_MAGIC_T1_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_MAGIC_T2_HM;
@@ -55,10 +54,15 @@ public enum WeaponType
 	/** The second weapon of a staff pair. */
 	public static final Set<WeaponType> SECOND_WEAPONS = Collections.unmodifiableSet(EnumSet.of(BOW, HALBERD));
 
+	/** The name in craft lists, e.g. "staff". */
+	@Getter
 	private final String label;
+	/** The upgrade component's name in demi objectives, e.g. "orb". */
+	@Getter
 	private final String componentLabel;
 	/** The crafted items by Tier ordinal. */
 	private final int[] items;
+	@Getter
 	private final int component;
 
 	WeaponType(String label, String componentLabel, int basic, int attuned, int perfected, int component)
@@ -69,15 +73,7 @@ public enum WeaponType
 		this.component = component;
 	}
 
-	/** The name in craft lists, e.g. "staff". */
-	public String getLabel() { return label; }
-
-	/** The upgrade component's name in demi objectives, e.g. "orb". */
-	public String getComponentLabel() { return componentLabel; }
-
 	public int getItem(Tier tier) { return items[tier.ordinal()]; }
 
 	public int getPerfected() { return items[Tier.PERFECTED.ordinal()]; }
-
-	public int getComponent() { return component; }
 }

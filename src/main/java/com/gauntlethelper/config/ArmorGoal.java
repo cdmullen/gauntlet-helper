@@ -28,12 +28,14 @@
 
 package com.gauntlethelper.config;
 
-import com.gauntlethelper.plan.ArmorUpgrades;
+import com.gauntlethelper.plan.*;
+import lombok.*;
 
 /**
  * The armor the plan prepares, as an ArmorUpgrades goal: a target tier in every slot, named by its tier number (None 0, T1 1, T2 2, T3 3). T1 is basic
  * in every slot, T2 attuned helm, body and legs, T3 perfected; None makes no armor at all.
  */
+@RequiredArgsConstructor
 public enum ArmorGoal
 {
 	NONE("None", ArmorUpgrades.NO_ARMOR),
@@ -41,15 +43,8 @@ public enum ArmorGoal
 	T2("T2", ArmorUpgrades.T2),
 	T3("T3", ArmorUpgrades.T3);
 	private final String label;
+	@Getter
 	private final int goal;
-
-	ArmorGoal(String label, int goal)
-	{
-		this.label = label;
-		this.goal = goal;
-	}
-
-	public int getGoal() { return goal; }
 	@Override
 	public String toString() { return label; }
 }

@@ -27,8 +27,8 @@
  */
 
 package com.gauntlethelper.guidance;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.regex.*;
+import net.runelite.client.util.*;
 
 /**
  * The game's remaining prep time. Unknown stays unknown, including mid-run enabling. The game's Time Left box counts
@@ -106,7 +106,7 @@ public final class AttemptClock
 	{
 		if (text == null)
 			return -1;
-		Matcher match = TIME.matcher(text.replaceAll("<[^>]*>", ""));
+		Matcher match = TIME.matcher(Text.removeTags(text));
 		if (!match.find())
 			return -1;
 		int seconds = Integer.parseInt(match.group(2));

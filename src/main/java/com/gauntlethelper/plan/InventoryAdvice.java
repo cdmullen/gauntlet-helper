@@ -27,45 +27,35 @@
  */
 
 package com.gauntlethelper.plan;
-import com.gauntlethelper.game.ArmorSlot;
-import com.gauntlethelper.game.Tier;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.Map;
+import com.gauntlethelper.game.*;
+import java.util.*;
+import lombok.*;
+import static net.runelite.api.gameval.ItemID.*;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_COMBO_FOOD_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_CRYSTAL_SHARD_CRUSHED_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_CRYSTAL_SHARD_HM;
-import static net.runelite.api.gameval.ItemID.GAUNTLET_FOOD;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_HERB_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_MAGIC_T2_HM;
-import static net.runelite.api.gameval.ItemID.GAUNTLET_PESTLE;
-import static net.runelite.api.gameval.ItemID.GAUNTLET_POTION_1;
-import static net.runelite.api.gameval.ItemID.GAUNTLET_POTION_2;
-import static net.runelite.api.gameval.ItemID.GAUNTLET_POTION_3;
-import static net.runelite.api.gameval.ItemID.GAUNTLET_POTION_4;
-import static net.runelite.api.gameval.ItemID.GAUNTLET_POTION_UNFINISHED;
-import static net.runelite.api.gameval.ItemID.GAUNTLET_RAW_FOOD;
-import static net.runelite.api.gameval.ItemID.GAUNTLET_SCEPTRE;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_SCEPTRE_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_TELEPORT_CRYSTAL_HM;
-import static net.runelite.api.gameval.ItemID.GAUNTLET_VIAL_EMPTY;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_VIAL_EMPTY_HM;
-import static net.runelite.api.gameval.ItemID.GAUNTLET_VIAL_WATER;
 
 /** Full-prep capacity includes remaining fishing; food left at home is picked up only at the final food task. */
 public final class InventoryAdvice
 {
 	private final Map<Integer, Integer> drops = new LinkedHashMap<>();
 	private final Map<Integer, Integer> finishedTools = new LinkedHashMap<>();
+	/** Raw fish to cook at the range before any fish is left at home (fish are left cooked, dropped at the range). */
+	@Getter
 	private int cookBeforeStoring;
 	private int fishToStore;
+	@Getter
 	private boolean dropInProgress;
 
 	/**
-	 * Drop anywhere: finished gathering tools, dust no potion needs, shards with nothing left to buy, the sceptre once no room is left to light, the
-	 * teleport crystal once home with nothing left outside it, plus everything not kept for Hunllef once only
-	 * cooking/food retrieval remains.
+	 * Drop anywhere: finished gathering tools, dust no potion needs, shards with nothing left to buy once no gathering
+	 * is left (gathers also give shards), the sceptre once no room is left to light, the teleport crystal once home with
+	 * nothing left outside it, plus everything not kept for Hunllef once only cooking/food retrieval remains.
 	 */
 	public Map<Integer, Integer> getFinishedTools() { return Collections.unmodifiableMap(finishedTools); }
 	public boolean shouldStoreFish()
@@ -73,8 +63,6 @@ public final class InventoryAdvice
 		return cookBeforeStoring > 0 || drops.containsKey(GAUNTLET_RAW_FOOD) || drops.containsKey(GAUNTLET_FOOD);
 	}
 
-	/** Raw fish to cook at the range before any fish is left at home (fish are left cooked, dropped at the range). */
-	public int getCookBeforeStoring() { return cookBeforeStoring; }
 	public final int requiredSlots;
 
 	public InventoryAdvice(Requirements plan, Inventory inv, boolean atHome)
@@ -181,7 +169,6 @@ public final class InventoryAdvice
 		dropInProgress = true;
 	}
 
-	public boolean isDropInProgress() { return dropInProgress; }
 	public String getInstruction()
 	{
 		// The number to drop is known before the first fish is cooked, so the wording stays the same when its red

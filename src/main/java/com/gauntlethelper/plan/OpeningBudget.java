@@ -27,15 +27,10 @@
  */
 
 package com.gauntlethelper.plan;
-import com.gauntlethelper.game.EnemyType;
-import com.gauntlethelper.game.ObjectKind;
-import com.gauntlethelper.map.GauntletMap;
-import com.gauntlethelper.map.GauntletRoom;
-import com.gauntlethelper.map.OpeningRoute;
-import java.util.Collections;
-import java.util.List;
-import net.runelite.api.Point;
-
+import com.gauntlethelper.game.*;
+import com.gauntlethelper.map.*;
+import java.util.*;
+import net.runelite.api.*;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_CRYSTAL_SHARD_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_GENERIC_COMPONENT_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_RAW_FOOD;

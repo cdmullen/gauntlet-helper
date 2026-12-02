@@ -28,22 +28,22 @@
 
 package com.gauntlethelper.guidance;
 
-import com.gauntlethelper.game.ObjectKind;
-import java.util.List;
-import net.runelite.api.NPC;
-import net.runelite.api.Point;
-import net.runelite.api.TileObject;
-import net.runelite.api.coords.WorldPoint;
+import com.gauntlethelper.game.*;
+import java.util.*;
+import lombok.*;
+import net.runelite.api.*;
+import net.runelite.api.coords.*;
 
 /**
  * What a task step decided: its claim on this run of the steps, which TaskPriorities.publish writes to GuidanceState.
  * A step returns null when it doesn't claim. A null field leaves what is already published.
  */
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
+@Builder(access = AccessLevel.PRIVATE, toBuilder = true)
 final class Decision
 {
 	/** A claim with nothing to publish: the steps stop here and what is published stays. */
-	static final Decision CLAIM_ONLY = new Decision(false, null, null, null, null, null, null, null, null, null, false, null, false, false, null, false, false,
-		null);
+	static final Decision CLAIM_ONLY = builder().build();
 
 	/** Clear the default task, Next and trip flags first (Guidance.pauseGuidance). */
 	final boolean guidancePaused;
@@ -76,46 +76,22 @@ final class Decision
 	/** A sceptre recovery in place of Lighting this door, which publish keeps as Next after the walk (Sceptre). */
 	final TileObject sceptreDoor;
 
-	private Decision(boolean guidancePaused, TileObject target, ObjectKind kind, NPC enemy, WorldPoint ground, List<Point> path, Point room,
-		String gatherPrefix, String instruction, DemiHunt.AfterKill afterKill, boolean spaceReturnLatched, String nextPickupLabel, boolean outerRoomChecked,
-		boolean tripTeleport, String finalInstruction, boolean openingEnded, boolean staffSettled, TileObject sceptreDoor)
-	{
-		this.guidancePaused = guidancePaused;
-		this.target = target;
-		this.kind = kind;
-		this.enemy = enemy;
-		this.ground = ground;
-		this.path = path;
-		this.room = room;
-		this.gatherPrefix = gatherPrefix;
-		this.instruction = instruction;
-		this.afterKill = afterKill;
-		this.spaceReturnLatched = spaceReturnLatched;
-		this.nextPickupLabel = nextPickupLabel;
-		this.outerRoomChecked = outerRoomChecked;
-		this.tripTeleport = tripTeleport;
-		this.finalInstruction = finalInstruction;
-		this.openingEnded = openingEnded;
-		this.staffSettled = staffSettled;
-		this.sceptreDoor = sceptreDoor;
-	}
-
 	/** The task is an object to use (null for a walking waypoint), its kind and the path to it. */
 	static Decision task(TileObject target, ObjectKind kind, List<Point> path)
 	{
-		return new Decision(false, target, kind, null, null, path, null, null, null, null, false, null, false, false, null, false, false, null);
+		return builder().target(target).kind(kind).path(path).build();
 	}
 
 	/** The task is an enemy to fight, with the path to it. */
 	static Decision fight(NPC enemy, List<Point> path)
 	{
-		return new Decision(false, null, null, enemy, null, path, null, null, null, null, false, null, false, false, null, false, false, null);
+		return builder().enemy(enemy).path(path).build();
 	}
 
 	/** The task is a ground pile to pick up, with the path to it. */
 	static Decision pickup(WorldPoint ground, List<Point> path)
 	{
-		return new Decision(false, null, null, null, ground, path, null, null, null, null, false, null, false, false, null, false, false, null);
+		return builder().ground(ground).path(path).build();
 	}
 
 	/**
@@ -124,75 +100,64 @@ final class Decision
 	 */
 	static Decision walkTo(Point room, String instruction)
 	{
-		return new Decision(false, null, null, null, null, null, room, null, instruction, null, false, null, false, false, null, false, false, null);
+		return builder().room(room).instruction(instruction).build();
 	}
 
 	Decision withGuidancePaused()
 	{
-		return new Decision(true, target, kind, enemy, ground, path, room, gatherPrefix, instruction, afterKill, spaceReturnLatched, nextPickupLabel,
-			outerRoomChecked, tripTeleport, finalInstruction, openingEnded, staffSettled, sceptreDoor);
+		return toBuilder().guidancePaused(true).build();
 	}
 
 	Decision withGatherPrefix(String prefix)
 	{
-		return new Decision(guidancePaused, target, kind, enemy, ground, path, room, prefix, instruction, afterKill, spaceReturnLatched, nextPickupLabel,
-			outerRoomChecked, tripTeleport, finalInstruction, openingEnded, staffSettled, sceptreDoor);
+		return toBuilder().gatherPrefix(prefix).build();
 	}
 
 	Decision withInstruction(String text)
 	{
-		return new Decision(guidancePaused, target, kind, enemy, ground, path, room, gatherPrefix, text, afterKill, spaceReturnLatched, nextPickupLabel,
-			outerRoomChecked, tripTeleport, finalInstruction, openingEnded, staffSettled, sceptreDoor);
+		return toBuilder().instruction(text).build();
 	}
 
 	/** Next shows this after-kill move; null leaves Next as it is. */
 	Decision withAfterKill(DemiHunt.AfterKill move)
 	{
-		return new Decision(guidancePaused, target, kind, enemy, ground, path, room, gatherPrefix, instruction, move, spaceReturnLatched, nextPickupLabel,
-			outerRoomChecked, tripTeleport, finalInstruction, openingEnded, staffSettled, sceptreDoor);
+		return toBuilder().afterKill(move).build();
 	}
 
 	Decision withNextPickup(String label)
 	{
-		return new Decision(guidancePaused, target, kind, enemy, ground, path, room, gatherPrefix, instruction, afterKill, spaceReturnLatched, label,
-			outerRoomChecked, tripTeleport, finalInstruction, openingEnded, staffSettled, sceptreDoor);
+		return toBuilder().nextPickupLabel(label).build();
 	}
 
 	Decision withSpaceReturnLatched()
 	{
-		return new Decision(guidancePaused, target, kind, enemy, ground, path, room, gatherPrefix, instruction, afterKill, true, nextPickupLabel,
-			outerRoomChecked, tripTeleport, finalInstruction, openingEnded, staffSettled, sceptreDoor);
+		return toBuilder().spaceReturnLatched(true).build();
 	}
 
 	Decision withOuterRoomChecked()
 	{
-		return new Decision(guidancePaused, target, kind, enemy, ground, path, room, gatherPrefix, instruction, afterKill, spaceReturnLatched, nextPickupLabel,
-			true, tripTeleport, finalInstruction, openingEnded, staffSettled, sceptreDoor);
+		return toBuilder().outerRoomChecked(true).build();
 	}
 
 	Decision withTripTeleport()
 	{
-		return new Decision(guidancePaused, target, kind, enemy, ground, path, room, gatherPrefix, instruction, afterKill, spaceReturnLatched, nextPickupLabel,
-			outerRoomChecked, true, finalInstruction, openingEnded, staffSettled, sceptreDoor);
+		return toBuilder().tripTeleport(true).build();
 	}
 
 	/** The walk's text is replaced by this once publish has walked it. */
 	Decision withFinalInstruction(String text)
 	{
-		return new Decision(guidancePaused, target, kind, enemy, ground, path, room, gatherPrefix, instruction, afterKill, spaceReturnLatched, nextPickupLabel,
-			outerRoomChecked, tripTeleport, text, openingEnded, staffSettled, sceptreDoor);
+		return toBuilder().finalInstruction(text).build();
 	}
 
 	/** This task recovers a sceptre, drawn in the recovery blue, and the Light door it replaces stays as Next. */
 	Decision withSceptreRecovery(TileObject door)
 	{
-		return new Decision(guidancePaused, target, kind, enemy, ground, path, room, gatherPrefix, instruction, afterKill, spaceReturnLatched, nextPickupLabel,
-			outerRoomChecked, tripTeleport, finalInstruction, openingEnded, staffSettled, door);
+		return toBuilder().sceptreDoor(door).build();
 	}
 
 	Decision withOpeningEnded(boolean settled)
 	{
-		return new Decision(guidancePaused, target, kind, enemy, ground, path, room, gatherPrefix, instruction, afterKill, spaceReturnLatched, nextPickupLabel,
-			outerRoomChecked, tripTeleport, finalInstruction, true, settled, sceptreDoor);
+		return toBuilder().openingEnded(true).staffSettled(settled).build();
 	}
 }

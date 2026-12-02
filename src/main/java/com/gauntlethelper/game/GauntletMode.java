@@ -28,30 +28,24 @@
 
 package com.gauntlethelper.game;
 
+import lombok.*;
+
 /**
  * Which Gauntlet an attempt is in, read from the GAUNTLET_CORRUPTED varbit once the instance has loaded (the varbit is
  * still 0 on the entry tick before it, in both Gauntlets). Anything unknown is CORRUPTED, so the Corrupted Gauntlet's
  * behavior is the default everywhere.
  */
+@Getter
+@RequiredArgsConstructor
 public enum GauntletMode
 {
 	CORRUPTED(750, "corrupted"),
 	REGULAR(1000, "crystalline");
 
-	private final int prepTicks;
-	private final String enemyPrefix;
-
-	GauntletMode(int prepTicks, String enemyPrefix)
-	{
-		this.prepTicks = prepTicks;
-		this.enemyPrefix = enemyPrefix;
-	}
-
 	/** Prep ticks at entry: 750 (7:30) in the Corrupted Gauntlet, 1000 (10:00) in the regular one. */
-	public int getPrepTicks() { return prepTicks; }
-
+	private final int prepTicks;
 	/** The enemies' game-name prefix in guidance text: "corrupted rat", "crystalline rat". */
-	public String getEnemyPrefix() { return enemyPrefix; }
+	private final String enemyPrefix;
 
 	/** The mode for a GAUNTLET_CORRUPTED value: REGULAR only for an explicit 0 read inside the Gauntlet. */
 	public static GauntletMode of(boolean inside, int corruptedVarbit)

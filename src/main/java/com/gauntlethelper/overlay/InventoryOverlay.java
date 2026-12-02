@@ -28,21 +28,16 @@
 
 package com.gauntlethelper.overlay;
 
-import com.gauntlethelper.GauntletHelperPlugin;
-import com.gauntlethelper.config.GauntletHelperConfig;
-import com.gauntlethelper.game.GauntletIds;
-import com.gauntlethelper.plan.InventoryCue;
-import com.gauntlethelper.plan.Recipes;
-import java.awt.Color;
-import java.awt.Graphics2D;
-import java.awt.Rectangle;
-import java.awt.Stroke;
-import javax.inject.Inject;
+import com.gauntlethelper.*;
+import com.gauntlethelper.config.*;
+import com.gauntlethelper.game.*;
+import com.gauntlethelper.plan.*;
+import java.awt.*;
+import javax.inject.*;
 import net.runelite.api.Point;
 import net.runelite.api.gameval.ItemID;
-import net.runelite.api.widgets.WidgetItem;
-import net.runelite.client.ui.overlay.OverlayUtil;
-import net.runelite.client.ui.overlay.WidgetItemOverlay;
+import net.runelite.api.widgets.*;
+import net.runelite.client.ui.overlay.*;
 
 /** Filled drop squares, per-action outlines and an explicit Fill cue on empty vials. */
 public class InventoryOverlay extends WidgetItemOverlay

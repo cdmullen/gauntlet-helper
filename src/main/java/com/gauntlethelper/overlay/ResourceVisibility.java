@@ -28,9 +28,8 @@
 
 package com.gauntlethelper.overlay;
 
-import com.gauntlethelper.config.GauntletHelperConfig;
-import com.gauntlethelper.plan.Requirement;
-import com.gauntlethelper.plan.Requirements;
+import com.gauntlethelper.config.*;
+import com.gauntlethelper.plan.*;
 
 /** Resource visibility is independent of panel/infobox settings and route choice. */
 public final class ResourceVisibility

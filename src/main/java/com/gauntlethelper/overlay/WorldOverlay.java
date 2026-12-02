@@ -28,47 +28,25 @@
 
 package com.gauntlethelper.overlay;
 
-import com.gauntlethelper.GauntletHelperPlugin;
-import com.gauntlethelper.config.GauntletHelperConfig;
-import com.gauntlethelper.config.ResourceSettings;
-import com.gauntlethelper.game.ObjectKind;
-import com.gauntlethelper.guidance.DemiDoorway;
-import com.gauntlethelper.guidance.EnemyRules;
-import com.gauntlethelper.guidance.Guidance;
-import com.gauntlethelper.plan.HomeCraftPlan;
-import com.gauntlethelper.plan.HomeVisit;
-import com.gauntlethelper.plan.Requirement;
-import java.awt.BasicStroke;
-import java.awt.Color;
-import java.awt.Dimension;
-import java.awt.Font;
-import java.awt.FontMetrics;
-import java.awt.Graphics2D;
-import java.awt.Shape;
-import java.awt.Stroke;
-import java.util.Collections;
-import java.util.Set;
-import java.util.WeakHashMap;
-import java.util.regex.Pattern;
-import javax.inject.Inject;
-import net.runelite.api.Client;
-import net.runelite.api.NPC;
-import net.runelite.api.Perspective;
+import com.gauntlethelper.*;
+import com.gauntlethelper.config.*;
+import com.gauntlethelper.game.*;
+import com.gauntlethelper.guidance.*;
+import com.gauntlethelper.plan.*;
+import java.awt.*;
+import java.util.*;
+import java.util.regex.*;
+import javax.inject.*;
+import lombok.extern.slf4j.*;
+import net.runelite.api.*;
 import net.runelite.api.Point;
-import net.runelite.api.TileObject;
-import net.runelite.api.WorldView;
-import net.runelite.api.coords.LocalPoint;
-import net.runelite.api.coords.WorldArea;
-import net.runelite.api.coords.WorldPoint;
-import net.runelite.client.ui.FontManager;
-import net.runelite.client.ui.overlay.Overlay;
-import net.runelite.client.ui.overlay.OverlayLayer;
-import net.runelite.client.ui.overlay.OverlayPosition;
-import net.runelite.client.util.ColorUtil;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import net.runelite.api.coords.*;
+import net.runelite.client.ui.*;
+import net.runelite.client.ui.overlay.*;
+import net.runelite.client.util.*;
 
 /** Draws the guidance in the game world: the task's path, object and enemy highlights, true tiles and ground items. */
+@Slf4j
 public class WorldOverlay extends Overlay
 {
 	/**
@@ -88,7 +66,6 @@ public class WorldOverlay extends Overlay
 	static final Color DEMI_DOOR_COLOR = new Color(235, 100, 90);
 	/** The phase prefix getWorldLabel strips, such as "Opening loop 3/5: ". */
 	static final Pattern PHASE_PREFIX = Pattern.compile("^(?i)(After opening loop|Opening loop(?: \\d+/\\d+)?|Demi hunting|Demi search): *");
-	private static final Logger log = LoggerFactory.getLogger(WorldOverlay.class);
 	/** NPCs whose last geometry read threw and has been logged; one line per NPC, however many frames it lasts. */
 	private static final Set<NPC> UNREADABLE_NPCS = Collections.newSetFromMap(new WeakHashMap<>());
 

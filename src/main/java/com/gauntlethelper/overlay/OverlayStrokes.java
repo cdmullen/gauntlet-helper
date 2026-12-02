@@ -28,8 +28,7 @@
 
 package com.gauntlethelper.overlay;
 
-import java.awt.BasicStroke;
-import java.awt.Stroke;
+import java.awt.*;
 
 /** The fixed outline widths the overlays share; a stroke whose width is a setting is built where it is drawn. */
 final class OverlayStrokes

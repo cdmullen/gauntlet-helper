@@ -28,15 +28,12 @@
 
 package com.gauntlethelper.overlay;
 
-import com.gauntlethelper.GauntletHelperPlugin;
-import com.gauntlethelper.config.GauntletHelperConfig;
-import com.gauntlethelper.config.ResourceSettings;
-import com.gauntlethelper.plan.Instructions;
-import com.gauntlethelper.plan.Requirement;
-import com.gauntlethelper.plan.Requirements;
-import java.awt.Color;
-import java.awt.image.BufferedImage;
-import net.runelite.client.ui.overlay.infobox.InfoBox;
+import com.gauntlethelper.*;
+import com.gauntlethelper.config.*;
+import com.gauntlethelper.plan.*;
+import java.awt.*;
+import java.awt.image.*;
+import net.runelite.client.ui.overlay.infobox.*;
 
 /** An infobox showing one resource's held count against its requirement. */
 public class TrackerInfoBox extends InfoBox
