@@ -1,5 +1,34 @@
 # Changelog
 
+## 1.3.0
+
+### New
+
+- Performance settings section, for seeing how well you fought Hunllef once the fight is over. Nothing about a fight is shown until it's over.
+- Track performance (on by default). Saves each Hunllef fight's stats on your computer: ticks, lost ticks, prayer and attack style mistakes, tornado and floor tile hits, damage and DPS. It shows nothing by itself.
+- Performance overlay (off by default). Your last fight's stats in the Gauntlet lobby.
+- Performance panel (on by default). A side panel with your recent Hunllef fights and a button that opens a report of all of them, with charts of how you improve over time. The Corrupted and regular Gauntlet are kept separate.
+- Report wrong attacks as lost ticks (off by default). Counts attacks into Hunllef's protection prayer as lost ticks in the overlay, the panel and the report.
+
+### Changes
+
+- The room map always uses Gauntlet Map's tiles now. The Map style setting, with its plain Simple style, is gone.
+- The Show current room resources setting is gone. Your own room on the room map shows your marker.
+
+### Fixes
+
+- When fishing spots you've already found have enough fish for what you still need, the guide goes to them instead of lighting another room farther along.
+- The sceptre is no longer marked to drop while the guide is still going to light another room.
+- While you pick up an item, Next now shows the resource the guide goes to afterward.
+- On the way to a demi-boss you still need, the guide now goes to the demi-boss instead of the resources in its room.
+- After a demi-boss kill, Next points at the door the guide takes, no longer skips a kill in the same room, and no longer shows fish the guide won't go to yet.
+- When picking up an item fills your inventory, Next now shows the trip home.
+- While you fight a demi-boss, Next now shows the resources you still need in its room.
+- While hunting demi-bosses, the guide no longer sends you back to a previous room to kill an enemy you walked past.
+- Before the last demi-boss, the guide now lets you catch one more fish when fish are all you still need.
+- The guide no longer tells you to teleport home while you still have resources to gather in the room during the demi-boss hunt.
+- With a full inventory at home and resources still to gather, the guide now tells you to leave one cooked fish there instead of only asking you to make space.
+
 ## 1.2.1
 
 ### Fixes
