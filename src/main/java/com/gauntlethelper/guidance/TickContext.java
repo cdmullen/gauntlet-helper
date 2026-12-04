@@ -129,6 +129,7 @@ final class TickContext
 		TileObject getTourNext();
 		ObjectKind getTourNextKind();
 		LocalPathfinder.Goal getTourNextGoal();
+		TileObject previewTourFrom(Requirements plan, WorldView view, Point room, Point from);
 		Point getTourGoal();
 		String getAfterRoomLabel();
 		boolean isAfterRoomExplore();
@@ -312,6 +313,8 @@ final class TickContext
 	ObjectKind getTourNextKind() { return reads.getTourNextKind(); }
 	/** The tour's own goal for its next stop; null when it planned none. */
 	LocalPathfinder.Goal getTourNextGoal() { return reads.getTourNextGoal(); }
+	/** The first stop of this room's tour from a tile, once the task ending there is done; it becomes getTourNext. */
+	TileObject previewTourFrom(Point room, Point from) { return reads.previewTourFrom(plan, getView(), room, from); }
 	/** The room setTourGoal aims at. */
 	Point getTourGoal() { return reads.getTourGoal(); }
 	/** The Next text once this room's tour is done. */
@@ -599,6 +602,12 @@ final class TickContext
 
 		@Override
 		public LocalPathfinder.Goal getTourNextGoal() { return guidance.tour.roomPlanNextGoal; }
+
+		@Override
+		public TileObject previewTourFrom(Requirements plan, WorldView view, Point room, Point from)
+		{
+			return guidance.tour.previewFirstStop(plan, guidance.targeting.lastRoute, view, room, from);
+		}
 
 		@Override
 		public Point getTourGoal() { return guidance.targeting.inspectionGoal; }

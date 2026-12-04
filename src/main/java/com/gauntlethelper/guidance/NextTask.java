@@ -283,7 +283,26 @@ final class NextTask
 		if (choice == null)
 			return null;
 		TileObject chosen = candidates.get(choice.index);
+		TileObject stop = findStopAfterPickup(context, chosen);
+		if (stop != null)
+			chosen = stop;
 		return NextDecision.object(chosen, context.objects.get(chosen));
+	}
+
+	/**
+	 * A pickup with resources left in its room: the room's tour from the pile starts at this node, which is the task once the
+	 * pile is taken, and not always the nearest one. Null when chosen isn't a resource in the pile's room.
+	 */
+	private static TileObject findStopAfterPickup(TickContext context, TileObject chosen)
+	{
+		WorldPoint pile = context.getTaskGround();
+		List<Point> path = context.getTaskPath();
+		if (pile == null || path.isEmpty() || context.objects.get(chosen).resource == null)
+			return null;
+		Point room = context.opening.getRoomAt(pile);
+		if (room == null || !room.equals(context.opening.getRoomAt(chosen.getWorldLocation())))
+			return null;
+		return context.previewTourFrom(room, path.get(path.size() - 1));
 	}
 
 	/**
