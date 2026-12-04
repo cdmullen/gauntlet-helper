@@ -36,8 +36,9 @@ Full Gauntlet prep guidance for resources, weapons, armor, food and potions, all
   (the Tile Packs plugin's Hunllef pack), Hunllef's prayer-disable orb redrawn as another boss's projectile (as in
   Hunllef Projectiles) and hiding the game's Time Left box.
 - **Performance stats.** After a Hunllef fight, see your ticks, prayer and attack style mistakes, hits and DPS in the
-  Gauntlet lobby (**Performance overlay**), or open a report with charts over all your fights from the toolbar
-  (**Report button**). Both are off until you turn them on, and nothing is shown during the fight.
+  Gauntlet lobby (**Performance overlay**), or your recent fights in a side panel that opens a report with charts over
+  all of them (**Performance panel**). The panel is on by default and the overlay is off,
+  and a fight's stats show only once it's over.
 
 ## Conflicts with other plugins
 

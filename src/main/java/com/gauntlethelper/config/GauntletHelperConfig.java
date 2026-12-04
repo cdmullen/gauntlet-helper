@@ -502,7 +502,7 @@ public interface GauntletHelperConfig extends Config
 	// Performance
 
 	@ConfigItem(keyName = "trackPerformance", name = "Track performance", position = 0,
-			description = "Count your stats in each Hunllef fight and save them on this computer, for the overlay and the report.",
+			description = "Count your stats in each Hunllef fight and save them on this computer, for the overlay, the panel and the report.",
 			section = performanceSection)
 	default boolean trackPerformance() { return true; }
 
@@ -510,12 +510,13 @@ public interface GauntletHelperConfig extends Config
 			description = "Show your last Hunllef fight's stats in the Gauntlet lobby.", section = performanceSection)
 	default boolean showPerformanceOverlay() { return false; }
 
-	@ConfigItem(keyName = "showReportButton", name = "Report button", position = 2,
-			description = "Add a toolbar button that opens a report of all your saved fights, with charts.", section = performanceSection)
-	default boolean showReportButton() { return false; }
+	@ConfigItem(keyName = "showPerformancePanel", name = "Performance panel", position = 2,
+			description = "Add a side panel with your recent Hunllef fights and a button for a report of all of them, with charts.",
+			section = performanceSection)
+	default boolean showPerformancePanel() { return true; }
 
 	@ConfigItem(keyName = "reportWrongAttacksAsLostTicks", name = "Report wrong attacks as lost ticks", position = 3,
-			description = "In the overlay and the report, count attacks into Hunllef's protection prayer as lost ticks, which lowers your tick efficiency.",
+			description = "In the overlay, panel and report, count attacks into Hunllef's protection prayer as lost ticks, which lowers your tick efficiency.",
 			section = performanceSection)
 	default boolean reportWrongAttacksAsLostTicks() { return false; }
 

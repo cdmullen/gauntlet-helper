@@ -252,7 +252,7 @@ public final class AttemptFrame
 		add(values, "prayerDisableProjectile", config::prayerDisableProjectile);
 		add(values, "trackPerformance", config::trackPerformance);
 		add(values, "showPerformanceOverlay", config::showPerformanceOverlay);
-		add(values, "showReportButton", config::showReportButton);
+		add(values, "showPerformancePanel", config::showPerformancePanel);
 		add(values, "reportWrongAttacksAsLostTicks", config::reportWrongAttacksAsLostTicks);
 		add(values, "logAttempts", config::logAttempts);
 		add(values, "keepRecordings", config::keepRecordings);

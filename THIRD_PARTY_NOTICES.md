@@ -151,7 +151,8 @@ tracking is based on powerus117's [RLCG Performance Tracker](https://github.com/
   [rsbfox's copy](https://github.com/rsbfox/the-gauntlet) (commit `750a103dea449d03717ac055d2e559eefcf690c8`).
 
 PerformanceOverlay.java shows the lines of RLCG Performance Tracker's overlay, in the lobby only, as
-`module/overlay/PerformanceStatsOverlay.java` does.
+`module/overlay/PerformanceStatsOverlay.java` does. PerformancePanel.java is written for this plugin; like
+`module/history/HistoryPanel.java`, it is a side panel with totals, recent runs and a button for the report.
 
 The adapted files keep the copyright lines of the files they come from in their headers.
 
@@ -228,7 +229,8 @@ and the wrapper properties keep the upstream distribution checksum. Gradle is li
 
 `icon.png` is the Youngllef pet's detail image
 ([File:Youngllef_detail.png](https://oldschool.runescape.wiki/w/File:Youngllef_detail.png) on the Old School
-RuneScape Wiki), scaled down to the Plugin Hub's 48×72 icon size. The artwork is Jagex game art, © Jagex Ltd.
+RuneScape Wiki), scaled down to the Plugin Hub's 48×72 icon size. The Performance panel's sidebar icon
+(`com/gauntlethelper/history/panel_icon.png`) is the same image at 16×16. The artwork is Jagex game art, © Jagex Ltd.
 
 ## Inspiration and compatibility
 

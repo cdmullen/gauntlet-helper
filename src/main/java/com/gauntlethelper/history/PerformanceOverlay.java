@@ -76,11 +76,10 @@ public class PerformanceOverlay extends OverlayPanel
 
 	static Map<String, Object> buildLines(RunStats run, boolean countWrongAttacks)
 	{
-		int lost = run.getLostTicks(countWrongAttacks);
 		Map<String, Object> lines = new LinkedHashMap<>();
 		lines.put("Total ticks", run.totalTicks);
-		lines.put("Lost ticks", lost);
-		lines.put("Used ticks", String.format("%.2f%%", 100.0 * (run.totalTicks - lost) / run.totalTicks));
+		lines.put("Lost ticks", run.getLostTicks(countWrongAttacks));
+		lines.put("Used ticks", String.format("%.2f%%", run.getUsedPercent(countWrongAttacks)));
 		lines.put("Player attacks", run.playerAttacks);
 		lines.put("Wrong off pray", run.wrongOffensivePrayer);
 		lines.put("Wrong att style", run.wrongAttackStyle);

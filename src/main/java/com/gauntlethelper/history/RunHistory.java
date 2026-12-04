@@ -31,7 +31,6 @@ import com.gauntlethelper.*;
 import com.gauntlethelper.config.*;
 import com.gauntlethelper.game.*;
 import com.gauntlethelper.record.*;
-import com.google.common.collect.*;
 import com.google.common.io.*;
 import com.google.gson.*;
 import java.io.*;
@@ -39,6 +38,7 @@ import java.nio.charset.*;
 import java.util.*;
 import java.util.concurrent.*;
 import javax.inject.*;
+import javax.swing.*;
 import lombok.*;
 import lombok.extern.slf4j.*;
 import net.runelite.api.*;
@@ -52,8 +52,9 @@ import static java.nio.file.StandardOpenOption.*;
 
 /**
  * Setting Track performance: saves each finished Hunllef fight as one JSON line, in a file for each Gauntlet. Setting
- * Report button: a toolbar button that builds that Gauntlet's report page from its file and opens it. Everything stays in the plugin's history
- * folder; files are read and written on RuneLite's executor, and a failure there is logged and goes no further.
+ * Performance panel: a side panel with a Gauntlet's recent fights, whose button builds that Gauntlet's report page from its
+ * file and opens it. Everything stays in the plugin's history folder; files are read and written on RuneLite's executor,
+ * and a failure there is logged and goes no further.
  */
 @Slf4j
 @Singleton
@@ -68,12 +69,8 @@ public final class RunHistory
 	private final EventBus eventBus;
 	private final ClientToolbar toolbar;
 	private final ScheduledExecutorService executor;
-	private final NavigationButton button = NavigationButton.builder()
-			.icon(ImageUtil.loadImageResource(RunHistory.class, "history.png"))
-			.tooltip("Gauntlet performance report")
-			.onClick(() -> open(null))
-			.popup(ImmutableMap.of("Corrupted Gauntlet", () -> open(GauntletMode.CORRUPTED), "The Gauntlet", () -> open(GauntletMode.REGULAR)))
-			.build();
+	private PerformancePanel panel;
+	private NavigationButton button;
 	private AttemptRecorder.DirectoryProvider directory;
 	private FightTracker tracker;
 
@@ -88,6 +85,13 @@ public final class RunHistory
 	{
 		this.directory = directory;
 		tracker = new FightTracker(plugin, client, config, this::save);
+		panel = new PerformancePanel(this, config);
+		button = NavigationButton.builder()
+				.icon(ImageUtil.loadImageResource(RunHistory.class, "panel_icon.png"))
+				.tooltip("Gauntlet performance")
+				.priority(8)
+				.panel(panel)
+				.build();
 		eventBus.register(tracker);
 		eventBus.register(this);
 		updateButton();
@@ -110,8 +114,11 @@ public final class RunHistory
 		if (!GauntletHelperConfig.GROUP.equals(event.getGroup()))
 			return;
 		updateButton();
-		if (config.showReportButton() && "reportWrongAttacksAsLostTicks".equals(event.getKey()))
+		if (config.showPerformancePanel() && "reportWrongAttacksAsLostTicks".equals(event.getKey()))
+		{
+			SwingUtilities.invokeLater(panel::rebuild);
 			execute(this::rebuildReports);
+		}
 	}
 
 	/** Only the pages already written, so one open in the browser is up to date after a refresh. */
@@ -127,10 +134,10 @@ public final class RunHistory
 	@Subscribe
 	public void onProfileChanged(ProfileChanged event) { updateButton(); }
 
-	/** The toolbar ignores a button it already has, and removing one it doesn't. */
+	/** The sidebar ignores a button it already has, and removing one it doesn't. */
 	private void updateButton()
 	{
-		if (config.showReportButton())
+		if (config.showPerformancePanel())
 			toolbar.addNavigation(button);
 		else
 			toolbar.removeNavigation(button);
@@ -142,17 +149,25 @@ public final class RunHistory
 		execute(folder ->
 		{
 			getFile(folder, mode, ".jsonl").write("\n" + gson.toJson(run), CREATE, APPEND);
-			// A page already open in the browser is up to date after a refresh.
-			if (config.showReportButton())
+			if (config.showPerformancePanel())
+			{
+				updatePanel(folder, mode);
+				// A page already open in the browser is up to date after a refresh.
 				buildReport(folder, mode);
+			}
 		});
 	}
 
-	/** Opens a Gauntlet's report, for null the one played last. */
-	private void open(GauntletMode mode)
+	/** Shows a Gauntlet's runs in the panel, for null the one played last. */
+	void load(GauntletMode mode) { execute(folder -> updatePanel(folder, mode == null ? findLatest(folder) : mode)); }
+
+	private void updatePanel(Filepath folder, GauntletMode mode) throws IOException
 	{
-		execute(folder -> LinkBrowser.open(buildReport(folder, mode == null ? findLatest(folder) : mode).toString()));
+		List<RunStats> runs = readRuns(getFile(folder, mode, ".jsonl"));
+		SwingUtilities.invokeLater(() -> panel.setRuns(mode, runs));
 	}
+
+	void openReport(GauntletMode mode) { execute(folder -> LinkBrowser.open(buildReport(folder, mode).toString())); }
 
 	private void execute(Task task)
 	{
