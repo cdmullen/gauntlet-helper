@@ -92,7 +92,10 @@ public final class InventoryAdvice
 						add(inv, type.getItem(tier), inv.getHeld(type.getItem(tier)));
 		// Surplus fish are dropped cooked at the range; the cue appears once the fixed number to drop is cooked.
 		int toStore = Simulation.countFishToStore(plan, inv, plan.getStoredFood(), capacity);
-		if (capacity.rawToStore > 0 && inv.getHeld(GAUNTLET_RAW_FOOD) > 0)
+		// With work left away from home a full bag needs one free slot, even when all that is missing fits stacks already held.
+		if (toStore == 0 && plan.needsInventorySpace() && plan.needsExploration())
+			toStore = 1;
+		if (inv.getHeld(GAUNTLET_RAW_FOOD) > 0 && (capacity.rawToStore > 0 || inv.getHeld(GAUNTLET_FOOD) < toStore))
 		{
 			cookBeforeStoring = inv.getHeld(GAUNTLET_RAW_FOOD);
 			fishToStore = toStore;

@@ -1,6 +1,6 @@
 The PNG tiles in this folder and its corrupted/, regular/, demiboss/ and resources/ folders (109 in all) are
 copied unchanged from Gauntlet Map (https://github.com/StickySerum/gauntlet-map), commit 25d36de,
-src/main/resources/com/gauntletmap. Gauntlet Helper's room map draws them in its Gauntlet Map style.
+src/main/resources/com/gauntletmap. Gauntlet Helper's room map draws them.
 
 BSD 2-Clause License
 

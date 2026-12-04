@@ -79,9 +79,14 @@ final class RoomTour
 	boolean gatherCurrentRoom(Requirements plan, LocalPathfinder route, WorldView view, WorldPoint here)
 	{
 		Point room = guidance.orientation.findOpeningWorkRoom(here);
-		// An off-loop pond stop on the way to the loop's home visit tours the room's ponds only.
+		return gatherRoom(plan, route, view, room, getTourLabel(room));
+	}
+
+	/** An off-loop pond stop on the way to the loop's home visit tours the room's ponds only; null for every node. */
+	private String getTourLabel(Point room)
+	{
 		boolean pondStop = guidance.opening.isActive() && !room.equals(guidance.opening.getCurrentRoom());
-		return gatherRoom(plan, route, view, room, pondStop ? ObjectKind.FISH.label : null);
+		return pondStop ? ObjectKind.FISH.label : null;
 	}
 
 	/** Target the room tour of useful reachable nodes in resourceRoom, which may be a lit room ahead on the route. */
@@ -108,29 +113,9 @@ final class RoomTour
 		if (resources.isEmpty())
 			return null;
 		openingResourcePathMissing = false;
-		List<LocalPathfinder.Goal> exits = guidance.routing.findRoomExitGoals(room, candidates);
 		Map<Integer, Integer> combatTail = new HashMap<>();
-		List<LocalPathfinder.Goal> terminal = findRoomCombatGoals(room, route, exits, combatTail);
-		// One T1 ore/bark/linum tirinum node normally covers the whole 3-item need: plan only the forecast node count per
-		// resource, so a redundant duplicate is neither a tour stop nor the Next preview. If the chosen node depletes
-		// short, the remaining deficit brings the other node straight back on the next update.
-		Map<Integer, Integer> groupOf = new HashMap<>(), quota = new HashMap<>();
-		Requirements plan = guidance.attempt.getNavigationPlan();
-		if (plan != null)
-			for (LocalPathfinder.Goal goal : resources)
-			{
-				ObjectKind kind = guidance.objects.get(candidates.get(goal.index));
-				if (kind == null || kind.resource == null)
-					continue;
-				int needed = plan.getRow(kind.resource).getMissing();
-				if (kind.resource == Requirement.FISH)
-					needed = Math.min(needed, guidance.attempt.getFishAllowance());
-				if (needed <= 0)
-					continue;
-				groupOf.put(goal.index, kind.ordinal());
-				quota.put(kind.ordinal(), guidance.harvests.countNodesFor(kind, needed, candidates));
-			}
-		RoomRoutePlanner.Result tour = roomPlanner.plan(route, resources, terminal.isEmpty() ? exits : terminal, combatTail, groupOf, quota);
+		List<LocalPathfinder.Goal> ends = findTourEnds(room, route, candidates, combatTail);
+		RoomRoutePlanner.Result tour = planTour(route, candidates, resources, ends, combatTail, null);
 		if (tour == null)
 		{
 			LocalPathfinder.Choice reachable = route.chooseNearest(resources);
@@ -172,7 +157,7 @@ final class RoomTour
 		Point side = tour.order.size() > 1 ? roomPlanner.getPlannedSecondStop() : null;
 		if (side != null)
 			roomPlanNextGoal = LocalPathfinder.walkTo(next, side.getX(), side.getY());
-		for (List<LocalPathfinder.Goal> list : Arrays.asList(resources, terminal.isEmpty() ? exits : terminal))
+		for (List<LocalPathfinder.Goal> list : Arrays.asList(resources, ends))
 			for (LocalPathfinder.Goal goal : list)
 				if (goal.index == next && roomPlanNextGoal == null)
 					roomPlanNextGoal = goal;
@@ -196,6 +181,63 @@ final class RoomTour
 			order.add(targeting.afterRoomLabel.startsWith("Use teleport") ? "Teleport home" : "Return home");
 		targeting.roomRouteSummary = "Room route: " + order + " (" + tour.tiles + " path tiles)";
 		return new LocalPathfinder.Choice(tour.order.get(0), tour.path);
+	}
+
+	/**
+	 * The first stop of room's tour once the current task, which ends on tile `from`, is done; null when the room has no
+	 * reachable needed node. It becomes the tour's next stop, so Next's path ends on the side the tour planned for it.
+	 */
+	TileObject previewFirstStop(Requirements plan, LocalPathfinder route, WorldView view, Point room, Point from)
+	{
+		List<TileObject> candidates = new ArrayList<>();
+		List<LocalPathfinder.Goal> resources = guidance.routing.findResourceGoals(plan, view, room, getTourLabel(room), candidates);
+		if (resources.isEmpty())
+			return null;
+		Map<Integer, Integer> combatTail = new HashMap<>();
+		List<LocalPathfinder.Goal> ends = findTourEnds(room, route, candidates, combatTail);
+		RoomRoutePlanner.Result tour = planTour(route, candidates, resources, ends, combatTail, from);
+		if (tour == null)
+			return null;
+		int first = tour.order.get(0);
+		roomPlanNext = candidates.get(first);
+		Point side = tour.path.get(tour.path.size() - 1);
+		roomPlanNextGoal = LocalPathfinder.walkTo(first, side.getX(), side.getY());
+		return roomPlanNext;
+	}
+
+	/** Where room's tour ends: an eligible kill (its tiles on to the exit go into combatTail), else the exits. */
+	private List<LocalPathfinder.Goal> findTourEnds(Point room, LocalPathfinder route, List<TileObject> candidates, Map<Integer, Integer> combatTail)
+	{
+		List<LocalPathfinder.Goal> exits = guidance.routing.findRoomExitGoals(room, candidates);
+		List<LocalPathfinder.Goal> terminal = findRoomCombatGoals(room, route, exits, combatTail);
+		return terminal.isEmpty() ? exits : terminal;
+	}
+
+	/** The tour of these nodes from route's start, or from tile `from` when the player is still walking there. */
+	private RoomRoutePlanner.Result planTour(LocalPathfinder route, List<TileObject> candidates, List<LocalPathfinder.Goal> resources,
+			List<LocalPathfinder.Goal> ends, Map<Integer, Integer> combatTail, Point from)
+	{
+		// One T1 ore/bark/linum tirinum node normally covers the whole 3-item need: plan only the forecast node count per
+		// resource, so a redundant duplicate is neither a tour stop nor the Next preview. If the chosen node depletes
+		// short, the remaining deficit brings the other node straight back on the next update.
+		Map<Integer, Integer> groupOf = new HashMap<>(), quota = new HashMap<>();
+		Requirements plan = guidance.attempt.getNavigationPlan();
+		if (plan != null)
+			for (LocalPathfinder.Goal goal : resources)
+			{
+				ObjectKind kind = guidance.objects.get(candidates.get(goal.index));
+				if (kind == null || kind.resource == null)
+					continue;
+				int needed = plan.getRow(kind.resource).getMissing();
+				if (kind.resource == Requirement.FISH)
+					needed = Math.min(needed, guidance.attempt.getFishAllowance());
+				if (needed <= 0)
+					continue;
+				groupOf.put(goal.index, kind.ordinal());
+				quota.put(kind.ordinal(), guidance.harvests.countNodesFor(kind, needed, candidates));
+			}
+		return from == null ? roomPlanner.plan(route, resources, ends, combatTail, groupOf, quota)
+				: roomPlanner.planFrom(from, route, resources, ends, combatTail, groupOf, quota);
 	}
 
 	List<LocalPathfinder.Goal> findRoomCombatGoals(Point room, LocalPathfinder route, List<LocalPathfinder.Goal> exits, Map<Integer, Integer> tail)

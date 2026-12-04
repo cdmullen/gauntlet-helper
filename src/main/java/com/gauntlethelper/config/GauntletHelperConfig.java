@@ -74,7 +74,10 @@ public interface GauntletHelperConfig extends Config
 			closedByDefault = true)
 	String hunllefSection = "hunllef";
 
-	@ConfigSection(name = "Diagnostics", description = "Attempt recording for bug reports", position = 10, closedByDefault = true)
+	@ConfigSection(name = "Performance", description = "Stats of your Hunllef fights, shown after them", position = 10, closedByDefault = true)
+	String performanceSection = "performance";
+
+	@ConfigSection(name = "Diagnostics", description = "Attempt recording for bug reports", position = 11, closedByDefault = true)
 	String diagnosticsSection = "diagnostics";
 
 	// Setup
@@ -296,47 +299,37 @@ public interface GauntletHelperConfig extends Config
 
 	// Map
 
-	@ConfigItem(keyName = "roomMapStyle", name = "Map style", position = 0,
-			description = "Classic draws the rooms with the Gauntlet Map plugin's tiles; Simple draws plain shapes.",
-			section = mapSection)
-	default RoomMapStyle roomMapStyle() { return RoomMapStyle.GAUNTLET_MAP; }
-
-	// One size and opacity for both styles; the Classic tiles stop at their own 34 px.
+	// Gauntlet Map's tiles are 34 px; the map only scales them down.
 	@Range(min = 8, max = 34)
 	@Units(Units.PIXELS)
-	@ConfigItem(keyName = "gauntletMapTileSize", name = "Map tile size", position = 1,
+	@ConfigItem(keyName = "gauntletMapTileSize", name = "Map tile size", position = 0,
 			description = "Size of one room on the room map.", section = mapSection)
 	default int gauntletMapTileSize() { return 23; }
 
 	@Range(min = 10, max = 100)
 	@Units(Units.PERCENT)
-	@ConfigItem(keyName = "gauntletMapOpacity", name = "Map opacity", position = 2,
+	@ConfigItem(keyName = "gauntletMapOpacity", name = "Map opacity", position = 1,
 			description = "How solid the room map is. Only the background and the unlit rooms fade; lit rooms and marks stay solid.",
 			section = mapSection)
 	default int gauntletMapOpacity() { return 70; }
 
-	// The Classic style marks fish and grym leaf rooms with their tiles, as Gauntlet Map does, and bark, linum tirinum
+	// The map marks fish and grym leaf rooms with their tiles, as Gauntlet Map does, and bark, linum tirinum
 	// and ore rooms with the client's item icons.
-	@ConfigItem(keyName = "showRoomMapResources", name = "Show resource icons", position = 3,
+	@ConfigItem(keyName = "showRoomMapResources", name = "Show resource icons", position = 2,
 			description = "Mark the resources seen in each lit room on the room map.", section = mapSection)
 	default boolean showRoomMapResources() { return true; }
 
 	// Same completion test as Hide completed resource minimap icons, separate switch.
-	@ConfigItem(keyName = "hideCompletedMapResourceIcons", name = "Hide completed resource icons", position = 4,
+	@ConfigItem(keyName = "hideCompletedMapResourceIcons", name = "Hide completed resource icons", position = 3,
 			description = "Hide a resource's room map icons once you have enough. They return if needed again. Needs Show resource icons.",
 			section = mapSection)
 	default boolean hideCompletedMapResourceIcons() { return true; }
 
-	@ConfigItem(keyName = "showCurrentRoomResources", name = "Show current room resources", position = 5,
-			description = "Also show the resources of the room you are in, beside your marker. Needs Show resource icons.",
-			section = mapSection)
-	default boolean showCurrentRoomResources() { return false; }
-
-	@ConfigItem(keyName = "highlightCurrentRoom", name = "Current room highlight", position = 6,
+	@ConfigItem(keyName = "highlightCurrentRoom", name = "Current room highlight", position = 4,
 			description = "Fill the room you are in on the room map with a light tint of the current action color.", section = mapSection)
 	default boolean highlightCurrentRoom() { return true; }
 
-	@ConfigItem(keyName = "showRoomMapRoute", name = "Room map route", position = 7,
+	@ConfigItem(keyName = "showRoomMapRoute", name = "Room map route", position = 5,
 			description = "Outline the current and next task's rooms on the room map, with an arrowed route to them through lit rooms.",
 			section = mapSection)
 	default boolean showRoomMapRoute() { return true; }
@@ -495,6 +488,27 @@ public interface GauntletHelperConfig extends Config
 			description = "Draw Hunllef's prayer-disable orb as another boss's projectile. Original keeps the game's orb.",
 			section = hunllefSection)
 	default HunllefProjectileStyle prayerDisableProjectile() { return HunllefProjectileStyle.ORIGINAL; }
+
+	// Performance
+
+	@ConfigItem(keyName = "trackPerformance", name = "Track performance", position = 0,
+			description = "Count your stats in each Hunllef fight and save them on this computer, for the overlay, the panel and the report.",
+			section = performanceSection)
+	default boolean trackPerformance() { return true; }
+
+	@ConfigItem(keyName = "showPerformanceOverlay", name = "Performance overlay", position = 1,
+			description = "Show your last Hunllef fight's stats in the Gauntlet lobby.", section = performanceSection)
+	default boolean showPerformanceOverlay() { return false; }
+
+	@ConfigItem(keyName = "showPerformancePanel", name = "Performance panel", position = 2,
+			description = "Add a side panel with your recent Hunllef fights and a button for a report of all of them, with charts.",
+			section = performanceSection)
+	default boolean showPerformancePanel() { return true; }
+
+	@ConfigItem(keyName = "reportWrongAttacksAsLostTicks", name = "Report wrong attacks as lost ticks", position = 3,
+			description = "In the overlay, panel and report, count attacks into Hunllef's protection prayer as lost ticks, which lowers your tick efficiency.",
+			section = performanceSection)
+	default boolean reportWrongAttacksAsLostTicks() { return false; }
 
 	// Diagnostics
 

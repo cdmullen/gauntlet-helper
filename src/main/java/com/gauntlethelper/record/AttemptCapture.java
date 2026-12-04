@@ -309,7 +309,7 @@ public final class AttemptCapture
 	}
 
 	/** Hunllef changes into its death form when it dies, in both Gauntlets. */
-	static boolean isHunllefDeathShown(WorldView view)
+	public static boolean isHunllefDeathShown(WorldView view)
 	{
 		if (view == null || view.npcs() == null)
 			return false;

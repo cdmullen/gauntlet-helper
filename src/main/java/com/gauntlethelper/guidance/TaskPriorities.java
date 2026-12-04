@@ -190,6 +190,8 @@ final class TaskPriorities
 			guidance.pauseGuidance();
 		if (decision.tripTeleport)
 			guidance.attempt.startTripTeleport();
+		if (decision.staffReturnEnded)
+			guidance.attempt.endStaffReturn();
 		if (decision.target != null || decision.kind != null)
 			targeting.setTask(decision.target, decision.kind, decision.path);
 		if (decision.enemy != null)
@@ -212,6 +214,7 @@ final class TaskPriorities
 			targeting.afterKillRoom = decision.afterKill.room;
 			targeting.afterKillLabel = decision.afterKill.label;
 			targeting.afterKillObjective = decision.afterKill.objective;
+			targeting.afterKillNode = decision.afterKill.node;
 		}
 		if (decision.nextPickupLabel != null)
 			targeting.nextPickupLabel = decision.nextPickupLabel;

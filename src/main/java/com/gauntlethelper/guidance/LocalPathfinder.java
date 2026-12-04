@@ -166,6 +166,9 @@ public final class LocalPathfinder
 		return new LocalPathfinder(flags, mask, sx, sy);
 	}
 
+	/** The tile this route starts from. */
+	Point getStart() { return new Point(startX, startY); }
+
 	/** Whether this route searched the same walkable grid as one kept from an earlier route. */
 	boolean hasSameGrid(int[][] other) { return Arrays.deepEquals(grid, other); }
 	/**

@@ -35,6 +35,7 @@ import java.util.*;
 import lombok.*;
 import net.runelite.api.*;
 import net.runelite.api.coords.*;
+import net.runelite.api.gameval.ItemID;
 
 /**
  * The demi hunt for TaskPriorities: whether forecast demi shards suppress
@@ -113,8 +114,13 @@ final class DemiHunt
 	/** Always runs, never claims: whether forecast demi shards suppress ordinary kill cues. */
 	void forecastDemiCoverage(TickContext context)
 	{
+		suppressCoveredKills(context, context.isStaffReturn());
+	}
+
+	private void suppressCoveredKills(TickContext context, boolean staffReturn)
+	{
 		state.suppressOrdinaryEnemies(EnemyRules.isCoveredByDemis(context.plan, context.plan.hasStaff()
-				&& !context.opening.isActive() && !context.isStaffReturn()));
+				&& !context.opening.isActive() && !staffReturn));
 	}
 
 	/** A demi room whose drops haven't appeared yet holds the player there, unless time is low. */
@@ -244,11 +250,19 @@ final class DemiHunt
 		return next;
 	}
 
-	/** This room's needed resources first, as the hunt's task; null when it has none. */
-	private static Decision gatherThisRoom(TickContext context, WorldPoint here)
+	/**
+	 * This room's needed resources first, as the hunt's task; null when it has none. They come before a staff return too,
+	 * which ends for this update so its teleport cue doesn't cover them. The room's tour and side enemy then follow the
+	 * hunt's forecast demi shards, which a staff return leaves out.
+	 */
+	private Decision gatherThisRoom(TickContext context, WorldPoint here)
 	{
+		suppressCoveredKills(context, false);
 		ObjectKind kind = context.gatherCurrentRoom(here);
-		return kind == null ? null : Decision.CLAIM_ONLY.withInstruction("Demi hunting: " + kind.label);
+		if (kind != null)
+			return Decision.CLAIM_ONLY.withStaffReturnEnded().withInstruction("Demi hunting: " + kind.label);
+		forecastDemiCoverage(context);
+		return null;
 	}
 
 	/** A demi here whose drop is needed: fight it, with Next forecast from its drop. */
@@ -310,7 +324,8 @@ final class DemiHunt
 			Simulation after = new Simulation(context.plan, context.inv, context.loot.countHomeFood(), 0);
 			if (after.acquire(type.getComponent(), 1) == 0)
 				return null;
-			AfterKill move = planMoveAfterKill(context, after.plan(), after.snapshot(), kills, current, pickup);
+			acquireSureDrops(after);
+			AfterKill move = planMoveAfterKill(context, after, kills, current, pickup);
 			if (move == null || agreed != null && !agreed.isSame(move))
 				return null;
 			agreed = move;
@@ -318,7 +333,16 @@ final class DemiHunt
 		return agreed;
 	}
 
-	/** The route from the demi's tile, where its drops land and the pickup leaves the player; else from the player. */
+	/** What every demi drops besides its component: its least shards, and a frame when one is still wanted. */
+	private static void acquireSureDrops(Simulation after)
+	{
+		after.acquire(ItemID.GAUNTLET_CRYSTAL_SHARD_HM, EnemyRules.DEMI_KILL_SHARDS);
+		Requirements plan = after.plan();
+		if (plan.getRow(Requirement.FRAMES).getMissing() > 0 && plan.canReceiveFrameDrop())
+			after.acquire(ItemID.GAUNTLET_GENERIC_COMPONENT_HM, 1);
+	}
+
+	/** The route from the demi's center tile, where its drops land and the pickup leaves the player; else from the player. */
 	private static LocalPathfinder findDropRoute(TickContext context, EnemyType demi, Point current)
 	{
 		for (NPC npc : context.getNeededDemis())
@@ -328,7 +352,7 @@ final class DemiHunt
 				continue;
 			LocalPathfinder.Goal tile = Routing.buildNpcGoal(npc, context.getView(), 0);
 			if (tile != null)
-				return context.route.routeFrom(new Point(tile.minX, tile.minY));
+				return context.route.routeFrom(new Point((tile.minX + tile.maxX + 1) / 2, (tile.minY + tile.maxY + 1) / 2));
 		}
 		return context.route;
 	}
@@ -336,7 +360,12 @@ final class DemiHunt
 	/** A ground pickup keeps the fight's Next preview (holdAfterKill); a node finished before it doesn't. */
 	Decision holdThroughPickup(Decision pickup, TickContext context)
 	{
-		return pickup == null || pickup.ground == null ? pickup : pickup.withAfterKill(holdAfterKill(context));
+		if (pickup == null || pickup.ground == null)
+			return pickup;
+		AfterKill move = holdAfterKill(context);
+		// The same trip home as the pickup's own Next text: the move has its door too.
+		boolean sameText = move != null && move.label != null && move.label.equals(pickup.nextPickupLabel);
+		return (sameText ? pickup.withNextPickup(null) : pickup).withAfterKill(move);
 	}
 
 	/**
@@ -352,47 +381,44 @@ final class DemiHunt
 			return null;
 		}
 		Point current = context.opening.getRoomAt(context.getHere());
-		// Another demi died since the forecast, e.g. a second bear through the open doorway.
-		AfterKill move = countKills(context.demiHistory) > state.getKills() ? planAfterKillFromLoot(context, current)
-				: state.getMove() != null ? state.getMove() : planAfterKillFromDrop(context, current);
+		// Once the drops are seen, and after another demi died since the forecast (a second bear through the open
+		// doorway), the move follows from what is really there.
+		AfterKill move = isDropSeen(context) || countKills(context.demiHistory) > state.getKills() ? planAfterLoot(context, current) : state.getMove();
 		return move == null ? AfterKill.UNKNOWN : move;
 	}
 
-	/**
-	 * The move after a repeat kill whose drop the fight could not tell: forecast with the possible component seen in
-	 * the room's loot, or with the plan as it is once that component is picked up. Null while neither is seen.
-	 * Recomputed each update, so a tied sweep is measured from where the player stands.
-	 */
-	private AfterKill planAfterKillFromDrop(TickContext context, Point current)
+	/** The fight's component is held, or one it could drop lies in its room. */
+	private boolean isDropSeen(TickContext context)
 	{
-		Simulation after = new Simulation(context.plan, context.inv, context.loot.countHomeFood(), 0);
-		if (DemiRoomObjective.computeHeldUpgrades(context.plan).equals(state.getUpgrades()))
-		{
-			WeaponType dropped = null;
-			for (GroundLoot.Entry entry : context.loot.getEntries())
-				for (WeaponType type : state.getDrops())
-					if (entry.id == type.getComponent() && context.map.getRoom(context.opening.getRoomAt(entry.point)) == state.getFightRoom())
-						dropped = type;
-			if (dropped == null || after.acquire(dropped.getComponent(), 1) == 0)
-				return null;
-		}
-		return planMoveAfterKill(context, after.plan(), after.snapshot(), context.demiHistory == null ? new DemiBossTracker() : context.demiHistory,
-				current, context.route);
+		if (!DemiRoomObjective.computeHeldUpgrades(context.plan).equals(state.getUpgrades()))
+			return true;
+		for (GroundLoot.Entry entry : context.loot.getEntries())
+			for (WeaponType type : state.getDrops())
+				if (entry.id == type.getComponent() && context.map.getRoom(context.opening.getRoomAt(entry.point)) == state.getFightRoom())
+					return true;
+		return false;
 	}
 
 	/**
-	 * The move once every upgrade component on the ground in the rooms being picked up is held: after more than one
-	 * kill, the fight's own forecast no longer fits.
+	 * The move once every needed pile in the rooms being picked up is held, measured from the last of them, where the
+	 * pickups leave the player.
 	 */
-	private AfterKill planAfterKillFromLoot(TickContext context, Point current)
+	private AfterKill planAfterLoot(TickContext context, Point current)
 	{
 		Simulation after = new Simulation(context.plan, context.inv, context.loot.countHomeFood(), 0);
+		LocalPathfinder from = context.route;
 		for (GroundLoot.Entry entry : context.loot.getEntries())
-			if (LootPickup.isUpgradeComponent(entry.id) && context.loot.computePickupQuantity(entry, context.plan, context.inv, false) > 0
-					&& LootPickup.isDemiDropRoom(context.map.getRoom(context.opening.getRoomAt(entry.point)), context.getCurrentRoom()))
-				after.acquire(entry.id, 1);
-		return planMoveAfterKill(context, after.plan(), after.snapshot(), context.demiHistory == null ? new DemiBossTracker() : context.demiHistory,
-				current, context.route);
+		{
+			if (!LootPickup.isDemiDropRoom(context.map.getRoom(context.opening.getRoomAt(entry.point)), context.getCurrentRoom())
+					|| !context.isLootAllowed(entry))
+				continue;
+			if (after.acquire(entry.id, context.loot.computePickupQuantity(entry, after.plan(), after.snapshot(), false)) == 0)
+				continue;
+			LocalPoint pile = LocalPoint.fromWorld(context.getView(), entry.point);
+			if (pile != null)
+				from = context.route.routeFrom(new Point(pile.getSceneX(), pile.getSceneY()));
+		}
+		return planMoveAfterKill(context, after, context.demiHistory == null ? new DemiBossTracker() : context.demiHistory, current, from);
 	}
 
 	private static int countKills(DemiBossTracker history)
@@ -406,28 +432,42 @@ final class DemiHunt
 	}
 
 	/**
-	 * The first move of the forecast plan after the kill; null when it cannot be told. Every Decision carrying it pauses
+	 * The first move after the kill, in the order the task steps take: a full bag home, this room's nodes while an upgrade is
+	 * missing, an enemy to kill here, the sweep, the trip. Null when it cannot be told. Every Decision carrying it pauses
 	 * guidance, so a trip flag the pause clears (an outward trip) never stands in its way.
 	 */
-	private AfterKill planMoveAfterKill(TickContext context, Requirements plan, Inventory inv, DemiBossTracker kills, Point current, LocalPathfinder pickup)
+	private AfterKill planMoveAfterKill(TickContext context, Simulation held, DemiBossTracker history, Point current, LocalPathfinder pickup)
 	{
 		Point home = GauntletMap.HOME;
 		GroundLoot loot = context.loot;
+		Requirements plan = held.plan();
+		Inventory inv = held.snapshot();
+		AfterKill fullReturn = HomeReturns.forecastFullReturn(context, held);
+		if (fullReturn != null)
+			return fullReturn;
 		if (plan.isReadyForStoredFood() && loot.countHomeFood() > 0 && !context.isAtHome())
 			return new AfterKill(home, "Return home to pick up the fish you left");
-		if (!plan.getRow(Requirement.UPGRADES).isComplete())
+		TickContext after = context.forecast(plan, inv, history, pickup);
+		boolean hunting = !plan.getRow(Requirement.UPGRADES).isComplete();
+		// A tied sweep direction takes the nearer door from where the pickup leaves the player.
+		GauntletMap.SearchTarget next = !hunting ? null : context.perimeter.copy().select(context.map, current,
+				context.findReachableRoomSteps(current)::contains, plan, history, neighbor -> context.countDoorSteps(pickup, current, neighbor));
+		TileObject node = !hunting ? null : after.previewHuntTourFrom(current, pickup.getStart(), next == null ? null : next.waypoint);
+		if (node != null)
+			return new AfterKill(null, after.getHuntGatherLabel(node), null, node);
+		String kill = kills.forecastKill(after, current);
+		if (kill != null)
+			return new AfterKill(null, kill);
+		if (hunting)
 		{
-			// A tied sweep direction takes the nearer door from where the pickup leaves the player.
-			GauntletMap.SearchTarget next = context.perimeter.copy().select(context.map, current, context.findReachableRoomSteps(current)::contains, plan,
-					kills, neighbor -> context.countDoorSteps(pickup, current, neighbor));
 			if (next == null)
 				return null;
-			return new AfterKill(next.waypoint, next.getLabel(), new DemiBossPlan(plan, kills).getObjective(context.map.getRoom(next.waypoint)));
+			return new AfterKill(next.waypoint, next.getLabel(), new DemiBossPlan(plan, history).getObjective(context.map.getRoom(next.waypoint)), null);
 		}
-		TripPlanner.Result forecast = afterKillPlanner.plan(context.map, current, plan, inv, loot, kills,
+		TripPlanner.Result forecast = afterKillPlanner.plan(context.map, current, plan, inv, loot, history,
 				context.findReachableRoomSteps(current), context.getTourBudget(), true);
 		TripPlanner.Step first = forecast.getNextTask();
-		if (first == null || !first.room.equals(current) && TripPlanner.isGatherShortHomeTrip(forecast, plan, inv))
+		if (first == null || OptimizedTrip.isFirstMovePassedOver(after, forecast, current))
 			return null;
 		if (first.kind == Simulation.Kind.TELEPORT)
 			return context.isTeleportWorthwhile() ? new AfterKill(null, first.label)
@@ -446,10 +486,12 @@ final class DemiHunt
 		final String label;
 		/** The forecast's cue for a demi in that room, counting this kill and its drop; null when the move isn't a sweep. */
 		final String objective;
+		/** The node to gather in the demi's own room; null when the move isn't one. */
+		final TileObject node;
 
 		AfterKill(Point room, String label)
 		{
-			this(room, label, null);
+			this(room, label, null, null);
 		}
 
 		boolean isSame(AfterKill other) { return label.equals(other.label) && Objects.equals(room, other.room); }

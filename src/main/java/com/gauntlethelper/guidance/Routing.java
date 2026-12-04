@@ -481,8 +481,11 @@ public final class Routing
 		LocalPathfinder known = getKnownRoute(route, view);
 		List<TileObject> candidates = new ArrayList<>();
 		List<LocalPathfinder.Goal> goals = new ArrayList<>();
+		boolean demiFirst = service == null && hasNeededDemi(destination);
 		for (Map.Entry<TileObject, ObjectKind> e : guidance.objects.entrySet())
 		{
+			if (demiFirst)
+				break;
 			TileObject object = e.getKey();
 			ObjectKind kind = e.getValue();
 			WorldPoint at = object.getWorldLocation();
@@ -520,6 +523,13 @@ public final class Routing
 			return false;
 		targeting.setTask(null, ObjectKind.PASSAGE, direct);
 		return true;
+	}
+
+	/** A living demi whose drop is still needed is in this room: its nodes wait until that demi is dead. */
+	private boolean hasNeededDemi(Point room)
+	{
+		Requirements plan = guidance.attempt.getNavigationPlan();
+		return plan != null && new DemiBossPlan(plan, guidance.demiHistory).isUseful(guidance.gauntletMap, guidance.gauntletMap.getRoom(room));
 	}
 
 	/** The route over known rooms only, built once a tick. */
@@ -642,6 +652,8 @@ public final class Routing
 		{
 			Point room = rooms.get(i);
 			if (!isOpenInto(rooms.get(i - 1), room))
+				return null;
+			if (hasNeededDemi(room))
 				return null;
 			TileObject node = findNearestNode(plan, view, room, null);
 			if (node != null)
@@ -776,8 +788,10 @@ public final class Routing
 			Point room = rooms.get(i);
 			if (!isOpenInto(rooms.get(i - 1), room))
 				return false;
+			if (hasNeededDemi(room))
+				return false;
 			targeting.inspectionGoal = destination;
-		targeting.goalIsWalk = true;
+			targeting.goalIsWalk = true;
 			if (guidance.tour.gatherRoom(plan, targeting.lastRoute, view, room))
 			{
 				guidance.attempt.setInstruction(gatherPrefix + targeting.targetKind.label);

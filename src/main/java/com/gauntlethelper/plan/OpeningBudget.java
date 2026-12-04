@@ -105,8 +105,9 @@ public final class OpeningBudget
 	/**
 	 * While a demi upgrade is missing, fish take only the slots nothing else on the hunt needs: each missing upgrade, one
 	 * for a missing frame, a slot per short Grym leaf, one for a material or shard stack not yet started, and the last slot, since a full inventory
-	 * goes home. What doesn't fit waits until after the hunt; the quota stays. At home the fish about to be dropped already
-	 * count as gone, so the departure's Next doesn't change once they are dropped.
+	 * goes home. The last upgrade may fill that slot when only fish are short besides it: the hunt is over then. What
+	 * doesn't fit waits until after the hunt; the quota stays. At home the fish about to be dropped already count as gone,
+	 * so the departure's Next doesn't change once they are dropped.
 	 */
 	public static int computeHuntFishAllowance(Requirements plan, boolean atHome)
 	{
@@ -117,13 +118,26 @@ public final class OpeningBudget
 			Simulation.Capacity capacity = Simulation.computeCapacity(plan, inv, true, plan.getStoredFood(), 0);
 			free += Simulation.countFishToStore(plan, inv, plan.getStoredFood(), capacity);
 		}
-		int reserved = 1 + plan.getRow(Requirement.UPGRADES).getMissing() + plan.getRow(Requirement.GRYM_LEAVES).getMissing();
+		int reserved = plan.getRow(Requirement.UPGRADES).getMissing() + plan.getRow(Requirement.GRYM_LEAVES).getMissing();
+		if (!isLastUpgradeWithOnlyFishShort(plan))
+			reserved++;
 		if (plan.getRow(Requirement.FRAMES).getMissing() > 0)
 			reserved++;
 		for (Requirement stack : new Requirement[]{Requirement.ORE, Requirement.BARK, Requirement.LINUM_TIRINUM, Requirement.SHARDS})
 			if (plan.getRow(stack).getMissing() > 0 && inv.getHeld(stack.getItemId()) == 0)
 				reserved++;
 		return Math.max(0, free - reserved);
+	}
+
+	/** One upgrade left to collect, with every material, Grym leaf and frame held, so a bag it fills ends the hunt and nothing else. */
+	private static boolean isLastUpgradeWithOnlyFishShort(Requirements plan)
+	{
+		if (plan.getRow(Requirement.UPGRADES).getMissing() != 1)
+			return false;
+		for (Requirement other : new Requirement[]{Requirement.ORE, Requirement.BARK, Requirement.LINUM_TIRINUM, Requirement.GRYM_LEAVES, Requirement.FRAMES})
+			if (plan.getRow(other).getMissing() > 0)
+				return false;
+		return true;
 	}
 
 	/** The largest extra fish that fits the projected opening and home-action peaks. */

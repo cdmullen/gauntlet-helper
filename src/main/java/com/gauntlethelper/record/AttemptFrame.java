@@ -207,12 +207,10 @@ public final class AttemptFrame
 		add(values, "showMinimapRouteLine", config::showMinimapRouteLine);
 		add(values, "showDemiBossMinimapIcons", config::showDemiBossMinimapIcons);
 		add(values, "showRoomMap", config::showRoomMap);
-		add(values, "roomMapStyle", config::roomMapStyle);
 		add(values, "gauntletMapTileSize", config::gauntletMapTileSize);
 		add(values, "gauntletMapOpacity", config::gauntletMapOpacity);
 		add(values, "showRoomMapResources", config::showRoomMapResources);
 		add(values, "hideCompletedMapResourceIcons", config::hideCompletedMapResourceIcons);
-		add(values, "showCurrentRoomResources", config::showCurrentRoomResources);
 		add(values, "highlightCurrentRoom", config::highlightCurrentRoom);
 		add(values, "showRoomMapRoute", config::showRoomMapRoute);
 		add(values, "oreTracker", config::oreTracker);
@@ -250,6 +248,10 @@ public final class AttemptFrame
 		add(values, "showHunllefRoomTileMarkers", config::showHunllefRoomTileMarkers);
 		add(values, "hunllefRoomTileMarkerColor", config::hunllefRoomTileMarkerColor);
 		add(values, "prayerDisableProjectile", config::prayerDisableProjectile);
+		add(values, "trackPerformance", config::trackPerformance);
+		add(values, "showPerformanceOverlay", config::showPerformanceOverlay);
+		add(values, "showPerformancePanel", config::showPerformancePanel);
+		add(values, "reportWrongAttacksAsLostTicks", config::reportWrongAttacksAsLostTicks);
 		add(values, "logAttempts", config::logAttempts);
 		add(values, "keepRecordings", config::keepRecordings);
 		return values;

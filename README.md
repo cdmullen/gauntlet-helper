@@ -5,13 +5,7 @@
 A [RuneLite](https://runelite.net) plugin that works like Quest Helper for Gauntlet prep, in both the **Corrupted** and
 **regular Gauntlet**.
 
-![The overlay panel during the five-room opening: the bark to chop is outlined, with the path to it and the next door previewed](docs/screenshots/opening-panel.png)
-
-![A resource tour: the fishing spot to use now, and the Grym root previewed as the next task](docs/screenshots/room-tour.png)
-
-![The singing bowl at home: the recipes to craft now are teal, and the caption lists their keys](docs/screenshots/singing-bowl.png)
-
-![The demi hunt: the dragon whose orb is still needed gets a clickbox and a Defeat caption](docs/screenshots/demi-hunt.png)
+![The five-room opening loop: light a room, gather what the guide marks and head for the next door, with the next task always previewed](docs/screenshots/opening-loop.gif)
 
 ## What it does
 
@@ -22,8 +16,14 @@ Full Gauntlet prep guidance for resources, weapons, armor, food and potions, all
 - **Resource pathing.** Paths between the resources you still need in each room.
 - **Kill targets.** Marks the enemy to kill when you need shards or weapon frames.
 - **Crafting at home.** Highlights the singing bowl recipes to craft and the items to fill, cook, equip or drop.
+
+  ![Crafting at home: the recipe to make now is highlighted at the singing bowl, then the items to fill, grind and drop are marked in the inventory](docs/screenshots/crafting.gif)
+
 - **Demi-boss guidance.** After your first trip home, it points you toward the demis whose drops you still need,
   labels doors into the guaranteed demi rooms and marks the demi to fight.
+
+  ![The demi hunt: a path to the labeled demi room, the bear to defeat, its drops to pick up, then the next room](docs/screenshots/demi-hunt.gif)
+
 - **Low prep time warning.** When the prep timer runs low (90 seconds left by default, set by **Return warning
   seconds**), it tells you to head home.
 - **Blocks entering Hunllef with raw fish.** While you hold raw paddlefish, a left click on Hunllef's barrier walks
@@ -35,6 +35,13 @@ Full Gauntlet prep guidance for resources, weapons, armor, food and potions, all
   blue magic) and tornado tiles are outlined, as in The Gauntlet plugin. Optional: tile markers in Hunllef's room
   (the Tile Packs plugin's Hunllef pack), Hunllef's prayer-disable orb redrawn as another boss's projectile (as in
   Hunllef Projectiles) and hiding the game's Time Left box.
+- **Performance stats.** See how well you fought Hunllef once the fight is over: ticks lost, prayer and attack style
+  mistakes, tornado and floor tile hits, and DPS.
+  - **Performance panel** (on by default): a side panel with your recent fights and a button that opens a report of all
+    of them, with charts of how you improve over time. The Corrupted and regular Gauntlet are kept separate.
+  - **Performance overlay** (off by default): your last fight's stats in the Gauntlet lobby.
+
+![The performance report: totals and averages over all your Corrupted Gauntlet fights, charts of your efficiency, mistakes, hits and DPS per run, and a table of every run](docs/screenshots/performance-report.png)
 
 ## Conflicts with other plugins
 
@@ -57,9 +64,16 @@ setting is listed in [docs/product/SETTINGS.md](docs/product/SETTINGS.md).
 
 ## Privacy
 
-Nothing is recorded unless you turn on **Log attempts** (off by default). Recordings are saved only on your computer,
-in `~/.runelite/plugin-data/gauntlet-helper/attempts`, for attaching to bug reports, and the newest 50 are kept
-(**Keep recordings**; 0 keeps all). The plugin makes no network connections.
+The plugin saves two things, both only on your computer:
+
+- **Your Hunllef fight stats** (**Track performance**, on by default): one line per fight with its date, the outcome and
+  the counts, in `~/.runelite/plugin-data/gauntlet-helper/history`. Turn the setting off to stop, or delete the files
+  there to start over.
+- **Attempt recordings** (**Log attempts**, off by default), for attaching to bug reports, in
+  `~/.runelite/plugin-data/gauntlet-helper/attempts`. The newest 50 are kept (**Keep recordings**; 0 keeps all).
+
+Neither holds an account name. The plugin makes no network connections, and the report page
+loads nothing from the internet.
 
 ## Contributing
 
@@ -80,5 +94,9 @@ Crafting and the other projects that inspired this one.
 The prayer-disable projectile swap is adapted from [Hunllef Projectiles](https://github.com/neonsulfur/hunllef-projectiles)
 by neonsulfur, itself built on InfernoStats' [Vardorvis Projectiles](https://github.com/InfernoStats/vardorvis-projectiles),
 under its BSD 2-Clause license; that notice is in THIRD_PARTY_NOTICES.md too.
+
+The performance stats are adapted from sudonate91's [The Gauntlet](https://github.com/sudonate91/the-gauntlet), which builds on
+powerus117's [RLCG Performance Tracker](https://github.com/powerus117/RLCGPerformanceTracker), both BSD 2-Clause. The
+report's charts are drawn by [Chart.js](https://www.chartjs.org) (MIT). Their notices are in THIRD_PARTY_NOTICES.md.
 
 Not affiliated with Jagex or RuneLite.

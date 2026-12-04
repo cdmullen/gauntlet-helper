@@ -36,6 +36,7 @@ import java.util.function.*;
 import lombok.*;
 import net.runelite.api.*;
 import net.runelite.api.coords.*;
+import net.runelite.api.gameval.ItemID;
 
 /**
  * The optimized trip for TaskPriorities: the bounded trip forecast's first
@@ -56,6 +57,11 @@ final class OptimizedTrip
 	 * nearest unopened room it looks for.
 	 */
 	static final int RING_EDGE_MARGIN_ROOMS = 3;
+	/**
+	 * Known nodes in lit rooms that surely cover everything still short beat that search when the farthest one needed is
+	 * at most this many rooms farther than the unopened room, whose contents are unknown.
+	 */
+	static final int KNOWN_COVER_EXTRA_ROOMS = 2;
 	/**
 	 * After the demis, an unopened room to look in at most this many rooms from the player (the room steps of
 	 * findSearchPath, the unopened room counted) is searched from where the player is, before the crystal brings them home.
@@ -183,16 +189,32 @@ final class OptimizedTrip
 			return null;
 		// No known spot in reach for a missing fish, grym leaf or other gathered resource: fall through to lighting a
 		// room (steered home by inspectionGoal) instead of a home trip that leaves it short.
-		Map<Integer, Integer> gathers = findRoomGathers(forecast, current);
-		if (!first.room.equals(current) && (edgeTrip || TripPlanner.isGatherShortHomeTrip(forecast, context.plan, context.inv)
-				|| isNearSearchFirst(context, forecast, current, gathers))
-				&& !isHomeWorkFirst(context, forecast, current, gathers))
+		if (isSearchBeforeMove(context, forecast, first, current, edgeTrip))
 			return null;
 		if (first.kind == Simulation.Kind.TELEPORT)
 			return teleportOrWalkHome(context, first);
 		if (!first.room.equals(current))
 			return walkOrNull(context, first.room, first.label);
 		return takeStepHere(context, first, current);
+	}
+
+	/** Looking for a room to light comes before the forecast's first move, to another room. */
+	private static boolean isSearchBeforeMove(TickContext context, TripPlanner.Result forecast, TripPlanner.Step first, Point current, boolean edgeTrip)
+	{
+		Map<Integer, Integer> gathers = findRoomGathers(forecast, current);
+		return !first.room.equals(current) && (edgeTrip || TripPlanner.isGatherShortHomeTrip(forecast, context.plan, context.inv)
+				|| isNearSearchFirst(context, forecast, current, gathers))
+				&& !isHomeWorkFirst(context, forecast, current, gathers);
+	}
+
+	/** takeFirstMove will pass the forecast's first move over, for a forecast context after a demi kill. */
+	static boolean isFirstMovePassedOver(TickContext after, TripPlanner.Result forecast, Point current)
+	{
+		TripPlanner.Step first = forecast.getNextTask();
+		Map<Integer, Integer> gathers = findRoomGathers(forecast, current);
+		boolean edgeTrip = isEdgeGather(after, forecast, current) && findRingFrontier(after, current, gathers) != null
+				&& !isHomeWorkFirst(after, forecast, current, gathers);
+		return first != null && isSearchBeforeMove(after, forecast, first, current, edgeTrip);
 	}
 
 	private static Decision teleportOrWalkHome(TickContext context, TripPlanner.Step first)
@@ -289,8 +311,8 @@ final class OptimizedTrip
 	 * The first room to light (or walk into) toward the nearest unopened room where short resources are searched: the ring
 	 * around Hunllef's room (GauntletMap.findRingPath) or the ring and middle layer (GauntletMap.findInteriorPath), as
 	 * findSearchPath chooses. gathered counts the items this room's planned gathers will add. Null
-	 * in any other state, once no such room can be reached without lighting an edge room, or when a known needed node
-	 * in another lit edge room is at least RING_EDGE_MARGIN_ROOMS rooms closer than that room.
+	 * in any other state, once no such room can be reached without lighting an edge room, or when known nodes win
+	 * (isKnownFirst).
 	 */
 	private static Point findRingFrontier(TickContext context, Point current, Map<Integer, Integer> gathered)
 	{
@@ -299,9 +321,129 @@ final class OptimizedTrip
 		Predicate<Point> firstStep = context.findReachableRoomSteps(current)::contains;
 		ToIntFunction<Point> firstTiles = neighbor -> context.countDoorSteps(context.route, current, neighbor);
 		List<Point> path = findSearchPath(context, gathered, current, firstStep, firstTiles);
-		if (path.size() < 2 || findNearestEdgeNodeRooms(context, current) + RING_EDGE_MARGIN_ROOMS <= path.size() - 1)
+		if (path.size() < 2)
 			return null;
-		return context.map.findFrontier(path);
+		// This room counts for what its nodes surely still give: the forecast's gathers credit a half-used node in full.
+		Map<Integer, Integer> here = countSurelyHere(context, current);
+		boolean knownFirst = isKnownFirst(context, current, here, Set.of(current), path.size() - 1, context.getTourBudget());
+		return knownFirst ? null : context.map.findFrontier(path);
+	}
+
+	/**
+	 * Known nodes beat a search whose unopened room is searchRooms rooms from at: a needed one in another lit edge room
+	 * is at least RING_EDGE_MARGIN_ROOMS rooms closer, or the known nodes surely cover everything still short and the
+	 * farthest one needed is at most KNOWN_COVER_EXTRA_ROOMS rooms farther and within budget, the rooms the time left allows.
+	 * Rooms in worked are left out: gathered counts them.
+	 */
+	private static boolean isKnownFirst(TickContext context, Point at, Map<Integer, Integer> gathered, Set<Point> worked, int searchRooms, int budget)
+	{
+		return findNearestEdgeNodeRooms(context, at, worked) + RING_EDGE_MARGIN_ROOMS <= searchRooms
+				|| countRoomsToCover(context, at, gathered, worked, budget) <= searchRooms + KNOWN_COVER_EXTRA_ROOMS;
+	}
+
+	/**
+	 * Rooms from at to the farthest lit room needed, nearest first, to surely cover what is short past gathered;
+	 * MAX_VALUE / 2 when they don't, when that room and the way home from it (none with a crystal held) are over budget, or
+	 * when the nearest is an inner room, which is worked before an edge room either way.
+	 */
+	private static int countRoomsToCover(TickContext context, Point at, Map<Integer, Integer> gathered, Set<Point> worked, int budget)
+	{
+		Map<Integer, Integer> total = new HashMap<>(gathered);
+		List<KnownRoom> known = listKnownRooms(context, at, gathered, worked);
+		if (known.isEmpty() || !known.get(0).edge)
+			return Integer.MAX_VALUE / 2;
+		for (KnownRoom room : known)
+		{
+			room.sure.forEach((item, quantity) -> total.merge(item, quantity, Integer::sum));
+			if (isGatherShortAfterDemis(context.plan, total))
+				continue;
+			boolean crystal = context.inv.getHeld(ItemID.GAUNTLET_TELEPORT_CRYSTAL_HM) > 0;
+			int back = crystal ? 0 : context.map.findPath(room.point, GauntletMap.HOME).size() - 1;
+			return room.rooms + back <= budget ? room.rooms : Integer.MAX_VALUE / 2;
+		}
+		return Integer.MAX_VALUE / 2;
+	}
+
+	/**
+	 * Whether everything still short is surely gathered without lighting a room: follows the route's own choices from
+	 * current, the nearest known room each time, until nothing is short or a search for an unopened room would win.
+	 */
+	static boolean isCoveredWithoutLighting(TickContext context, Point current)
+	{
+		Map<Integer, Integer> gathered = countSurelyHere(context, current);
+		Set<Point> worked = new HashSet<>(Set.of(current));
+		Point at = current;
+		int budget = context.getTourBudget();
+		while (isGatherShortAfterDemis(context.plan, gathered))
+		{
+			Predicate<Point> firstStep = at.equals(current) ? context.findReachableRoomSteps(current)::contains : room -> true;
+			int searchRooms = findSearchPath(context, gathered, at, firstStep, room -> 0).size() - 1;
+			List<KnownRoom> known = listKnownRooms(context, at, gathered, worked);
+			if (known.isEmpty() || searchRooms > 0 && known.get(0).edge
+					&& !isKnownFirst(context, at, gathered, worked, searchRooms, budget))
+				return false;
+			KnownRoom next = known.get(0);
+			next.sure.forEach((item, quantity) -> gathered.merge(item, quantity, Integer::sum));
+			worked.add(next.point);
+			at = next.point;
+			budget -= next.rooms;
+		}
+		return true;
+	}
+
+	/** A lit room with nodes of something still short: the rooms to it and what they surely give (item id to quantity). */
+	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+	private static final class KnownRoom
+	{
+		final Point point;
+		final int rooms;
+		final boolean edge;
+		final Map<Integer, Integer> sure;
+	}
+
+	/** The lit rooms outside worked, nearest first (an inner room before an edge room), that surely give something short past gathered. */
+	private static List<KnownRoom> listKnownRooms(TickContext context, Point at, Map<Integer, Integer> gathered, Set<Point> worked)
+	{
+		List<KnownRoom> known = new ArrayList<>();
+		for (GauntletRoom room : context.map.getRooms())
+		{
+			Point point = context.map.getRelative(room);
+			if (worked.contains(point))
+				continue;
+			Map<Integer, Integer> sure = countSurelyIn(context, room, gathered);
+			List<Point> route = sure.isEmpty() ? Collections.emptyList() : context.map.findPath(at, point);
+			if (!route.isEmpty())
+				known.add(new KnownRoom(point, route.size() - 1, room.isPerimeter(), sure));
+		}
+		known.sort(Comparator.comparingInt((KnownRoom room) -> room.rooms).thenComparing(room -> room.edge));
+		return known;
+	}
+
+	/**
+	 * What another room's active nodes surely still give of each resource short past gathered: each node one under its
+	 * nominal yield, less what it already gave, because a spot can run out early.
+	 */
+	private static Map<Integer, Integer> countSurelyIn(TickContext context, GauntletRoom room, Map<Integer, Integer> gathered)
+	{
+		Map<Integer, Integer> sure = new HashMap<>();
+		for (GauntletRoom.ResourceNode node : room.getResources())
+		{
+			Requirement resource = node.getKind().resource;
+			if (!node.isActive() || resource == null || context.plan.getRow(resource).getMissing() <= gathered.getOrDefault(resource.getItemId(), 0))
+				continue;
+			int nominal = node.getKind().getNominalYield();
+			int quantity = nominal <= 1 ? nominal : nominal - context.getHarvested(node.getLocation()) - 1;
+			if (quantity > 0)
+				sure.merge(resource.getItemId(), quantity, Integer::sum);
+		}
+		return sure;
+	}
+
+	private static Map<Integer, Integer> countSurelyHere(TickContext context, Point current)
+	{
+		Map<Integer, Integer> sure = new HashMap<>();
+		context.countSurelyIn(current).forEach((kind, quantity) -> sure.merge(kind.resource.getItemId(), quantity, Integer::sum));
+		return sure;
 	}
 
 	/**
@@ -369,8 +511,8 @@ final class OptimizedTrip
 		return false;
 	}
 
-	/** Rooms to the nearest known useful node in another edge room, through open rooms; MAX_VALUE / 2 when none. */
-	private static int findNearestEdgeNodeRooms(TickContext context, Point current)
+	/** Rooms from at to the nearest known useful node in an edge room outside worked, through open rooms; MAX_VALUE / 2 when none. */
+	private static int findNearestEdgeNodeRooms(TickContext context, Point at, Set<Point> worked)
 	{
 		int nearest = Integer.MAX_VALUE / 2;
 		for (Map.Entry<Point, ObjectKind> e : context.map.findActiveNodes().entrySet())
@@ -378,9 +520,9 @@ final class OptimizedTrip
 			if (!context.isUseful(e.getValue()))
 				continue;
 			Point room = context.opening.getRoomAt(e.getKey().getX(), e.getKey().getY());
-			if (room.equals(current) || !context.map.getRoom(room).isPerimeter())
+			if (worked.contains(room) || !context.map.getRoom(room).isPerimeter())
 				continue;
-			List<Point> route = context.map.findPath(current, room);
+			List<Point> route = context.map.findPath(at, room);
 			if (!route.isEmpty())
 				nearest = Math.min(nearest, route.size() - 1);
 		}

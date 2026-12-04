@@ -148,6 +148,7 @@ final class AttemptLatches
 	void startHomeReturn() { homeReturn = true; }
 	void latchUpgradesOutOfReach() { upgradesOutOfReach = true; }
 	void startStaffReturn() { staffReturn = true; }
+	void endStaffReturn() { staffReturn = false; }
 	void startTripTeleport() { tripTeleport = true; }
 	void startOutwardTrip() { outwardTrip = true; }
 

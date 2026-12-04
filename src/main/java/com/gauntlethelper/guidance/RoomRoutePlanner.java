@@ -88,7 +88,7 @@ public final class RoomRoutePlanner
 		final int chosenReach, nearestReach;
 	}
 
-	/** The last plan's second stop, and the side of its first stop the player gathers from. */
+	/** The stop shown as Next, and the tile the player leaves for it from: the side of the gathered stop, or planFrom's tile. */
 	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 	private static final class PromisedStop
 	{
@@ -117,7 +117,8 @@ public final class RoomRoutePlanner
 	private final Map<String, HeldStop> heldStops = new HashMap<>();
 	/**
 	 * The second stop of the last plan (the stop the Next preview shows), keyed by the nodes left once its first stop is
-	 * gathered. A plan for exactly those nodes starts there (see keepPromisedFirstStop). Kept through reset, like shownSides.
+	 * gathered, or planFrom's first stop, keyed by all its nodes. A plan for exactly those nodes starts there (see
+	 * keepPromisedFirstStop). Kept through reset, like shownSides.
 	 */
 	private final Map<String, PromisedStop> promisedStops = new HashMap<>();
 	private List<LocalPathfinder.Goal> cachedNodes;
@@ -159,6 +160,23 @@ public final class RoomRoutePlanner
 			Map<Integer, Integer> tailCosts,
 			Map<Integer, Integer> groupOf, Map<Integer, Integer> quota)
 	{
+		return plan(route, resourceGoals, exitGoals, tailCosts, groupOf, quota, null);
+	}
+
+	/**
+	 * As plan, for a player still walking to `from`, where the current task ends: the tour starts there whatever first stop
+	 * was planned from the player's own tile, and the plan made once the player stands there starts at the same stop.
+	 */
+	Result planFrom(Point from, LocalPathfinder route, List<LocalPathfinder.Goal> resourceGoals, List<LocalPathfinder.Goal> exitGoals,
+			Map<Integer, Integer> tailCosts, Map<Integer, Integer> groupOf, Map<Integer, Integer> quota)
+	{
+		reset();
+		return plan(route.routeFrom(from), resourceGoals, exitGoals, tailCosts, groupOf, quota, from);
+	}
+
+	private Result plan(LocalPathfinder route, List<LocalPathfinder.Goal> resourceGoals, List<LocalPathfinder.Goal> exitGoals,
+			Map<Integer, Integer> tailCosts, Map<Integer, Integer> groupOf, Map<Integer, Integer> quota, Point previewFrom)
+	{
 		List<LocalPathfinder.Goal> nodes = new ArrayList<>(), exits = new ArrayList<>();
 		for (LocalPathfinder.Goal goal : resourceGoals)
 			if (!route.findContacts(goal).isEmpty())
@@ -183,6 +201,8 @@ public final class RoomRoutePlanner
 			if (groupId >= 0)
 				required.put(groupId, Math.max(1, quota.get(groupId)));
 		String stopsKey = buildSignature(nodes) + "|" + groups + "|" + required;
+		if (previewFrom != null)
+			heldStops.remove(stopsKey);
 		String key = stopsKey + "|" + buildSignature(exits) + "|" + new TreeMap<>(tailCosts);
 		if (!key.equals(cachedKey) || !route.hasSameGrid(cachedGrid) || cached == null
 				|| route.findPath(cachedContacts.get(cached.contacts.get(0)).tile.getX(),
@@ -242,7 +262,7 @@ public final class RoomRoutePlanner
 			if (nodes.size() <= EXACT_LIMIT && (1L << nodes.size()) * size <= MAX_EXACT_STATES)
 			{
 				tour = planExact(contacts, nodes.size(), legDistance, legStart, legFinish, exitIndex, group, required);
-				tour = keepPromisedFirstStop(tour, promisedStops.remove(buildSignature(nodes)), route, nodes, contacts, start, legDistance, legStart,
+				tour = keepPromisedFirstStop(tour, promisedStops.get(buildSignature(nodes)), route, nodes, contacts, start, legDistance, legStart,
 						legFinish, exitIndex, group, required);
 				HeldStop held = heldStops.get(stopsKey);
 				tour = keepHeldFirstStop(tour, held, nodes, contacts, start, legDistance, legStart, legFinish, exitIndex, group, required);
@@ -272,6 +292,8 @@ public final class RoomRoutePlanner
 			shownSides.put(getNodeKey(cachedNodes.get(second.node)), second.tile);
 			promiseSecondStop(first, getNodeKey(cachedNodes.get(second.node)));
 		}
+		if (previewFrom != null)
+			promisedStops.put(buildSignature(cachedNodes), new PromisedStop(getNodeKey(cachedNodes.get(first.node)), previewFrom));
 		List<Point> path = route.findPath(first.tile.getX(), first.tile.getY());
 		rememberFirstStop(stopsKey, getNodeKey(cachedNodes.get(first.node)), path.size() - 1);
 		List<Integer> order = new ArrayList<>();

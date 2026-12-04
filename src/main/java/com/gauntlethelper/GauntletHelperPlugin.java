@@ -32,6 +32,7 @@ import com.gauntlethelper.boss.*;
 import com.gauntlethelper.config.*;
 import com.gauntlethelper.game.*;
 import com.gauntlethelper.guidance.*;
+import com.gauntlethelper.history.*;
 import com.gauntlethelper.map.*;
 import com.gauntlethelper.overlay.*;
 import com.gauntlethelper.plan.*;
@@ -112,6 +113,10 @@ public class GauntletHelperPlugin extends Plugin
 	private GauntletTimerOverlay timerOverlay;
 	@Inject
 	private HunllefProjectiles hunllefProjectiles;
+	@Inject
+	private RunHistory runHistory;
+	@Inject
+	private PerformanceOverlay performanceOverlay;
 
 	// The attempt's state, written by TickHandler on the client thread (package-private for it and MenuHandler). The
 	// overlays and infoboxes draw on the client thread too, so none of it needs to be volatile.
@@ -314,6 +319,8 @@ public class GauntletHelperPlugin extends Plugin
 		overlayManager.add(timerOverlay);
 		running = true;
 		recorder = new AttemptRecorder(gson, () -> getPluginDirectory().joinSegment("attempts"));
+		runHistory.start(() -> getPluginDirectory().joinSegment("history"));
+		overlayManager.add(performanceOverlay);
 		clientThread.invoke(() ->
 		{
 			if (running)
@@ -327,6 +334,7 @@ public class GauntletHelperPlugin extends Plugin
 	protected void shutDown()
 	{
 		running = false;
+		runHistory.stop();
 		bowlKeys.forget();
 		overlayManager.remove(overlay);
 		overlayManager.remove(worldOverlay);
@@ -339,6 +347,7 @@ public class GauntletHelperPlugin extends Plugin
 		overlayManager.remove(roomMapOverlay);
 		overlayManager.remove(demiOutlineOverlay);
 		overlayManager.remove(timerOverlay);
+		overlayManager.remove(performanceOverlay);
 		// shutDown runs on the EDT; attempt state and infobox list are owned by the client thread.
 		// A quick re-enable may replace the recorder before this runs, so close the one this shutdown owns.
 		AttemptRecorder closing = recorder;

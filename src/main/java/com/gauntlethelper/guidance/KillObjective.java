@@ -62,6 +62,8 @@ final class KillObjective
 	{
 		/** The enemy the kill objective chose; it stays the objective in any room until it dies. */
 		private NPC chosen;
+		/** The enemy the player last attacked, so a fight stepped out of is told from an enemy that only follows. */
+		private NPC attacked;
 		/** The enemy last highlighted beside a resource task. */
 		private NPC side;
 		/** The enemy the kill objective last offered, as the task or beside one; watched for its death. */
@@ -76,6 +78,7 @@ final class KillObjective
 		private String taskInstruction;
 
 		void choose(NPC npc) { chosen = npc; }
+		void attack(NPC npc) { attacked = npc; }
 		void rememberSide(NPC npc) { side = npc; }
 		void publish(String instruction) { taskInstruction = instruction; }
 
@@ -99,6 +102,7 @@ final class KillObjective
 		void clear()
 		{
 			chosen = null;
+			attacked = null;
 			side = null;
 			target = null;
 			deathTick = NO_DEATH;
@@ -151,8 +155,7 @@ final class KillObjective
 		if (holding)
 			return Decision.CLAIM_ONLY.withGuidancePaused().withInstruction(state.getHeldInstruction());
 		state.choose(choice.npc);
-		String name = EnemyType.fromNpcId(choice.npc.getId()).getLabel();
-		String instruction = "Defeat " + context.mode.getEnemyPrefix() + " " + name + " for " + choice.reason;
+		String instruction = describeKill(context, choice);
 		state.publish(instruction);
 		return Decision.fight(choice.npc, choice.path).withGuidancePaused().withInstruction(instruction);
 	}
@@ -377,6 +380,7 @@ final class KillObjective
 		if (view == null || view.npcs() == null)
 			return null;
 		noteTargetDeath(context, view);
+		noteAttack(context);
 		if (isDropDue(context.getTickCount()))
 			return null;
 		Requirements plan = context.plan;
@@ -392,12 +396,23 @@ final class KillObjective
 		// doesn't drop the rat for the door. The side kill too, from the spawn room only; elsewhere it is picked in
 		// the current room.
 		if (engaged == null)
-			engaged = side ? rememberedSide : findChosenWithoutHomeCraft(context, view, current);
+			engaged = side ? rememberedSide : findChosenToKeep(context, view, current);
 		if (engaged != null)
 			current = context.opening.getRoomAt(engaged.getWorldLocation());
 		GauntletRoom room = context.map.getRoom(current);
 		if (room == null || !room.isDiscovered() || room.isHunllefRoom() || room.hasLivingDemiBoss())
 			return null;
+		EnemyChoice choice = chooseEligibleEnemy(context, view, current, engaged, reason);
+		if (choice == null || isReasonOnGround(context))
+			return null;
+		state.offer(choice.npc, side);
+		return choice;
+	}
+
+	/** The engaged enemy when there is one, else the eligible one in room with the shortest walk there and on to the exit. Null when none. */
+	private EnemyChoice chooseEligibleEnemy(TickContext context, WorldView view, Point current, NPC engaged, String reason)
+	{
+		Requirements plan = context.plan;
 		// Large shortfall with finished gear: a unicorn/scorpion/wolf (80+ shards) before rats/bats/spiders (20+).
 		boolean preferLarge = engaged == null && EnemyRules.areLargeKillsAllowed(plan) && isLargeEnemyIn(context, view, current);
 		List<NPC> candidates = new ArrayList<>();
@@ -413,11 +428,27 @@ final class KillObjective
 			candidates.add(npc);
 		}
 		LocalPathfinder.Choice choice = chooseWithExitTail(context, goals, current);
-		if (choice == null || isReasonOnGround(context))
+		return choice == null ? null : new EnemyChoice(candidates.get(choice.index), choice.path, reason);
+	}
+
+	/**
+	 * What fightOrdinaryEnemy will ask for in this room once its demi is dead, for the forecast context after that kill;
+	 * null when no kill will be wanted or no eligible enemy is there. Changes no state.
+	 */
+	String forecastKill(TickContext after, Point room)
+	{
+		WorldView view = after.getView();
+		String reason = after.getEnemyReason();
+		if (!after.shouldHighlightEnemies() || after.isStaffReturn() || reason == null || after.route == null || view == null || view.npcs() == null
+				|| EnemyRules.isCoveredByDemis(after.plan, after.plan.hasStaff() && !after.opening.isActive()))
 			return null;
-		NPC npc = candidates.get(choice.index);
-		state.offer(npc, side);
-		return new EnemyChoice(npc, choice.path, reason);
+		EnemyChoice choice = chooseEligibleEnemy(after, view, room, null, reason);
+		return choice == null ? null : describeKill(after, choice);
+	}
+
+	private static String describeKill(TickContext context, EnemyChoice choice)
+	{
+		return "Defeat " + context.mode.getEnemyPrefix() + " " + EnemyType.fromNpcId(choice.npc.getId()).getLabel() + " for " + choice.reason;
 	}
 
 	/**
@@ -474,15 +505,31 @@ final class KillObjective
 		return isDropDue(context.getTickCount()) || isReasonOnGround(context);
 	}
 
+	private void noteAttack(TickContext context)
+	{
+		Actor target = context.getPlayer().getInteracting();
+		if (target instanceof NPC)
+			state.attack((NPC) target);
+	}
+
 	/**
-	 * The chosen enemy, unless it is in another room, not yet fought, with a home craft ready: home crafts come first, so
-	 * the walk to it would drop at the spawn room's line and pick up again a step back out.
+	 * The chosen enemy, unless it is in another room and something else comes first. A home craft does while the enemy isn't
+	 * fought: the walk to it would drop at the spawn room's line and pick up again a step back out. So does the demi hunt
+	 * with a staff held, unless the player has attacked the enemy and the fight goes on: one only passed on the way, even
+	 * one that follows, is no reason to turn back.
 	 */
-	private NPC findChosenWithoutHomeCraft(TickContext context, WorldView view, Point current)
+	private NPC findChosenToKeep(TickContext context, WorldView view, Point current)
 	{
 		NPC chosen = getChosenEnemy(view, context.plan);
-		boolean elsewhere = chosen != null && !current.equals(context.opening.getRoomAt(chosen.getWorldLocation()));
-		return elsewhere && context.canCraft() && !context.isInFightWith(chosen) ? null : chosen;
+		if (chosen == null || current.equals(context.opening.getRoomAt(chosen.getWorldLocation())))
+			return chosen;
+		boolean fighting = context.isInFightWith(chosen);
+		if (context.canCraft() && !fighting)
+			return null;
+		boolean hunting = !context.opening.isActive() && context.plan.hasStaff() && !context.plan.getRow(Requirement.UPGRADES).isComplete();
+		NPC attacked = state.getAttacked();
+		boolean begun = fighting && attacked != null && attacked.getIndex() == chosen.getIndex();
+		return hunting && !begun ? null : chosen;
 	}
 
 	/** A living unicorn, scorpion or wolf in the room. */

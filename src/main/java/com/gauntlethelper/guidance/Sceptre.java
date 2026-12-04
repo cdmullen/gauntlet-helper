@@ -194,9 +194,9 @@ final class Sceptre
 	/**
 	 * No room is left to light: the opening and demi hunt are done, shards and frames are held, no Light door is the
 	 * current or next task, no gathering trip out of home is still ahead (isGatheringTripAhead), and each gathered
-	 * resource still short is surely covered by nodes in rooms reached through lit doors, counting each node one under
-	 * its nominal yield, less what it already gave, as in isRoomSurelyCovering. The held sceptre then gets a drop cue,
-	 * before final preparation. Once shown, the cue stays until the sceptre is needed again (isSceptreNeeded).
+	 * resource still short is surely covered by nodes the route gathers without lighting a room on the way
+	 * (OptimizedTrip.isCoveredWithoutLighting). The held sceptre then gets a drop cue, before final preparation. Once
+	 * shown, the cue stays until the sceptre is needed again (isSceptreNeeded).
 	 */
 	private boolean isSceptreDone(TickContext context)
 	{
@@ -268,24 +268,6 @@ final class Sceptre
 		Player player = context.getPlayer();
 		if (player == null)
 			return false;
-		Point current = context.opening.getRoomAt(player.getWorldLocation());
-		GauntletMap map = context.map;
-		Map<ObjectKind, Integer> sure = context.countSurelyIn(current);
-		for (GauntletRoom other : map.getRooms())
-		{
-			Point at = map.getRelative(other);
-			if (at.equals(current) || !map.hasOpenRoute(current, at))
-				continue;
-			for (GauntletRoom.ResourceNode node : other.getResources())
-			{
-				int nominal = node.getKind().getNominalYield();
-				if (node.isActive() && node.getKind().resource != null)
-					sure.merge(node.getKind(), nominal <= 1 ? nominal : Math.max(0, nominal - context.getHarvested(node.getLocation()) - 1), Integer::sum);
-			}
-		}
-		for (ObjectKind kind : GATHERED)
-			if (plan.getRow(kind.resource).getMissing() > sure.getOrDefault(kind, 0))
-				return false;
-		return true;
+		return OptimizedTrip.isCoveredWithoutLighting(context, context.opening.getRoomAt(player.getWorldLocation()));
 	}
 }

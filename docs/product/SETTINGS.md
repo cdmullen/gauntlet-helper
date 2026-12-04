@@ -2,13 +2,13 @@
 
 Every setting of Gauntlet Helper, its saved key where it matters, and its default. Defaults apply when no explicit saved value exists. A new default does not overwrite a custom saved setting.
 
-Each saved key is the setting's name written as a config method, as in RuneLite's own plugins. An on/off key starts with a verb (show, highlight, hide, outline, use, block, reorder, log). Colors, numbers and tracker modes are nouns.
+Each saved key is the setting's name written as a config method, as in RuneLite's own plugins. An on/off key starts with a verb (show, highlight, hide, outline, use, block, reorder, log, track, report). Colors, numbers and tracker modes are nouns.
 
-Settings are saved in the `gauntlethelper` config group. Attempt recordings go to `.runelite/plugin-data/gauntlet-helper`.
+Settings are saved in the `gauntlethelper` config group. Attempt recordings and tracked fights go to `.runelite/plugin-data/gauntlet-helper`.
 
 ## Layout
 
-**Setup** is the only section open by default. Every other section has a working default and starts closed. The sections, in order: Setup, Guide, Overlay, Highlights, Inventory and crafting, Trackers, Minimap, Map, Colors, Hunllef, Diagnostics.
+**Setup** is the only section open by default. Every other section has a working default and starts closed. The sections, in order: Setup, Guide, Overlay, Highlights, Inventory and crafting, Trackers, Minimap, Map, Colors, Hunllef, Performance, Diagnostics.
 
 Every prep color, the demi-boss colors included, is in Colors. The Hunllef tile colors stay in the Hunllef section.
 
@@ -41,7 +41,7 @@ The current walking route always draws in the world view as a line with no end-t
 | UI setting | Default | Meaning |
 | --- | --- | --- |
 | Tasks overlay (key showTasksOverlay) | On | The prep checklist overlay. Its Next: line follows Guide → Next task |
-| Map overlay (key showRoomMap) | Off | The room map: a 7x7 map of the dungeon's rooms in the top-left corner during prep, first in the stack, above the timer and the guide panel (drag it to move it). It is drawn only from what the plugin has observed: lit rooms, your room, home and Hunllef's room, and the resources and demi-bosses seen in lit rooms. Unlit rooms show only the fixed layout: the four guaranteed demi-boss rooms red, the other edge and corner rooms orange (borders on the room tiles in the Classic style), the rest unlit; nothing inside an unlit room is ever shown. A lit edge or corner room keeps its red or orange until its contents have been seen; a living demi-boss seen there shows its attack style until it dies, and an empty room or a killed demi-boss shows as a plain lit room. Its look is set in Map |
+| Map overlay (key showRoomMap) | Off | The room map: a 7x7 map of the dungeon's rooms in the top-left corner during prep, first in the stack, above the timer and the guide panel (drag it to move it). It is drawn only from what the plugin has observed: lit rooms, your room, home and Hunllef's room, and the resources and demi-bosses seen in lit rooms. Unlit rooms show only the fixed layout: the four guaranteed demi-boss rooms red, the other edge and corner rooms orange (borders on the room tiles), the rest unlit; nothing inside an unlit room is ever shown. A lit edge or corner room keeps its red or orange until its contents have been seen; a living demi-boss seen there shows its attack style until it dies, and an empty room or a killed demi-boss shows as a plain lit room. Its look is set in Map |
 | Timers overlay (key showTimersOverlay) | Off | The Gauntlet plugin's movable timer: Preparation time from entering, then grayed Preparation, a running Boss time and a running Total once Hunllef's fight starts. It resets on leaving. Its chat timer is not copied. While on, it also shows Time left under Preparation during prep. In the top-left corner it stacks below the room map and above the guide panel, with other plugins' infoboxes below all three. It counts game ticks, so Preparation + Time left = 7:30 in the Corrupted Gauntlet and 10:00 in the regular one |
 | Hide the game's Time Left box (key hideTimeLeftBox) | Off | Hides the game's own Time Left box during prep and the Hunllef fight, so the time shows once when the Timers overlay is on. The box comes back when this is off, the plugin stops or you leave. Off, the box stays whatever the Timers overlay does |
 
@@ -113,16 +113,20 @@ Vials, dust, cooked fish, potions, armor and perfected weapon types have no info
 
 The room map's look. Map overlay (Overlay) turns the map on.
 
+The map has the look of the Gauntlet Map plugin, with its room tiles in a standard overlay panel:
+
+- Lit rooms are dark, unlit rooms light. Your room shows a player marker (with a dotted outline at home), home an hourglass with the same outline and Hunllef's room the boss marker.
+- A demi room whose contents aren't seen yet keeps its ordinary tile (unlit or lit) with a border on the floor's edge: red for the four guaranteed demi rooms, a dim orange for the other edge and corner rooms, sized with Map tile size.
+- A lit room with a living demi-boss shows Gauntlet Map's demi-boss tile with its skill icon (Attack for the bear, Ranged for the dark beast, Magic for the dragon), and fish and grym leaf rooms show its fish and grym leaf tiles, the same in both Gauntlets. The player, home and Hunllef tiles have a regular and a corrupted set.
+
 | UI setting | Default | Meaning |
 | --- | --- | --- |
-| Map style (key roomMapStyle) | Classic | Classic: the look of the Gauntlet Map plugin, with its room tiles in a standard overlay panel. Lit rooms are dark, unlit rooms light; your room shows a player marker (with a dotted outline at home), home an hourglass with the same outline and Hunllef's room the boss marker. A demi room whose contents aren't seen yet keeps its ordinary tile (unlit or lit) with a border on the floor's edge: red for the four guaranteed demi rooms, a dim orange for the other edge and corner rooms, sized with Map tile size. A lit room with a living demi-boss shows Gauntlet Map's demi-boss tile with its skill icon (Attack for the bear, Ranged for the dark beast, Magic for the dragon), and fish and grym leaf rooms show its fish and grym leaf tiles, the same in both Gauntlets. In the regular Gauntlet its regular set of the other tiles is used. Simple: plain shapes drawn by the plugin: lit rooms gray-beige with bars for the lit doorways between them, the guaranteed demi rooms filled red and the other edge and corner rooms orange until their contents are seen, a teal crystal on home and a red one on Hunllef's room, and a sword, arrow or orb for a living demi-boss |
-| Map tile size (key gauntletMapTileSize) | 23 px | Size of one room on the room map, 8 to 34 pixels (34 is the Classic tiles' own size), in both styles |
-| Map opacity (key gauntletMapOpacity) | 70% | How solid the room map is, 10 to 100 percent. In both styles only the background (the Classic panel) and the unlit rooms fade; lit rooms, your room, home, Hunllef, the demi room borders, demi-boss and resource marks, lit doorways and the route are always drawn solid, so the game behind the map never changes how a room reads. Classic tiles smaller than 34 px are scaled smoothly, as Gauntlet Map scales them |
-| Show resource icons (key showRoomMapResources) | On | Marks the resources seen in each lit room. Classic style: Gauntlet Map's fish, grym leaf or fish-and-grym-leaf tile on lit rooms with a fishing spot or grym root seen there; your own room shows only your marker unless Show current room resources is on. A lit room with bark, linum tirinum or ore marked shows their item icons instead, with its marked fish and grym leaf, in the room's corners (one icon fills the middle; with five, all are smaller and the fifth takes the middle). Simple style: small squares along the bottom of each lit room, one per marked resource, in the resource's outline color. Which resources stay marked: Hide completed resource icons |
-| Hide completed resource icons (key hideCompletedMapResourceIcons) | On | Hide a resource's room map icons once enough of it is held or crafted for the plan (the same test as Hide completed resource minimap icons, but a separate switch), fish and grym leaves included, in both styles and in your room with Show current room resources; a Classic fish or grym tile then shows the plain lit tile, or the other resource's tile. They reappear if it is needed again. Off: every resource seen stays marked for the whole run. Needs Show resource icons |
-| Show current room resources (key showCurrentRoomResources) | Off | Classic style: the room you are in also shows its fish and grym leaf icons. Your marker moves to the left of the tile at a smaller size and the icons go on the right, so neither covers the other. Needs Show resource icons. The Simple style always shows your room's resources |
-| Current room highlight (key highlightCurrentRoom) | On | Fills the whole room you are in with a light, see-through tint of Current action color (Colors), in both styles, with no outline (outlines mark the task rooms); your marker and the current room's icons still show through it. Standing just in front of Hunllef's barrier, the tint is on home, where your marker is. Off: no tint on your room in either style |
-| Room map route (key showRoomMapRoute) | On | Outlines the current task's room in the current action color and the Next task's room in the Next action color (when Next task is on), with a line along the route to each that ends in an arrowhead of the same color (the Next one smaller), sized with Map tile size. The arrowhead's tip sits just inside the task room's edge, clear of its icons. The line runs only through lit rooms and lit doorways and stops at the first unlit room, with the tip at its door. While the task is lighting a door, the task room is the room that door opens. An unlit room is outlined only if it is a guaranteed demi-boss room or a doorway seen from a lit room leads into it. Nothing is drawn in Hunllef's room. Both styles. The room you are in is left to Current room highlight and is never outlined |
+| Map tile size (key gauntletMapTileSize) | 23 px | Size of one room on the room map, 8 to 34 pixels (34 is the tiles' own size). Smaller tiles are scaled smoothly, as Gauntlet Map scales them |
+| Map opacity (key gauntletMapOpacity) | 70% | How solid the room map is, 10 to 100 percent. Only the background panel and the unlit rooms fade; lit rooms, your room, home, Hunllef, the demi room borders, demi-boss and resource marks and the route are always drawn solid, so the game behind the map never changes how a room reads |
+| Show resource icons (key showRoomMapResources) | On | Marks the resources seen in each lit room: Gauntlet Map's fish, grym leaf or fish-and-grym-leaf tile on lit rooms with a fishing spot or grym root seen there; your own room shows only your marker. A lit room with bark, linum tirinum or ore marked shows their item icons instead, with its marked fish and grym leaf, in the room's corners (one icon fills the middle; with five, all are smaller and the fifth takes the middle). Which resources stay marked: Hide completed resource icons |
+| Hide completed resource icons (key hideCompletedMapResourceIcons) | On | Hide a resource's room map icons once enough of it is held or crafted for the plan (the same test as Hide completed resource minimap icons, but a separate switch), fish and grym leaves included; a fish or grym tile then shows the plain lit tile, or the other resource's tile. They reappear if it is needed again. Off: every resource seen stays marked for the whole run. Needs Show resource icons |
+| Current room highlight (key highlightCurrentRoom) | On | Fills the whole room you are in with a light, see-through tint of Current action color (Colors), with no outline (outlines mark the task rooms); your marker still shows through it. Standing just in front of Hunllef's barrier, the tint is on home, where your marker is. Off: no tint on your room |
+| Room map route (key showRoomMapRoute) | On | Outlines the current task's room in the current action color and the Next task's room in the Next action color (when Next task is on), with a line along the route to each that ends in an arrowhead of the same color (the Next one smaller), sized with Map tile size. The arrowhead's tip sits just inside the task room's edge, clear of its icons. The line runs only through lit rooms and lit doorways and stops at the first unlit room, with the tip at its door. While the task is lighting a door, the task room is the room that door opens. An unlit room is outlined only if it is a guaranteed demi-boss room or a doorway seen from a lit room leads into it. Nothing is drawn in Hunllef's room. The room you are in is left to Current room highlight and is never outlined |
 
 ## Colors
 
@@ -164,6 +168,39 @@ The room map's look. Map overlay (Overlay) turns the map on.
 The tornado polygon renderer matches The Gauntlet BossOverlay. The original plugin defaults its mode to Off. This helper defaults to True Tile.
 
 These belong to a separate boss-only overlay. Prep routes and checklists stay hidden during Hunllef.
+
+## Performance
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| Track performance (key trackPerformance) | On | Counts your stats in each Hunllef fight and saves them on this computer when Hunllef or you die. The overlay, the panel and the report show only fights tracked with this on. On its own it shows nothing |
+| Performance overlay (key showPerformanceOverlay) | Off | Shows your last fight's stats in the Gauntlet lobby: ticks, attacks, prayer and attack style mistakes, hits and DPS. It stays until your next Hunllef fight starts and never shows during one |
+| Performance panel (key showPerformancePanel) | On | Adds a side panel with your recent Hunllef fights and a button that opens a report of all of them, with charts. Fights saved while it was off are in both |
+| Report wrong attacks as lost ticks (key reportWrongAttacksAsLostTicks) | Off | In the overlay, the panel and the report, attacks with the style Hunllef is protecting against count as lost ticks, so they lower the tick efficiency. It applies to every saved fight. The overlay and the panel change at once. With Performance panel on, so do the report pages already written: refresh one that is open in your browser |
+
+A fight is counted from its first tick to the tick Hunllef or you die on, that tick included, and saved once. If you both die on the same tick, it is one death and no success; a kill is saved a tick later to tell. Deaths in preparation, leaving, logging out, and a fight the plugin or the setting was turned on partway through are not saved. Each Gauntlet has its own runs (`corrupted-gauntlet.jsonl`, `gauntlet.jsonl`, one line per run) and its own report page (`.html`, written once the panel is on) in `.runelite/plugin-data/gauntlet-helper/history`. Nothing is sent anywhere, the report loads nothing from the internet, and no account name is saved. Runs from every account you play on this computer go to the same history. To start over, delete the files.
+
+Click the plugin's icon (Youngllef) in RuneLite's sidebar for the panel. It opens on the Gauntlet you last fought in, and the list at the top switches to the other. It shows your total fights, successes, deaths and average tick efficiency (successful fights only), then your ten newest fights with the date, outcome, ticks and tick efficiency. A finished fight is added at once.
+
+Open report opens the full report of the Gauntlet the panel shows, in your browser. The report has:
+
+- **Summary:** total runs, successes, deaths, and the average ticks, efficiency and DPS given.
+- **Charts:** tick efficiency, wrong offensive prayers, wrong attack styles, wrong defensive prayers, tornado hits, floor tile hits, DPS given and DPS taken, each with a moving average over a tenth of the charted runs (at least 5, at most 20).
+- **Every run,** newest first. Deaths count in the summary and are listed here, but not in the averages and charts.
+
+The report is dark. The button at its top right switches it to light and back, and your browser remembers the choice if it keeps data for local files. It always prints light.
+
+How it counts:
+
+| Stat | Counted as |
+| --- | --- |
+| Lost ticks | Ticks past the time your next attack was ready: 4 ticks after an attack, 5 after the sceptre, and 4 after the fight starts. Eating adds 3 ticks for a paddlefish and 2 for a crystal or corrupted paddlefish. With Report wrong attacks as lost ticks on, each attack with the wrong style also loses its weapon's 4 ticks, or 5 for the sceptre, up to the length of the fight |
+| Tick efficiency (Used %, Used ticks, the panel's percentages) | Ticks that weren't lost, out of all ticks |
+| Wrong offensive prayer (Off Pray) | An attack with none of its style's prayers on, however weak. The sceptre, punches and kicks never count |
+| Wrong attack style (Att Style) | An attack with the style Hunllef is protecting against. It adds lost ticks only with Report wrong attacks as lost ticks on |
+| Wrong defensive prayer (Def Pray) | A magic or ranged attack from Hunllef without the matching protection prayer on |
+| Tornado and floor tile hits | Ticks spent on a tornado's tile or on a damaging floor tile |
+| DPS | Damage over the fight's length, at 0.6 seconds a tick |
 
 ## Diagnostics
 
