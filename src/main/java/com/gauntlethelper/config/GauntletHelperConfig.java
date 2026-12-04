@@ -70,11 +70,14 @@ public interface GauntletHelperConfig extends Config
 			closedByDefault = true)
 	String colorsSection = "colors";
 
-	@ConfigSection(name = "Hunllef", description = "Raw fish entry block, Hunllef, tornado and room tiles, prayer-disable orb, performance report",
-			position = 9, closedByDefault = true)
+	@ConfigSection(name = "Hunllef", description = "Raw fish entry block, Hunllef, tornado and room tiles, prayer-disable orb", position = 9,
+			closedByDefault = true)
 	String hunllefSection = "hunllef";
 
-	@ConfigSection(name = "Diagnostics", description = "Attempt recording for bug reports", position = 10, closedByDefault = true)
+	@ConfigSection(name = "Performance", description = "Stats of your Hunllef fights, shown after them", position = 10, closedByDefault = true)
+	String performanceSection = "performance";
+
+	@ConfigSection(name = "Diagnostics", description = "Attempt recording for bug reports", position = 11, closedByDefault = true)
 	String diagnosticsSection = "diagnostics";
 
 	// Setup
@@ -496,15 +499,25 @@ public interface GauntletHelperConfig extends Config
 			section = hunllefSection)
 	default HunllefProjectileStyle prayerDisableProjectile() { return HunllefProjectileStyle.ORIGINAL; }
 
-	@ConfigItem(keyName = "trackPerformance", name = "Performance report", position = 13,
-			description = "Save stats of each Hunllef kill or death on this computer, and add a toolbar button that opens a report with charts.",
-			section = hunllefSection)
-	default boolean trackPerformance() { return false; }
+	// Performance
 
-	@ConfigItem(keyName = "wrongAttacksLoseTicks", name = "Wrong attacks lose ticks", position = 14,
-			description = "In the performance report, count attacks with the style Hunllef protects against as lost ticks.",
-			section = hunllefSection)
-	default boolean wrongAttacksLoseTicks() { return false; }
+	@ConfigItem(keyName = "trackPerformance", name = "Track performance", position = 0,
+			description = "Count your stats in each Hunllef fight and save them on this computer, for the overlay and the report.",
+			section = performanceSection)
+	default boolean trackPerformance() { return true; }
+
+	@ConfigItem(keyName = "showPerformanceOverlay", name = "Performance overlay", position = 1,
+			description = "Show your last Hunllef fight's stats in the Gauntlet lobby.", section = performanceSection)
+	default boolean showPerformanceOverlay() { return false; }
+
+	@ConfigItem(keyName = "showReportButton", name = "Report button", position = 2,
+			description = "Add a toolbar button that opens a report of all your saved fights, with charts.", section = performanceSection)
+	default boolean showReportButton() { return false; }
+
+	@ConfigItem(keyName = "reportWrongAttacksAsLostTicks", name = "Report wrong attacks as lost ticks", position = 3,
+			description = "In the overlay and the report, count attacks into Hunllef's protection prayer as lost ticks, which lowers your tick efficiency.",
+			section = performanceSection)
+	default boolean reportWrongAttacksAsLostTicks() { return false; }
 
 	// Diagnostics
 

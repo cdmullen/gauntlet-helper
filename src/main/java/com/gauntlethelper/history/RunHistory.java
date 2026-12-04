@@ -51,11 +51,12 @@ import net.runelite.client.util.*;
 import static java.nio.file.StandardOpenOption.*;
 
 /**
- * Setting Performance report: saves each finished Hunllef fight as one JSON line, in a file for each Gauntlet, and builds that
- * Gauntlet's report page from its file. The toolbar button opens the report. Everything stays in the plugin's history
+ * Setting Track performance: saves each finished Hunllef fight as one JSON line, in a file for each Gauntlet. Setting
+ * Report button: a toolbar button that builds that Gauntlet's report page from its file and opens it. Everything stays in the plugin's history
  * folder; files are read and written on RuneLite's executor, and a failure there is logged and goes no further.
  */
 @Slf4j
+@Singleton
 @RequiredArgsConstructor(onConstructor_ = @Inject)
 public final class RunHistory
 {
@@ -101,6 +102,8 @@ public final class RunHistory
 		clientThread.invoke(tracker::end);
 	}
 
+	RunStats getLastRun() { return tracker.getLastRun(); }
+
 	@Subscribe
 	public void onConfigChanged(ConfigChanged event)
 	{
@@ -114,7 +117,7 @@ public final class RunHistory
 	/** The toolbar ignores a button it already has, and removing one it doesn't. */
 	private void updateButton()
 	{
-		if (config.trackPerformance())
+		if (config.showReportButton())
 			toolbar.addNavigation(button);
 		else
 			toolbar.removeNavigation(button);
@@ -126,7 +129,9 @@ public final class RunHistory
 		execute(folder ->
 		{
 			getFile(folder, mode, ".jsonl").write("\n" + gson.toJson(run), CREATE, APPEND);
-			buildReport(folder, mode);
+			// A page already open in the browser is up to date after a refresh.
+			if (config.showReportButton())
+				buildReport(folder, mode);
 		});
 	}
 
@@ -172,7 +177,7 @@ public final class RunHistory
 	{
 		String page = readResource("report.html")
 				.replace("{title}", mode == GauntletMode.REGULAR ? "Gauntlet Performance" : "Corrupted Gauntlet Performance")
-				.replace("/*wrongAttacksLoseTicks*/false", String.valueOf(config.wrongAttacksLoseTicks()))
+				.replace("/*reportWrongAttacksAsLostTicks*/false", String.valueOf(config.reportWrongAttacksAsLostTicks()))
 				.replace("/*runs*/[]", gson.toJson(readRuns(getFile(folder, mode, ".jsonl"))))
 				.replace("/*chart.js*/", readResource("chart.umd.min.js"));
 		Filepath report = getFile(folder, mode, ".html");

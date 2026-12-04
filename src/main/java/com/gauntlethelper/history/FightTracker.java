@@ -49,10 +49,10 @@ import net.runelite.api.gameval.ObjectID;
 import net.runelite.client.eventbus.*;
 
 /**
- * Setting Performance report: counts one Hunllef fight, from its first tick to the tick Hunllef or the player dies, and hands
+ * Setting Track performance: counts one Hunllef fight, from its first tick to the tick Hunllef or the player dies, and hands
  * it over once. A kill is held until the next tick, since a player who dies with Hunllef has lost. Any other end (leaving,
  * logging out, the setting or plugin turned off) drops a fight without a kill, and a fight not seen from preparation on is
- * never counted. Reads state only and shows nothing. Adapted from the boss and stats modules of
+ * never counted. Reads state only; nothing is shown until the fight is over. Adapted from the boss and stats modules of
  * sudonate91's The Gauntlet, which build on RLCG Performance Tracker. Client thread only.
  */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
@@ -72,6 +72,9 @@ final class FightTracker
 	/** Food clicked and not yet gone, by inventory slot. */
 	private final Map<Integer, Integer> eating = new HashMap<>();
 	private RunStats run;
+	/** The last finished fight, until the next one starts. */
+	@Getter
+	private RunStats lastRun;
 	private GauntletMode mode;
 	private boolean wasInPrep;
 	private boolean hunllefUsesMagic;
@@ -238,6 +241,7 @@ final class FightTracker
 	private void start()
 	{
 		run = new RunStats();
+		lastRun = null;
 		deathTick = NO_DEATH;
 		mode = plugin.getMode();
 		hunllefUsesMagic = false;
@@ -251,9 +255,9 @@ final class FightTracker
 		deathTick = NO_DEATH;
 		run.success = success;
 		run.date = System.currentTimeMillis();
-		RunStats done = run;
+		lastRun = run;
 		run = null;
-		finished.accept(mode, done);
+		finished.accept(mode, lastRun);
 	}
 
 	private void countPlayerAttack(int animation)

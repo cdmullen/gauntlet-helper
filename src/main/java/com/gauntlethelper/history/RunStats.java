@@ -31,10 +31,12 @@ package com.gauntlethelper.history;
 
 /**
  * One Hunllef fight's counts, saved as one JSON line: the field names are the saved format, so renaming one loses its
- * value in every saved run. The report page works out efficiency and DPS from them.
+ * value in every saved run. The overlay and the report page work out efficiency and DPS from them.
  */
 final class RunStats
 {
+	private static final double SECONDS_PER_TICK = 0.6;
+
 	/** When the fight ended, in milliseconds since the epoch. */
 	long date;
 	/** Hunllef died; otherwise the player did. */
@@ -53,4 +55,12 @@ final class RunStats
 	int floorTileHits;
 	int damageTaken;
 	int damageDealt;
+
+	/** The ticks shown as lost, never more than the fight had; report.html works it out the same way. */
+	int getLostTicks(boolean countWrongAttacks)
+	{
+		return Math.min(totalTicks, lostTicks + (countWrongAttacks ? wrongStyleTicks : 0));
+	}
+
+	double getDps(int damage) { return damage / (totalTicks * SECONDS_PER_TICK); }
 }

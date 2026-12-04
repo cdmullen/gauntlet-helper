@@ -35,9 +35,9 @@ Full Gauntlet prep guidance for resources, weapons, armor, food and potions, all
   blue magic) and tornado tiles are outlined, as in The Gauntlet plugin. Optional: tile markers in Hunllef's room
   (the Tile Packs plugin's Hunllef pack), Hunllef's prayer-disable orb redrawn as another boss's projectile (as in
   Hunllef Projectiles) and hiding the game's Time Left box.
-- **Performance report.** Turn on **Performance report** to save the stats of each Hunllef fight and open a report
-  from the toolbar: kills and deaths, tick efficiency, prayer and attack style mistakes, hits and DPS, charted over
-  your runs. Each Gauntlet has its own report. Nothing is shown during the fight.
+- **Performance stats.** After a Hunllef fight, see your ticks, prayer and attack style mistakes, hits and DPS in the
+  Gauntlet lobby (**Performance overlay**), or open a report with charts over all your fights from the toolbar
+  (**Report button**). Both are off until you turn them on, and nothing is shown during the fight.
 
 ## Conflicts with other plugins
 
@@ -60,14 +60,15 @@ setting is listed in [docs/product/SETTINGS.md](docs/product/SETTINGS.md).
 
 ## Privacy
 
-Nothing is recorded unless you turn on one of these two settings, both off by default:
+The plugin saves two things, both only on your computer:
 
-- **Log attempts** saves a recording of each attempt for attaching to bug reports, in
+- **Your Hunllef fight stats** (**Track performance**, on by default): one line per fight with its date, the outcome and
+  the counts, in `~/.runelite/plugin-data/gauntlet-helper/history`. Turn the setting off to stop, or delete the files
+  there to start over.
+- **Attempt recordings** (**Log attempts**, off by default), for attaching to bug reports, in
   `~/.runelite/plugin-data/gauntlet-helper/attempts`. The newest 50 are kept (**Keep recordings**; 0 keeps all).
-- **Performance report** saves the stats of each Hunllef fight and its report page, in
-  `~/.runelite/plugin-data/gauntlet-helper/history`. Delete the files there to start over.
 
-Both stay on your computer and hold no account name. The plugin makes no network connections, and the report page
+Neither holds an account name. The plugin makes no network connections, and the report page
 loads nothing from the internet.
 
 ## Contributing
@@ -90,7 +91,7 @@ The prayer-disable projectile swap is adapted from [Hunllef Projectiles](https:/
 by neonsulfur, itself built on InfernoStats' [Vardorvis Projectiles](https://github.com/InfernoStats/vardorvis-projectiles),
 under its BSD 2-Clause license; that notice is in THIRD_PARTY_NOTICES.md too.
 
-The performance report is adapted from sudonate91's [The Gauntlet](https://github.com/sudonate91/the-gauntlet), which builds on
+The performance stats are adapted from sudonate91's [The Gauntlet](https://github.com/sudonate91/the-gauntlet), which builds on
 powerus117's [RLCG Performance Tracker](https://github.com/powerus117/RLCGPerformanceTracker), both BSD 2-Clause. The
 report's charts are drawn by [Chart.js](https://www.chartjs.org) (MIT). Their notices are in THIRD_PARTY_NOTICES.md.
 

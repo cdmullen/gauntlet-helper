@@ -81,13 +81,13 @@ tr:hover { background: #f5f5f5; }
 'use strict';
 // Oldest first, one entry per finished fight: the fields of RunStats.java.
 const runs = /*runs*/[];
-// Setting Wrong attacks lose ticks, when the page was built.
-const wrongAttacksLoseTicks = /*wrongAttacksLoseTicks*/false;
+// Setting Report wrong attacks as lost ticks, when the page was built.
+const reportWrongAttacksAsLostTicks = /*reportWrongAttacksAsLostTicks*/false;
 const SECONDS_PER_TICK = 0.6;
 
 const perSecond = (damage, run) => run.totalTicks > 0 ? damage / (run.totalTicks * SECONDS_PER_TICK) : 0;
 // A wrong attack at the end of a fight can lose ticks the fight never had, so this stops at 0%.
-const lostTicks = run => Math.min(run.totalTicks, run.lostTicks + (wrongAttacksLoseTicks ? run.wrongStyleTicks : 0));
+const lostTicks = run => Math.min(run.totalTicks, run.lostTicks + (reportWrongAttacksAsLostTicks ? run.wrongStyleTicks : 0));
 const efficiency = run => run.totalTicks > 0 ? (run.totalTicks - lostTicks(run)) / run.totalTicks * 100 : 0;
 const dpsGiven = run => perSecond(run.damageDealt, run);
 const dpsTaken = run => perSecond(run.damageTaken, run);
@@ -226,7 +226,7 @@ function showTable()
 }
 
 document.getElementById('generated').textContent = `Generated: ${formatDate(new Date(document.lastModified))}`;
-document.getElementById('wrongAttacks').hidden = !wrongAttacksLoseTicks;
+document.getElementById('wrongAttacks').hidden = !reportWrongAttacksAsLostTicks;
 showSummary();
 showTable();
 showCharts();

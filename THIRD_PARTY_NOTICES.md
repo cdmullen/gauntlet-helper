@@ -142,13 +142,16 @@ sudonate91's [The Gauntlet](https://github.com/sudonate91/the-gauntlet) (referen
 tracking is based on powerus117's [RLCG Performance Tracker](https://github.com/powerus117/RLCGPerformanceTracker)
 (Plugin Hub: `gauntlet-performance-tracker`).
 
-- **Performance report.** FightTracker.java adapts the fight events, the lost-tick and food-delay rules and the prayer and
+- **Performance stats.** FightTracker.java adapts the fight events, the lost-tick and food-delay rules and the prayer and
   attack style checks from `module/boss/BossModule.java` and `module/history/StatsTracker.java`; RunStats.java adapts
   `module/history/RunStats.java`; and the page in `src/main/resources/com/gauntlethelper/history/report.html` adapts
   the report written by `module/history/RunHistoryManager.java`: its summary, charts, table, formulas and look. Deadeye,
   Mystic Vigour, Chivalry and Zeal count as right offensive prayers here, and the regular Gauntlet's damaging floor tile
   counts too. Holding a kill for a tick, in case the player died with Hunllef, follows
   [rsbfox's copy](https://github.com/rsbfox/the-gauntlet) (commit `750a103dea449d03717ac055d2e559eefcf690c8`).
+
+PerformanceOverlay.java shows the lines of RLCG Performance Tracker's overlay, in the lobby only, as
+`module/overlay/PerformanceStatsOverlay.java` does.
 
 The adapted files keep the copyright lines of the files they come from in their headers.
 

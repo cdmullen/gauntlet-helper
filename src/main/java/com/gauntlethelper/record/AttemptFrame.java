@@ -251,7 +251,9 @@ public final class AttemptFrame
 		add(values, "hunllefRoomTileMarkerColor", config::hunllefRoomTileMarkerColor);
 		add(values, "prayerDisableProjectile", config::prayerDisableProjectile);
 		add(values, "trackPerformance", config::trackPerformance);
-		add(values, "wrongAttacksLoseTicks", config::wrongAttacksLoseTicks);
+		add(values, "showPerformanceOverlay", config::showPerformanceOverlay);
+		add(values, "showReportButton", config::showReportButton);
+		add(values, "reportWrongAttacksAsLostTicks", config::reportWrongAttacksAsLostTicks);
 		add(values, "logAttempts", config::logAttempts);
 		add(values, "keepRecordings", config::keepRecordings);
 		return values;
