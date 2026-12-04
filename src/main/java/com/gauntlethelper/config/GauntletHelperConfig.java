@@ -70,8 +70,8 @@ public interface GauntletHelperConfig extends Config
 			closedByDefault = true)
 	String colorsSection = "colors";
 
-	@ConfigSection(name = "Hunllef", description = "Raw fish entry block, Hunllef, tornado and room tiles, prayer-disable orb", position = 9,
-			closedByDefault = true)
+	@ConfigSection(name = "Hunllef", description = "Raw fish entry block, Hunllef, tornado and room tiles, prayer-disable orb, performance report",
+			position = 9, closedByDefault = true)
 	String hunllefSection = "hunllef";
 
 	@ConfigSection(name = "Diagnostics", description = "Attempt recording for bug reports", position = 10, closedByDefault = true)
@@ -495,6 +495,16 @@ public interface GauntletHelperConfig extends Config
 			description = "Draw Hunllef's prayer-disable orb as another boss's projectile. Original keeps the game's orb.",
 			section = hunllefSection)
 	default HunllefProjectileStyle prayerDisableProjectile() { return HunllefProjectileStyle.ORIGINAL; }
+
+	@ConfigItem(keyName = "trackPerformance", name = "Performance report", position = 13,
+			description = "Save stats of each Hunllef kill or death on this computer, and add a toolbar button that opens a report with charts.",
+			section = hunllefSection)
+	default boolean trackPerformance() { return false; }
+
+	@ConfigItem(keyName = "wrongAttacksLoseTicks", name = "Wrong attacks lose ticks", position = 14,
+			description = "In the performance report, count attacks with the style Hunllef protects against as lost ticks.",
+			section = hunllefSection)
+	default boolean wrongAttacksLoseTicks() { return false; }
 
 	// Diagnostics
 

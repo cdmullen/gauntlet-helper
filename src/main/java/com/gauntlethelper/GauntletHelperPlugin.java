@@ -32,6 +32,7 @@ import com.gauntlethelper.boss.*;
 import com.gauntlethelper.config.*;
 import com.gauntlethelper.game.*;
 import com.gauntlethelper.guidance.*;
+import com.gauntlethelper.history.*;
 import com.gauntlethelper.map.*;
 import com.gauntlethelper.overlay.*;
 import com.gauntlethelper.plan.*;
@@ -112,6 +113,8 @@ public class GauntletHelperPlugin extends Plugin
 	private GauntletTimerOverlay timerOverlay;
 	@Inject
 	private HunllefProjectiles hunllefProjectiles;
+	@Inject
+	private RunHistory runHistory;
 
 	// The attempt's state, written by TickHandler on the client thread (package-private for it and MenuHandler). The
 	// overlays and infoboxes draw on the client thread too, so none of it needs to be volatile.
@@ -314,6 +317,7 @@ public class GauntletHelperPlugin extends Plugin
 		overlayManager.add(timerOverlay);
 		running = true;
 		recorder = new AttemptRecorder(gson, () -> getPluginDirectory().joinSegment("attempts"));
+		runHistory.start(() -> getPluginDirectory().joinSegment("history"));
 		clientThread.invoke(() ->
 		{
 			if (running)
@@ -327,6 +331,7 @@ public class GauntletHelperPlugin extends Plugin
 	protected void shutDown()
 	{
 		running = false;
+		runHistory.stop();
 		bowlKeys.forget();
 		overlayManager.remove(overlay);
 		overlayManager.remove(worldOverlay);

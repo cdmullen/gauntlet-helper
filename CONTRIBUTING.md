@@ -17,6 +17,7 @@ Production code is under `src/main/java/com/gauntlethelper`.
 | `.overlay` | Everything drawn: `TasksOverlay`, `WorldOverlay`, `ResourceOverlay`, `InventoryOverlay`, `CraftOverlay`, `MinimapOverlay`, `GroundLootOverlay`, `BossTileOverlay`, `TrackerInfoBox` |
 | `.boss` | The boss-fight modes: `HunllefProjectiles`, `HunllefProjectileStyle`, `PrayerTileMode`, `TornadoTileMode` |
 | `.record` | The attempt recorder behind the Log attempts setting: `AttemptCapture`, `AttemptFrame`, `AttemptRecorder` |
+| `.history` | The Performance report setting: `FightTracker` (counts one Hunllef fight), `RunStats` (the saved line) and `RunHistory` (files, report, toolbar button). The report page itself is `report.html` in the resources |
 
 Where to start:
 

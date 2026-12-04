@@ -2,9 +2,9 @@
 
 Every setting of Gauntlet Helper, its saved key where it matters, and its default. Defaults apply when no explicit saved value exists. A new default does not overwrite a custom saved setting.
 
-Each saved key is the setting's name written as a config method, as in RuneLite's own plugins. An on/off key starts with a verb (show, highlight, hide, outline, use, block, reorder, log). Colors, numbers and tracker modes are nouns.
+Each saved key is the setting's name written as a config method, as in RuneLite's own plugins. An on/off key starts with a verb (show, highlight, hide, outline, use, block, reorder, log, track). Colors, numbers and tracker modes are nouns.
 
-Settings are saved in the `gauntlethelper` config group. Attempt recordings go to `.runelite/plugin-data/gauntlet-helper`.
+Settings are saved in the `gauntlethelper` config group. Attempt recordings and the performance report go to `.runelite/plugin-data/gauntlet-helper`.
 
 ## Layout
 
@@ -160,10 +160,34 @@ The room map's look. Map overlay (Overlay) turns the map on.
 | Hunllef room tile markers | Off | A Ground Markers tile pack built in: the two middle tiles of each side of Hunllef's room (16 template tiles, regions 7512 and 7768, plane 1), 2px outline, no fill |
 | Hunllef room tile marker color | Yellow 241,255,0 | The outline color of the pack (#FFF1FF00) |
 | Prayer-disable projectile | Original | Draws the orb of Hunllef's prayer-disable attack (Crystalline and Corrupted) as another graphic: Original (the game's own), Crystalline (teal), Corrupted (magenta), Inferno (orange splitter orb), CoX (purple Olm orb), ToB (red Sotetseg orb) or ToA (Wardens bomb). Only the look changes, not the attack. The raid choices reuse those bosses' own projectiles, so the Projectile Override plugin redraws them too when its entry for that boss (Inferno, Olm, Sotetseg or Wardens) is set to anything but Default. Adapted from the Hunllef Projectiles plugin |
+| Performance report (key trackPerformance) | Off | Saves the stats of each Hunllef kill or death on this computer and adds a toolbar button that opens a report with charts (see Performance report below). Nothing is shown during the fight |
+| Wrong attacks lose ticks (key wrongAttacksLoseTicks) | Off | In the performance report, attacks with the style Hunllef is protecting against count as lost ticks, so they lower the tick efficiency. It applies to every saved run, and takes effect the next time you open the report from the toolbar button |
 
 The tornado polygon renderer matches The Gauntlet BossOverlay. The original plugin defaults its mode to Off. This helper defaults to True Tile.
 
 These belong to a separate boss-only overlay. Prep routes and checklists stay hidden during Hunllef.
+
+### Performance report
+
+A fight is counted from its first tick to the tick Hunllef or you die on, that tick included, and saved once. If you both die on the same tick, it is one death and no success; a kill is saved a tick later to tell. Deaths in preparation, leaving, logging out, and a fight the plugin or the setting was turned on partway through are not saved. Each Gauntlet has its own runs (`corrupted-gauntlet.jsonl`, `gauntlet.jsonl`, one line per run) and its own report (`.html`) in `.runelite/plugin-data/gauntlet-helper/history`. Nothing is sent anywhere, the report loads nothing from the internet, and no account name is saved. Runs from every account you play on this computer go to the same history. To start over, delete the files.
+
+Click the toolbar button for the report of the Gauntlet you last fought in, or right-click it to pick one. The report has:
+
+- **Summary:** total runs, successes, deaths, and the average ticks, efficiency and DPS given.
+- **Charts:** tick efficiency, wrong offensive prayers, wrong attack styles, wrong defensive prayers, tornado hits, floor tile hits, DPS given and DPS taken, each with a moving average over a tenth of the charted runs (at least 5, at most 20).
+- **Every run,** newest first. Deaths count in the summary and are listed here, but not in the averages and charts.
+
+How it counts:
+
+| Stat | Counted as |
+| --- | --- |
+| Lost ticks | Ticks past the time your next attack was ready: 4 ticks after an attack, 5 after the sceptre, and 4 after the fight starts. Eating adds 3 ticks for a paddlefish and 2 for a crystal or corrupted paddlefish. With Wrong attacks lose ticks on, each attack with the wrong style also loses its weapon's 4 ticks, or 5 for the sceptre, up to the length of the fight |
+| Tick efficiency (Used %) | Ticks that weren't lost, out of all ticks |
+| Wrong offensive prayer (Off Pray) | An attack with none of its style's prayers on, however weak. The sceptre, punches and kicks never count |
+| Wrong attack style (Att Style) | An attack with the style Hunllef is protecting against. It adds lost ticks only with Wrong attacks lose ticks on |
+| Wrong defensive prayer (Def Pray) | A magic or ranged attack from Hunllef without the matching protection prayer on |
+| Tornado and floor tile hits | Ticks spent on a tornado's tile or on a damaging floor tile |
+| DPS | Damage over the fight's length, at 0.6 seconds a tick |
 
 ## Diagnostics
 

@@ -35,6 +35,9 @@ Full Gauntlet prep guidance for resources, weapons, armor, food and potions, all
   blue magic) and tornado tiles are outlined, as in The Gauntlet plugin. Optional: tile markers in Hunllef's room
   (the Tile Packs plugin's Hunllef pack), Hunllef's prayer-disable orb redrawn as another boss's projectile (as in
   Hunllef Projectiles) and hiding the game's Time Left box.
+- **Performance report.** Turn on **Performance report** to save the stats of each Hunllef fight and open a report
+  from the toolbar: kills and deaths, tick efficiency, prayer and attack style mistakes, hits and DPS, charted over
+  your runs. Each Gauntlet has its own report. Nothing is shown during the fight.
 
 ## Conflicts with other plugins
 
@@ -57,9 +60,15 @@ setting is listed in [docs/product/SETTINGS.md](docs/product/SETTINGS.md).
 
 ## Privacy
 
-Nothing is recorded unless you turn on **Log attempts** (off by default). Recordings are saved only on your computer,
-in `~/.runelite/plugin-data/gauntlet-helper/attempts`, for attaching to bug reports, and the newest 50 are kept
-(**Keep recordings**; 0 keeps all). The plugin makes no network connections.
+Nothing is recorded unless you turn on one of these two settings, both off by default:
+
+- **Log attempts** saves a recording of each attempt for attaching to bug reports, in
+  `~/.runelite/plugin-data/gauntlet-helper/attempts`. The newest 50 are kept (**Keep recordings**; 0 keeps all).
+- **Performance report** saves the stats of each Hunllef fight and its report page, in
+  `~/.runelite/plugin-data/gauntlet-helper/history`. Delete the files there to start over.
+
+Both stay on your computer and hold no account name. The plugin makes no network connections, and the report page
+loads nothing from the internet.
 
 ## Contributing
 
@@ -80,5 +89,9 @@ Crafting and the other projects that inspired this one.
 The prayer-disable projectile swap is adapted from [Hunllef Projectiles](https://github.com/neonsulfur/hunllef-projectiles)
 by neonsulfur, itself built on InfernoStats' [Vardorvis Projectiles](https://github.com/InfernoStats/vardorvis-projectiles),
 under its BSD 2-Clause license; that notice is in THIRD_PARTY_NOTICES.md too.
+
+The performance report is adapted from sudonate91's [The Gauntlet](https://github.com/sudonate91/the-gauntlet), which builds on
+powerus117's [RLCG Performance Tracker](https://github.com/powerus117/RLCGPerformanceTracker), both BSD 2-Clause. The
+report's charts are drawn by [Chart.js](https://www.chartjs.org) (MIT). Their notices are in THIRD_PARTY_NOTICES.md.
 
 Not affiliated with Jagex or RuneLite.
