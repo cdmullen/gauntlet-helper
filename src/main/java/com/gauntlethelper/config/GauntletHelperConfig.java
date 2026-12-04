@@ -299,47 +299,37 @@ public interface GauntletHelperConfig extends Config
 
 	// Map
 
-	@ConfigItem(keyName = "roomMapStyle", name = "Map style", position = 0,
-			description = "Classic draws the rooms with the Gauntlet Map plugin's tiles; Simple draws plain shapes.",
-			section = mapSection)
-	default RoomMapStyle roomMapStyle() { return RoomMapStyle.GAUNTLET_MAP; }
-
-	// One size and opacity for both styles; the Classic tiles stop at their own 34 px.
+	// Gauntlet Map's tiles are 34 px; the map only scales them down.
 	@Range(min = 8, max = 34)
 	@Units(Units.PIXELS)
-	@ConfigItem(keyName = "gauntletMapTileSize", name = "Map tile size", position = 1,
+	@ConfigItem(keyName = "gauntletMapTileSize", name = "Map tile size", position = 0,
 			description = "Size of one room on the room map.", section = mapSection)
 	default int gauntletMapTileSize() { return 23; }
 
 	@Range(min = 10, max = 100)
 	@Units(Units.PERCENT)
-	@ConfigItem(keyName = "gauntletMapOpacity", name = "Map opacity", position = 2,
+	@ConfigItem(keyName = "gauntletMapOpacity", name = "Map opacity", position = 1,
 			description = "How solid the room map is. Only the background and the unlit rooms fade; lit rooms and marks stay solid.",
 			section = mapSection)
 	default int gauntletMapOpacity() { return 70; }
 
-	// The Classic style marks fish and grym leaf rooms with their tiles, as Gauntlet Map does, and bark, linum tirinum
+	// The map marks fish and grym leaf rooms with their tiles, as Gauntlet Map does, and bark, linum tirinum
 	// and ore rooms with the client's item icons.
-	@ConfigItem(keyName = "showRoomMapResources", name = "Show resource icons", position = 3,
+	@ConfigItem(keyName = "showRoomMapResources", name = "Show resource icons", position = 2,
 			description = "Mark the resources seen in each lit room on the room map.", section = mapSection)
 	default boolean showRoomMapResources() { return true; }
 
 	// Same completion test as Hide completed resource minimap icons, separate switch.
-	@ConfigItem(keyName = "hideCompletedMapResourceIcons", name = "Hide completed resource icons", position = 4,
+	@ConfigItem(keyName = "hideCompletedMapResourceIcons", name = "Hide completed resource icons", position = 3,
 			description = "Hide a resource's room map icons once you have enough. They return if needed again. Needs Show resource icons.",
 			section = mapSection)
 	default boolean hideCompletedMapResourceIcons() { return true; }
 
-	@ConfigItem(keyName = "showCurrentRoomResources", name = "Show current room resources", position = 5,
-			description = "Also show the resources of the room you are in, beside your marker. Needs Show resource icons.",
-			section = mapSection)
-	default boolean showCurrentRoomResources() { return false; }
-
-	@ConfigItem(keyName = "highlightCurrentRoom", name = "Current room highlight", position = 6,
+	@ConfigItem(keyName = "highlightCurrentRoom", name = "Current room highlight", position = 4,
 			description = "Fill the room you are in on the room map with a light tint of the current action color.", section = mapSection)
 	default boolean highlightCurrentRoom() { return true; }
 
-	@ConfigItem(keyName = "showRoomMapRoute", name = "Room map route", position = 7,
+	@ConfigItem(keyName = "showRoomMapRoute", name = "Room map route", position = 5,
 			description = "Outline the current and next task's rooms on the room map, with an arrowed route to them through lit rooms.",
 			section = mapSection)
 	default boolean showRoomMapRoute() { return true; }

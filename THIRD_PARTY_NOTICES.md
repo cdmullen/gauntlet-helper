@@ -95,16 +95,16 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 [Gauntlet Map](https://github.com/StickySerum/gauntlet-map) (Plugin Hub: `gauntlet-map`, reference commit `25d36de`)
 draws a map of the Gauntlet's rooms from its own tile images.
 
-- **Room map tiles.** The room map's default style, Gauntlet Map, draws all 109 of its PNG tiles, copied unchanged
+- **Room map tiles.** The room map draws all 109 of its PNG tiles, copied unchanged
   from `src/main/resources/com/gauntletmap` into `src/main/resources/com/gauntlethelper/overlay/gauntletmap`: the lit
   and unlit room tiles (`active*`, `inactive*`), the corrupted and regular sets of demi room, Hunllef, player and start
   room tiles (`corrupted/`, `regular/`), the demi-boss tiles (`demiboss/`) and the fish and grym leaf tiles
   (`resources/`). GauntletMapStyle.java places them as Gauntlet Map's overlay does (a 7x7 grid in a standard overlay
   panel, 23 px tiles by default, scaled the same way): a lit room with a living demi-boss, fish or grym leaves shows
   that tile instead of the plain lit one. Its tracking code is not used: what the tiles show comes from this plugin's
-  own observed room model. At run time the plugin tints the red demi room tile orange for the other edge rooms and,
-  with the Current room resources setting, redraws the player's room from the player and resource tiles' own pixels
-  (the player mark and the icons smaller, side by side); the files themselves are unchanged.
+  own observed room model. At run time the plugin draws the demi rooms' red and orange borders over the tiles and, in a
+  room with bark, linum tirinum or ore marked, shows the fish and grym leaf icons cut from their tiles beside the item
+  icons; the files themselves are unchanged.
 
 The license ships beside the tiles as `gauntletmap/LICENSE.txt`.
 

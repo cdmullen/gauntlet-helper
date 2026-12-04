@@ -46,7 +46,7 @@ import net.runelite.client.util.*;
  * The room map in the look of the Gauntlet Map plugin: its room tiles (resources under gauntletmap/, BSD 2-Clause,
  * Copyright (c) 2023, Tyler; see LICENSE.txt there) in a standard RuneLite overlay panel. As in Gauntlet Map, a lit
  * room with a living demi-boss or with fish or grym leaves shows that tile instead of the plain lit one. Every tile
- * follows the same observed-only rules as the Simple style: an unlit room shows only the fixed layout. A demi room not
+ * follows RoomMapOverlay's observed-only rules: an unlit room shows only the fixed layout. A demi room not
  * yet ruled out keeps its ordinary tile with a border on its floor's edge, red for the four guaranteed demi rooms and a
  * dim orange for the other edge and corner rooms. Only the panel and the unlit rooms follow the opacity setting; every
  * marked room and border is drawn solid. The plan's parts (RoomMapGuide) go on top: which resources stay marked, bark,
@@ -64,17 +64,6 @@ final class GauntletMapStyle
 	/** A demi room border's width at the tiles' own size; it scales with the tile, never under DEMI_BORDER_MIN_WIDTH. */
 	static final float DEMI_BORDER_WIDTH = 2.4f;
 	static final float DEMI_BORDER_MIN_WIDTH = 1.5f;
-	/**
-	 * The player's room with Show current room resources on, in native tile pixels: the player mark shrunk on the left, the
-	 * resource icons in a column on the right, all inside the area the home tile's outline leaves free.
-	 */
-	static final Rectangle CURRENT_ROOM_AREA = new Rectangle(7, 9, 21, 17);
-	static final double CURRENT_ROOM_MARK_SCALE = 0.6;
-	static final double CURRENT_ROOM_ICON_SCALE = 0.55;
-	static final int CURRENT_ROOM_MARK_LEFT = 8;
-	static final int CURRENT_ROOM_ICON_LEFT = 18;
-	static final int CURRENT_ROOM_MIDDLE = 17;
-	static final int CURRENT_ROOM_GAP = 1;
 	/**
 	 * The room's floor inside a tile, in native pixels: where the resource icons go when more than fish and grym show,
 	 * and the edge a demi room's border follows.
@@ -113,12 +102,6 @@ final class GauntletMapStyle
 	{
 	}
 
-	/** Draws the map with no plan and no item icons. */
-	static Dimension drawMap(Graphics2D graphics, GauntletMap map, GauntletRoom playerRoom, GauntletMode mode, GauntletHelperConfig config)
-	{
-		return drawMap(graphics, map, playerRoom, mode, RoomMapGuide.NONE, null, config);
-	}
-
 	/** Draws the map with its top-left corner at the graphics origin and returns its size. */
 	static Dimension drawMap(Graphics2D graphics, GauntletMap map, GauntletRoom playerRoom, GauntletMode mode, RoomMapGuide guide, ItemIcons icons,
 			GauntletHelperConfig config)
@@ -145,11 +128,11 @@ final class GauntletMapStyle
 				List<Requirement> marked = getGridResources(kind, room, guide, icons, config);
 				if (!marked.isEmpty())
 				{
-					g.drawImage(getRoomImage(Tile.ACTIVE, room, mode, config, tile), bounds.x, bounds.y, null);
+					g.drawImage(getRoomImage(Tile.ACTIVE, room, mode, tile), bounds.x, bounds.y, null);
 					drawIconGrid(g, bounds, marked, icons);
 					continue;
 				}
-				g.drawImage(getRoomImage(kind, room, mode, guide, config, tile), bounds.x, bounds.y, null);
+				g.drawImage(getRoomImage(kind, room, mode, tile), bounds.x, bounds.y, null);
 			}
 			g.setComposite(AlphaComposite.SrcOver);
 			g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -182,12 +165,6 @@ final class GauntletMapStyle
 		return new Rectangle(BORDER + column * tile, BORDER + row * tile, tile, tile);
 	}
 
-	/** Which tile a room shows with no plan. */
-	static Tile getTile(GauntletRoom room, GauntletRoom playerRoom, GauntletHelperConfig config)
-	{
-		return getTile(room, playerRoom, RoomMapGuide.NONE, config);
-	}
-
 	/**
 	 * Which tile a room shows. The player's tile replaces the room's own, as in Gauntlet Map. An unlit room is only ever
 	 * layout: the inactive tile, with a demi room's border drawn over it (getDemiBorder). A lit room shows its living
@@ -211,8 +188,8 @@ final class GauntletMapStyle
 	}
 
 	/**
-	 * A demi room's border color while the Simple style still fills it red or orange (its demi not yet seen or ruled
-	 * out): red for a guaranteed demi room, dim orange for another edge or corner room; null for every other room.
+	 * A demi room's border color while its demi is not yet seen or ruled out (RoomMapOverlay.getRoomFill): red for a
+	 * guaranteed demi room, dim orange for another edge or corner room; null for every other room.
 	 */
 	static Color getDemiBorder(GauntletRoom room)
 	{
@@ -281,12 +258,6 @@ final class GauntletMapStyle
 		if (fish)
 			return Tile.FISH;
 		return grym ? Tile.GRYM : Tile.ACTIVE;
-	}
-
-	/** The fish and grym leaves marked on a lit room with no plan. */
-	static List<Requirement> getShownResources(GauntletRoom room, GauntletHelperConfig config)
-	{
-		return getShownResources(room, RoomMapGuide.NONE, config);
 	}
 
 	/**
@@ -434,14 +405,6 @@ final class GauntletMapStyle
 		return mask;
 	}
 
-	/** The resources drawn small beside the player mark in the player's room, with Show current room resources on. */
-	static List<Requirement> getCurrentRoomResources(GauntletRoom room, RoomMapGuide guide, GauntletHelperConfig config)
-	{
-		if (!config.showCurrentRoomResources())
-			return new ArrayList<>();
-		return getShownResources(room, guide, config);
-	}
-
 	/** The file name ending for a room's place in the grid: edges and corners have no door stubs facing out. */
 	static String getPositionSuffix(int row, int column)
 	{
@@ -525,33 +488,14 @@ final class GauntletMapStyle
 		return stored != null ? stored : image;
 	}
 
-	/** What a room draws at the given size with no plan. */
-	static BufferedImage getRoomImage(Tile kind, GauntletRoom room, GauntletMode mode, GauntletHelperConfig config, int size)
+	/** A room's tile at the given size. */
+	static BufferedImage getRoomImage(Tile kind, GauntletRoom room, GauntletMode mode, int size)
 	{
-		return getRoomImage(kind, room, mode, RoomMapGuide.NONE, config, size);
-	}
-
-	/** What a room draws at the given size: its tile, with the player's room's marked resources added when that is on. */
-	static BufferedImage getRoomImage(Tile kind, GauntletRoom room, GauntletMode mode, RoomMapGuide guide, GauntletHelperConfig config, int size)
-	{
-		int row = room.getRow();
-		int column = room.getColumn();
-		String key = getTilePath(kind, row, column, mode) + ":" + kind;
-		boolean player = kind == Tile.PLAYER || kind == Tile.PLAYER_START;
-		List<Requirement> resources = player ? getCurrentRoomResources(room, guide, config) : new ArrayList<>();
-		boolean fish = resources.contains(Requirement.FISH);
-		boolean grym = resources.contains(Requirement.GRYM_LEAVES);
-		if (fish || grym)
-			key += (fish ? ":fish" : "") + (grym ? ":grym" : "");
-		BufferedImage tile;
-		if (fish || grym)
-			tile = cached("current:" + key, () -> addCurrentRoomIcons(kind, row, column, mode, fish, grym));
-		else
-			tile = getTileImage(kind, row, column, mode);
+		String path = getTilePath(kind, room.getRow(), room.getColumn(), mode);
+		BufferedImage full = loadTile(path);
 		if (size == NATIVE_TILE)
-			return tile;
-		BufferedImage full = tile;
-		return cached("scaled:" + key + "@" + size, () -> scale(full, size));
+			return full;
+		return cached("scaled:" + path + "@" + size, () -> scale(full, size));
 	}
 
 	/** Scaled as Gauntlet Map scales its tiles. */
@@ -569,96 +513,6 @@ final class GauntletMapStyle
 			g.dispose();
 		}
 		return result;
-	}
-
-	/**
-	 * The player's tile with the room's resources added: the player mark moves left at a smaller size and the grym leaf
-	 * and fish take a column on its right, so neither covers the other or the home outline.
-	 */
-	static BufferedImage addCurrentRoomIcons(Tile kind, int row, int column, GauntletMode mode, boolean fish, boolean grym)
-	{
-		BufferedImage playerTile = getTileImage(kind, row, column, mode);
-		// The home tile has one shape for every position, the center one.
-		BufferedImage floor = kind == Tile.PLAYER ? getTileImage(Tile.ACTIVE, row, column, mode) : getTileImage(Tile.ACTIVE, 3, 3, mode);
-		boolean[][] mark = getPlayerMarkMask(mode);
-		// Copied pixel for pixel, the mark replaced by the plain floor: drawing the tile would round its see-through edges.
-		BufferedImage result = new BufferedImage(NATIVE_TILE, NATIVE_TILE, BufferedImage.TYPE_INT_ARGB);
-		for (int x = 0; x < NATIVE_TILE; x++)
-			for (int y = 0; y < NATIVE_TILE; y++)
-				result.setRGB(x, y, mark[x][y] ? floor.getRGB(x, y) : playerTile.getRGB(x, y));
-		Graphics2D g = result.createGraphics();
-		try
-		{
-			drawAt(g, getSmallPlayerMark(mode), getCurrentRoomBounds(Tile.PLAYER, mode, fish, grym));
-			if (grym)
-				drawAt(g, getSmallIcon(Tile.GRYM), getCurrentRoomBounds(Tile.GRYM, mode, fish, grym));
-			if (fish)
-				drawAt(g, getSmallIcon(Tile.FISH), getCurrentRoomBounds(Tile.FISH, mode, fish, grym));
-		}
-		finally
-		{
-			g.dispose();
-		}
-		return result;
-	}
-
-	private static void drawAt(Graphics2D g, BufferedImage image, Rectangle bounds)
-	{
-		g.drawImage(image, bounds.x, bounds.y, null);
-	}
-
-	/**
-	 * Where the player mark (PLAYER), the grym leaf (GRYM) or the fish (FISH) goes in the player's room with Current
-	 * room resources on. The mark is centered on the left; one icon is centered on the right, two are stacked there.
-	 */
-	static Rectangle getCurrentRoomBounds(Tile part, GauntletMode mode, boolean fish, boolean grym)
-	{
-		if (part == Tile.PLAYER)
-		{
-			BufferedImage mark = getSmallPlayerMark(mode);
-			return new Rectangle(CURRENT_ROOM_MARK_LEFT, CURRENT_ROOM_MIDDLE - mark.getHeight() / 2, mark.getWidth(), mark.getHeight());
-		}
-		BufferedImage icon = getSmallIcon(part);
-		int y = CURRENT_ROOM_MIDDLE - icon.getHeight() / 2;
-		if (fish && grym)
-		{
-			int leafHeight = getSmallIcon(Tile.GRYM).getHeight();
-			int fishHeight = getSmallIcon(Tile.FISH).getHeight();
-			int top = CURRENT_ROOM_MIDDLE - (leafHeight + CURRENT_ROOM_GAP + fishHeight) / 2;
-			y = part == Tile.GRYM ? top : top + leafHeight + CURRENT_ROOM_GAP;
-		}
-		return new Rectangle(CURRENT_ROOM_ICON_LEFT, y, icon.getWidth(), icon.getHeight());
-	}
-
-	/**
-	 * The player mark's pixels: where the bottom-right player tile differs from the bottom-right lit tile, the one
-	 * position whose two tiles share the same floor. The mark sits in the same place on every player tile.
-	 */
-	static boolean[][] getPlayerMarkMask(GauntletMode mode)
-	{
-		BufferedImage player = getTileImage(Tile.PLAYER, GauntletMap.SIZE - 1, GauntletMap.SIZE - 1, mode);
-		BufferedImage plain = getTileImage(Tile.ACTIVE, GauntletMap.SIZE - 1, GauntletMap.SIZE - 1, mode);
-		boolean[][] mask = new boolean[NATIVE_TILE][NATIVE_TILE];
-		for (int x = 0; x < NATIVE_TILE; x++)
-			for (int y = 0; y < NATIVE_TILE; y++)
-				mask[x][y] = player.getRGB(x, y) != plain.getRGB(x, y);
-		return mask;
-	}
-
-	/** The player mark cut from its tile, at the current room's size. */
-	static BufferedImage getSmallPlayerMark(GauntletMode mode)
-	{
-		return cached("small:mark:" + mode, () ->
-		{
-			BufferedImage player = getTileImage(Tile.PLAYER, GauntletMap.SIZE - 1, GauntletMap.SIZE - 1, mode);
-			return shrink(cut(player, getPlayerMarkMask(mode)), CURRENT_ROOM_MARK_SCALE);
-		});
-	}
-
-	/** A resource's icon cut from its tile (the pixels that differ from the plain lit tile), at the current room's size. */
-	static BufferedImage getSmallIcon(Tile resource)
-	{
-		return cached("small:" + resource, () -> shrink(getCutIcon(resource), CURRENT_ROOM_ICON_SCALE));
 	}
 
 	/** The masked pixels of a tile, cropped to their bounding box, the rest transparent. */
@@ -686,22 +540,5 @@ final class GauntletMapStyle
 				if (mask[x][y])
 					cut.setRGB(x - left, y - top, tile.getRGB(x, y));
 		return cut;
-	}
-
-	private static BufferedImage shrink(BufferedImage image, double scale)
-	{
-		int width = Math.max(1, (int) Math.round(image.getWidth() * scale));
-		int height = Math.max(1, (int) Math.round(image.getHeight() * scale));
-		BufferedImage small = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
-		Graphics2D g = small.createGraphics();
-		try
-		{
-			g.drawImage(image.getScaledInstance(width, height, Image.SCALE_AREA_AVERAGING), 0, 0, null);
-		}
-		finally
-		{
-			g.dispose();
-		}
-		return small;
 	}
 }

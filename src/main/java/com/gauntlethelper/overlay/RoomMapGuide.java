@@ -109,7 +109,7 @@ final class RoomMapGuide
 
 	boolean isShort(Requirement resource) { return shortResources.contains(resource); }
 
-	/** Bark, linum tirinum and ore: the resources the Classic style shows as item icons rather than tiles of their own. */
+	/** Bark, linum tirinum and ore: the resources the map shows as item icons rather than tiles of their own. */
 	static boolean isPlanResource(Requirement resource)
 	{
 		return resource == Requirement.ORE || resource == Requirement.BARK || resource == Requirement.LINUM_TIRINUM;
@@ -233,7 +233,7 @@ final class RoomMapGuide
 	{
 		if (!isRouteShownWith(playerRoom))
 			return;
-		double head = getHeadLength(RoomMapOverlay.getTileSize(config));
+		double head = getHeadLength(GauntletMapStyle.getTileSize(config));
 		RouteLine nextLine = buildRouteLine(findShownRoute(map, destination, next), bounds, head * NEXT_HEAD_SCALE);
 		RouteLine currentLine = buildRouteLine(findShownRoute(map, playerRoom, destination), bounds, head);
 		boolean nextOutlined = isOutlined(map, next, playerRoom) && !isSameRoom(next, destination);
