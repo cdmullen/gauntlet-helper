@@ -113,8 +113,21 @@ final class LootPickup
 			return finishNode.withNextPickup(describePickup(context, best));
 		Decision pickup = Decision.pickup(best.point, pickups.get(best)).withGuidancePaused()
 			.withInstruction(describePickup(context, best));
+		DemiHunt.AfterKill fullReturn = forecastFullReturn(context, best);
+		if (fullReturn != null)
+			return pickup.withNextPickup(fullReturn.label);
 		GroundLoot.Entry following = chooseFollowingPile(pickups, best);
 		return following != null && context.inv.getFreeSlots() > 1 ? pickup.withNextPickup(describePickup(context, following)) : pickup;
+	}
+
+	/** The trip home when this pile takes the last slot; null when it doesn't, or the pickup itself ends at home. */
+	private static DemiHunt.AfterKill forecastFullReturn(TickContext context, GroundLoot.Entry pile)
+	{
+		if (GauntletMap.HOME.equals(context.opening.getRoomAt(pile.point)))
+			return null;
+		Simulation after = new Simulation(context.plan, context.inv, context.loot.countHomeFood(), 0);
+		after.acquire(pile.id, context.loot.computeTilePickupQuantity(pile, context.plan, context.inv, context.retrieveFood()));
+		return HomeReturns.forecastFullReturn(context, after);
 	}
 
 	/** Needed piles the player may pick up here, each with its walking path, in the loot's order (item id within a tile). */

@@ -151,8 +151,7 @@ final class KillObjective
 		if (holding)
 			return Decision.CLAIM_ONLY.withGuidancePaused().withInstruction(state.getHeldInstruction());
 		state.choose(choice.npc);
-		String name = EnemyType.fromNpcId(choice.npc.getId()).getLabel();
-		String instruction = "Defeat " + context.mode.getEnemyPrefix() + " " + name + " for " + choice.reason;
+		String instruction = describeKill(context, choice);
 		state.publish(instruction);
 		return Decision.fight(choice.npc, choice.path).withGuidancePaused().withInstruction(instruction);
 	}
@@ -398,6 +397,17 @@ final class KillObjective
 		GauntletRoom room = context.map.getRoom(current);
 		if (room == null || !room.isDiscovered() || room.isHunllefRoom() || room.hasLivingDemiBoss())
 			return null;
+		EnemyChoice choice = chooseEligibleEnemy(context, view, current, engaged, reason);
+		if (choice == null || isReasonOnGround(context))
+			return null;
+		state.offer(choice.npc, side);
+		return choice;
+	}
+
+	/** The engaged enemy when there is one, else the eligible one in room with the shortest walk there and on to the exit. Null when none. */
+	private EnemyChoice chooseEligibleEnemy(TickContext context, WorldView view, Point current, NPC engaged, String reason)
+	{
+		Requirements plan = context.plan;
 		// Large shortfall with finished gear: a unicorn/scorpion/wolf (80+ shards) before rats/bats/spiders (20+).
 		boolean preferLarge = engaged == null && EnemyRules.areLargeKillsAllowed(plan) && isLargeEnemyIn(context, view, current);
 		List<NPC> candidates = new ArrayList<>();
@@ -413,11 +423,27 @@ final class KillObjective
 			candidates.add(npc);
 		}
 		LocalPathfinder.Choice choice = chooseWithExitTail(context, goals, current);
-		if (choice == null || isReasonOnGround(context))
+		return choice == null ? null : new EnemyChoice(candidates.get(choice.index), choice.path, reason);
+	}
+
+	/**
+	 * What fightOrdinaryEnemy will ask for in this room once its demi is dead, for the forecast context after that kill;
+	 * null when no kill will be wanted or no eligible enemy is there. Changes no state.
+	 */
+	String forecastKill(TickContext after, Point room)
+	{
+		WorldView view = after.getView();
+		String reason = after.getEnemyReason();
+		if (!after.shouldHighlightEnemies() || after.isStaffReturn() || reason == null || after.route == null || view == null || view.npcs() == null
+				|| EnemyRules.isCoveredByDemis(after.plan, after.plan.hasStaff() && !after.opening.isActive()))
 			return null;
-		NPC npc = candidates.get(choice.index);
-		state.offer(npc, side);
-		return new EnemyChoice(npc, choice.path, reason);
+		EnemyChoice choice = chooseEligibleEnemy(after, view, room, null, reason);
+		return choice == null ? null : describeKill(after, choice);
+	}
+
+	private static String describeKill(TickContext context, EnemyChoice choice)
+	{
+		return "Defeat " + context.mode.getEnemyPrefix() + " " + EnemyType.fromNpcId(choice.npc.getId()).getLabel() + " for " + choice.reason;
 	}
 
 	/**

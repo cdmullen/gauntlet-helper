@@ -173,6 +173,12 @@ final class TickContext
 		return of(guidance, plan, inv, null, false);
 	}
 
+	/** This tick as it will be with these holdings and kills, the player standing where `from` starts; for a forecast, never to publish. */
+	TickContext forecast(Requirements after, Inventory afterInv, DemiBossTracker kills, LocalPathfinder from)
+	{
+		return new TickContext(after, afterInv, loot, urgent, from, map, opening, mode, objects, kills, perimeter, reads);
+	}
+
 	private void locatePlayer()
 	{
 		if (located)

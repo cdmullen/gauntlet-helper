@@ -113,11 +113,28 @@ final class HomeReturns
 	Decision returnForFullInventory(TickContext context)
 	{
 		Requirements plan = context.plan;
-		if (!context.isInventorySpaceReturn() && context.inv.getFreeSlots() != 0 || context.isAtHome() || plan.isReady() || plan.isFullBagHarmless())
+		if (!context.isInventorySpaceReturn() && context.inv.getFreeSlots() != 0 || !needsSpaceReturn(context, plan))
 			return null;
 		String instruction = buildFullReturnInstruction(plan, context.getHomeVisit());
 		fullReturn.plan(context.canCraft() && isStorageFirst(plan, context.getHomeVisit()));
 		return Decision.walkTo(GauntletMap.HOME, instruction).withGuidancePaused().withSpaceReturnLatched();
+	}
+
+	/** A full bag here sends the player home. */
+	private static boolean needsSpaceReturn(TickContext context, Requirements plan)
+	{
+		return !context.isAtHome() && !plan.isReady() && !plan.isFullBagHarmless();
+	}
+
+	/** The move after a pickup that leaves these holdings: home with a full bag (returnForFullInventory), by crystal when held. Null when it isn't. */
+	static DemiHunt.AfterKill forecastFullReturn(TickContext context, Simulation after)
+	{
+		Requirements plan = after.plan();
+		if (after.snapshot().getFreeSlots() != 0 || !needsSpaceReturn(context, plan))
+			return null;
+		if (after.snapshot().getHeld(ItemID.GAUNTLET_TELEPORT_CRYSTAL_HM) > 0 && context.isTeleportWorthwhile())
+			return new DemiHunt.AfterKill(null, "Use teleport crystal to return home");
+		return new DemiHunt.AfterKill(GauntletMap.HOME, buildFullReturnInstruction(plan, new HomeVisit(plan)));
 	}
 
 	/** Low time ends the steps here; away from home with a way there, the task is that way. */

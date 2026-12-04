@@ -189,16 +189,32 @@ final class OptimizedTrip
 			return null;
 		// No known spot in reach for a missing fish, grym leaf or other gathered resource: fall through to lighting a
 		// room (steered home by inspectionGoal) instead of a home trip that leaves it short.
-		Map<Integer, Integer> gathers = findRoomGathers(forecast, current);
-		if (!first.room.equals(current) && (edgeTrip || TripPlanner.isGatherShortHomeTrip(forecast, context.plan, context.inv)
-				|| isNearSearchFirst(context, forecast, current, gathers))
-				&& !isHomeWorkFirst(context, forecast, current, gathers))
+		if (isSearchBeforeMove(context, forecast, first, current, edgeTrip))
 			return null;
 		if (first.kind == Simulation.Kind.TELEPORT)
 			return teleportOrWalkHome(context, first);
 		if (!first.room.equals(current))
 			return walkOrNull(context, first.room, first.label);
 		return takeStepHere(context, first, current);
+	}
+
+	/** Looking for a room to light comes before the forecast's first move, to another room. */
+	private static boolean isSearchBeforeMove(TickContext context, TripPlanner.Result forecast, TripPlanner.Step first, Point current, boolean edgeTrip)
+	{
+		Map<Integer, Integer> gathers = findRoomGathers(forecast, current);
+		return !first.room.equals(current) && (edgeTrip || TripPlanner.isGatherShortHomeTrip(forecast, context.plan, context.inv)
+				|| isNearSearchFirst(context, forecast, current, gathers))
+				&& !isHomeWorkFirst(context, forecast, current, gathers);
+	}
+
+	/** takeFirstMove will pass the forecast's first move over, for a forecast context after a demi kill. */
+	static boolean isFirstMovePassedOver(TickContext after, TripPlanner.Result forecast, Point current)
+	{
+		TripPlanner.Step first = forecast.getNextTask();
+		Map<Integer, Integer> gathers = findRoomGathers(forecast, current);
+		boolean edgeTrip = isEdgeGather(after, forecast, current) && findRingFrontier(after, current, gathers) != null
+				&& !isHomeWorkFirst(after, forecast, current, gathers);
+		return first != null && isSearchBeforeMove(after, forecast, first, current, edgeTrip);
 	}
 
 	private static Decision teleportOrWalkHome(TickContext context, TripPlanner.Step first)

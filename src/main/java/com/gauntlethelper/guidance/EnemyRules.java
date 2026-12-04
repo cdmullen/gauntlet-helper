@@ -80,13 +80,16 @@ public final class EnemyRules
 		return isOrdinary(id) || plan != null && isAvoided(id) && areLargeKillsAllowed(plan);
 	}
 
+	/** Guaranteed minimum shard drop of a demi. */
+	static final int DEMI_KILL_SHARDS = 50;
+
 	/**
-	 * Conservative forecast (each demi's guaranteed minimum is 50 shards). Re-evaluated from held upgrades; it never
+	 * Conservative forecast (each demi's guaranteed minimum). Re-evaluated from held upgrades; it never
 	 * increments inventory.
 	 */
 	public static int predictDemiShards(Requirements plan)
 	{
-		return plan.getRow(Requirement.UPGRADES).getMissing() * 50;
+		return plan.getRow(Requirement.UPGRADES).getMissing() * DEMI_KILL_SHARDS;
 	}
 
 	/**
