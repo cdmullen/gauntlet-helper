@@ -74,6 +74,8 @@ public final class GuidanceState
 	Point afterKillRoom;
 	String afterKillLabel;
 	String afterKillObjective;
+	/** The node that move gathers in the demi's own room; null when the move isn't one. */
+	TileObject afterKillNode;
 	/** Next text for another needed pickup after the current one ("Pick up 3 raw fish"). */
 	String nextPickupLabel;
 	/** Next text for the trip's move after this room's work when the room tour has no exit (a teleport home). */
@@ -106,6 +108,7 @@ public final class GuidanceState
 		afterKillRoom = null;
 		afterKillLabel = null;
 		afterKillObjective = null;
+		afterKillNode = null;
 		nextPickupLabel = null;
 		afterRoomLabel = null;
 		afterRoomExplore = false;

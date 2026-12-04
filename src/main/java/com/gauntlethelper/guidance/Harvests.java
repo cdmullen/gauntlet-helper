@@ -196,12 +196,17 @@ final class Harvests
 	/** As getGatherCount, once earlier stops have given before items toward the need. */
 	int getGatherCount(ObjectKind kind, TileObject node, int before)
 	{
-		Requirements plan = guidance.attempt.getNavigationPlan();
+		return getGatherCount(kind, node, before, guidance.attempt.getNavigationPlan(), guidance.attempt.getFishAllowance());
+	}
+
+	/** As getGatherCount, for a forecast plan and its fish allowance. */
+	int getGatherCount(ObjectKind kind, TileObject node, int before, Requirements plan, int fishAllowance)
+	{
 		if (plan == null || kind == null || kind.resource == null || kind.getNominalYield() <= 1)
 			return 0;
 		int needed = plan.getRow(kind.resource).getMissing();
 		if (kind.resource == Requirement.FISH)
-			needed = Math.min(needed, guidance.attempt.getFishAllowance());
+			needed = Math.min(needed, fishAllowance);
 		needed = Math.min(needed - before, countFitting(kind.resource, plan, before));
 		int nominal = kind.getNominalYield();
 		int used = node == null || node.getWorldLocation() == null ? 0 : getHarvested(node);

@@ -119,6 +119,7 @@ final class TickContext
 		Point getAfterKillRoom();
 		String getAfterKillLabel();
 		String getAfterKillObjective();
+		TileObject getAfterKillNode();
 		NPC findVisibleDemi(Point room, Requirements plan);
 		TileObject findExitToward(Point room);
 		boolean isOpenPassage(TileObject object);
@@ -130,6 +131,8 @@ final class TickContext
 		ObjectKind getTourNextKind();
 		LocalPathfinder.Goal getTourNextGoal();
 		TileObject previewTourFrom(Requirements plan, WorldView view, Point room, Point from);
+		TileObject previewHuntTourFrom(Requirements plan, WorldView view, Point room, Point from, Point sweepRoom);
+		String getHuntGatherLabel(Requirements plan, TileObject node);
 		Point getTourGoal();
 		String getAfterRoomLabel();
 		boolean isAfterRoomExplore();
@@ -301,6 +304,8 @@ final class TickContext
 	String getAfterKillLabel() { return reads.getAfterKillLabel(); }
 	/** The cue for a demi in the move's room as the forecast sees it, kill and drop counted; null when it has none. */
 	String getAfterKillObjective() { return reads.getAfterKillObjective(); }
+	/** The node the move after the kill gathers in the demi's own room; null when it isn't one. */
+	TileObject getAfterKillNode() { return reads.getAfterKillNode(); }
 	/** The demi the plan wants from this room, when it is in the scene. */
 	NPC findVisibleDemi(Point room) { return reads.findVisibleDemi(room, plan); }
 	/** The door or doorway out of the player's room on the way to this room. */
@@ -321,6 +326,10 @@ final class TickContext
 	LocalPathfinder.Goal getTourNextGoal() { return reads.getTourNextGoal(); }
 	/** The first stop of this room's tour from a tile, once the task ending there is done; it becomes getTourNext. */
 	TileObject previewTourFrom(Point room, Point from) { return reads.previewTourFrom(plan, getView(), room, from); }
+	/** As previewTourFrom during the demi hunt, with the tour leaving toward the sweep's next room (null when there is none). */
+	TileObject previewHuntTourFrom(Point room, Point from, Point sweepRoom) { return reads.previewHuntTourFrom(plan, getView(), room, from, sweepRoom); }
+	/** The node's task text, with how many it gives within the hunt's fish allowance for this plan. */
+	String getHuntGatherLabel(TileObject node) { return reads.getHuntGatherLabel(plan, node); }
 	/** The room setTourGoal aims at. */
 	Point getTourGoal() { return reads.getTourGoal(); }
 	/** The Next text once this room's tour is done. */
@@ -580,6 +589,9 @@ final class TickContext
 		public String getAfterKillObjective() { return guidance.targeting.afterKillObjective; }
 
 		@Override
+		public TileObject getAfterKillNode() { return guidance.targeting.afterKillNode; }
+
+		@Override
 		public NPC findVisibleDemi(Point room, Requirements plan) { return guidance.demiCue.findVisibleDemi(room, plan); }
 
 		@Override
@@ -613,6 +625,25 @@ final class TickContext
 		public TileObject previewTourFrom(Requirements plan, WorldView view, Point room, Point from)
 		{
 			return guidance.tour.previewFirstStop(plan, guidance.targeting.lastRoute, view, room, from);
+		}
+
+		@Override
+		public TileObject previewHuntTourFrom(Requirements plan, WorldView view, Point room, Point from, Point sweepRoom)
+		{
+			// The tour reads where it leaves the room from the tour goal, which stays the published task's.
+			Point published = guidance.targeting.inspectionGoal;
+			guidance.targeting.inspectionGoal = sweepRoom;
+			TileObject first = previewTourFrom(plan, view, room, from);
+			guidance.targeting.inspectionGoal = published;
+			return first;
+		}
+
+		@Override
+		public String getHuntGatherLabel(Requirements plan, TileObject node)
+		{
+			ObjectKind kind = guidance.objects.get(node);
+			int count = guidance.harvests.getGatherCount(kind, node, 0, plan, OpeningBudget.computeHuntFishAllowance(plan, false));
+			return count > 0 ? kind.label + " ×" + count : kind.label;
 		}
 
 		@Override

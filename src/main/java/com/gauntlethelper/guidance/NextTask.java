@@ -165,6 +165,9 @@ final class NextTask
 			return null;
 		String label = context.getAfterKillLabel();
 		Point room = context.getAfterKillRoom();
+		TileObject here = context.getAfterKillNode();
+		if (here != null)
+			return NextDecision.object(here, context.objects.get(here)).withLabel(label);
 		if (label == null || room == null)
 			return NextDecision.text(label);
 		// The next demi already in the scene is Next itself, not its room's door.

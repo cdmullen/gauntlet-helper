@@ -419,8 +419,8 @@ final class DemiHunt
 	}
 
 	/**
-	 * The first move after the kill, in the order the task steps take: a full bag home, an enemy to kill here, the sweep, the
-	 * trip. Null when it cannot be told. Every Decision carrying it pauses
+	 * The first move after the kill, in the order the task steps take: a full bag home, this room's nodes while an upgrade is
+	 * missing, an enemy to kill here, the sweep, the trip. Null when it cannot be told. Every Decision carrying it pauses
 	 * guidance, so a trip flag the pause clears (an outward trip) never stands in its way.
 	 */
 	private AfterKill planMoveAfterKill(TickContext context, Simulation held, DemiBossTracker history, Point current, LocalPathfinder pickup)
@@ -435,17 +435,21 @@ final class DemiHunt
 		if (plan.isReadyForStoredFood() && loot.countHomeFood() > 0 && !context.isAtHome())
 			return new AfterKill(home, "Return home to pick up the fish you left");
 		TickContext after = context.forecast(plan, inv, history, pickup);
+		boolean hunting = !plan.getRow(Requirement.UPGRADES).isComplete();
+		// A tied sweep direction takes the nearer door from where the pickup leaves the player.
+		GauntletMap.SearchTarget next = !hunting ? null : context.perimeter.copy().select(context.map, current,
+				context.findReachableRoomSteps(current)::contains, plan, history, neighbor -> context.countDoorSteps(pickup, current, neighbor));
+		TileObject node = !hunting ? null : after.previewHuntTourFrom(current, pickup.getStart(), next == null ? null : next.waypoint);
+		if (node != null)
+			return new AfterKill(null, after.getHuntGatherLabel(node), null, node);
 		String kill = kills.forecastKill(after, current);
 		if (kill != null)
 			return new AfterKill(null, kill);
-		if (!plan.getRow(Requirement.UPGRADES).isComplete())
+		if (hunting)
 		{
-			// A tied sweep direction takes the nearer door from where the pickup leaves the player.
-			GauntletMap.SearchTarget next = context.perimeter.copy().select(context.map, current, context.findReachableRoomSteps(current)::contains, plan,
-					history, neighbor -> context.countDoorSteps(pickup, current, neighbor));
 			if (next == null)
 				return null;
-			return new AfterKill(next.waypoint, next.getLabel(), new DemiBossPlan(plan, history).getObjective(context.map.getRoom(next.waypoint)));
+			return new AfterKill(next.waypoint, next.getLabel(), new DemiBossPlan(plan, history).getObjective(context.map.getRoom(next.waypoint)), null);
 		}
 		TripPlanner.Result forecast = afterKillPlanner.plan(context.map, current, plan, inv, loot, history,
 				context.findReachableRoomSteps(current), context.getTourBudget(), true);
@@ -469,10 +473,12 @@ final class DemiHunt
 		final String label;
 		/** The forecast's cue for a demi in that room, counting this kill and its drop; null when the move isn't a sweep. */
 		final String objective;
+		/** The node to gather in the demi's own room; null when the move isn't one. */
+		final TileObject node;
 
 		AfterKill(Point room, String label)
 		{
-			this(room, label, null);
+			this(room, label, null, null);
 		}
 
 		boolean isSame(AfterKill other) { return label.equals(other.label) && Objects.equals(room, other.room); }

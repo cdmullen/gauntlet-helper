@@ -212,6 +212,7 @@ final class TaskPriorities
 			targeting.afterKillRoom = decision.afterKill.room;
 			targeting.afterKillLabel = decision.afterKill.label;
 			targeting.afterKillObjective = decision.afterKill.objective;
+			targeting.afterKillNode = decision.afterKill.node;
 		}
 		if (decision.nextPickupLabel != null)
 			targeting.nextPickupLabel = decision.nextPickupLabel;
