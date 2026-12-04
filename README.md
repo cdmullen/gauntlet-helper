@@ -41,7 +41,7 @@ Full Gauntlet prep guidance for resources, weapons, armor, food and potions, all
     of them, with charts of how you improve over time. The Corrupted and regular Gauntlet are kept separate.
   - **Performance overlay** (off by default): your last fight's stats in the Gauntlet lobby.
 
-![The performance report: totals and averages over all your Corrupted Gauntlet fights, and charts of your efficiency and mistakes per run](docs/screenshots/performance-report.png)
+![The performance report: totals and averages over all your Corrupted Gauntlet fights, charts of your efficiency, mistakes, hits and DPS per run, and a table of every run](docs/screenshots/performance-report.png)
 
 ## Conflicts with other plugins
 
