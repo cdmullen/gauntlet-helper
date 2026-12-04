@@ -31,11 +31,13 @@ import com.gauntlethelper.*;
 import com.gauntlethelper.config.*;
 import com.gauntlethelper.game.*;
 import com.gauntlethelper.record.*;
-import com.google.common.io.*;
 import com.google.gson.*;
+import java.awt.*;
+import java.awt.datatransfer.*;
 import java.io.*;
 import java.nio.charset.*;
 import java.util.*;
+import java.util.List;
 import java.util.concurrent.*;
 import javax.inject.*;
 import javax.swing.*;
@@ -53,8 +55,8 @@ import static java.nio.file.StandardOpenOption.*;
 /**
  * Setting Track performance: saves each finished Hunllef fight as one JSON line, in a file for each Gauntlet. Setting
  * Performance panel: a side panel with a Gauntlet's recent fights, whose button builds that Gauntlet's report page from its
- * file and opens it. Everything stays in the plugin's history folder; files are read and written on RuneLite's executor,
- * and a failure there is logged and goes no further.
+ * file and copies the page's path. Everything stays in the plugin's history folder; files are read and written on
+ * RuneLite's executor, and a failure there is logged and goes no further.
  */
 @Slf4j
 @Singleton
@@ -167,7 +169,16 @@ public final class RunHistory
 		SwingUtilities.invokeLater(() -> panel.setRuns(mode, runs));
 	}
 
-	void openReport(GauntletMode mode) { execute(folder -> LinkBrowser.open(buildReport(folder, mode).toString())); }
+	/** Copies the page's path for the player to paste into a browser: a Plugin Hub plugin can't open a local file. */
+	void copyReportPath(GauntletMode mode)
+	{
+		execute(folder ->
+		{
+			StringSelection path = new StringSelection(buildReport(folder, mode).toString());
+			Toolkit.getDefaultToolkit().getSystemClipboard().setContents(path, null);
+			SwingUtilities.invokeLater(panel::showCopied);
+		});
+	}
 
 	private void execute(Task task)
 	{
@@ -240,6 +251,9 @@ public final class RunHistory
 
 	private static String readResource(String name) throws IOException
 	{
-		return Resources.toString(Resources.getResource(RunHistory.class, name), StandardCharsets.UTF_8);
+		try (InputStream resource = RunHistory.class.getResourceAsStream(name))
+		{
+			return new String(resource.readAllBytes(), StandardCharsets.UTF_8);
+		}
 	}
 }

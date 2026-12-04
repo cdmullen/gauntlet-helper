@@ -175,14 +175,14 @@ These belong to a separate boss-only overlay. Prep routes and checklists stay hi
 | --- | --- | --- |
 | Track performance (key trackPerformance) | On | Counts your stats in each Hunllef fight and saves them on this computer when Hunllef or you die. The overlay, the panel and the report show only fights tracked with this on. On its own it shows nothing |
 | Performance overlay (key showPerformanceOverlay) | Off | Shows your last fight's stats in the Gauntlet lobby: ticks, attacks, prayer and attack style mistakes, hits and DPS. It stays until your next Hunllef fight starts and never shows during one |
-| Performance panel (key showPerformancePanel) | On | Adds a side panel with your recent Hunllef fights and a button that opens a report of all of them, with charts. Fights saved while it was off are in both |
+| Performance panel (key showPerformancePanel) | On | Adds a side panel with your recent Hunllef fights and a button that copies the path of a report of all of them, with charts. Fights saved while it was off are in both |
 | Report wrong attacks as lost ticks (key reportWrongAttacksAsLostTicks) | Off | In the overlay, the panel and the report, attacks with the style Hunllef is protecting against count as lost ticks, so they lower the tick efficiency. It applies to every saved fight. The overlay and the panel change at once. With Performance panel on, so do the report pages already written: refresh one that is open in your browser |
 
 A fight is counted from its first tick to the tick Hunllef or you die on, that tick included, and saved once. If you both die on the same tick, it is one death and no success; a kill is saved a tick later to tell. Deaths in preparation, leaving, logging out, and a fight the plugin or the setting was turned on partway through are not saved. Each Gauntlet has its own runs (`corrupted-gauntlet.jsonl`, `gauntlet.jsonl`, one line per run) and its own report page (`.html`, written once the panel is on) in `.runelite/plugin-data/gauntlet-helper/history`. Nothing is sent anywhere, the report loads nothing from the internet, and no account name is saved. Runs from every account you play on this computer go to the same history. To start over, delete the files.
 
 Click the plugin's icon (Youngllef) in RuneLite's sidebar for the panel. It opens on the Gauntlet you last fought in, and the list at the top switches to the other. It shows your total fights, successes, deaths and average tick efficiency (successful fights only), then your ten newest fights with the date, outcome, ticks and tick efficiency. A finished fight is added at once.
 
-Open report opens the full report of the Gauntlet the panel shows, in your browser. The report has:
+Copy report path writes the full report of the Gauntlet chosen in the panel and copies the path of its file. Paste the path into your browser's address bar to open the report. Refresh an open report to see fights finished since. The report has:
 
 - **Summary:** total runs, successes, deaths, and the average ticks, efficiency and DPS given.
 - **Charts:** tick efficiency, wrong offensive prayers, wrong attack styles, wrong defensive prayers, tornado hits, floor tile hits, DPS given and DPS taken, each with a moving average over a tenth of the charted runs (at least 5, at most 20).

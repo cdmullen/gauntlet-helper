@@ -45,10 +45,12 @@ import net.runelite.client.ui.*;
 final class PerformancePanel extends PluginPanel
 {
 	private static final int RECENT_FIGHTS = 10;
+	private static final String COPY_REPORT = "Copy report path";
 
 	private final RunHistory history;
 	private final GauntletHelperConfig config;
 	private final JComboBox<String> gauntlet = new JComboBox<>(new String[]{"Corrupted Gauntlet", "The Gauntlet"});
+	private final JButton report = new JButton(COPY_REPORT);
 	private final JPanel fights = new JPanel(new DynamicGridLayout(0, 1, 0, 5));
 	private GauntletMode mode = GauntletMode.CORRUPTED;
 	private List<RunStats> runs = List.of();
@@ -63,9 +65,8 @@ final class PerformancePanel extends PluginPanel
 			if (event.getStateChange() == ItemEvent.SELECTED && chosen != mode)
 				history.load(chosen);
 		});
-		JButton report = new JButton("Open report");
-		report.setToolTipText("Every fight, with charts, in your browser");
-		report.addActionListener(event -> history.openReport(mode));
+		report.setToolTipText("Every fight, with charts. Paste the path into your browser to open it");
+		report.addActionListener(event -> history.copyReportPath(GauntletMode.values()[gauntlet.getSelectedIndex()]));
 		add(gauntlet);
 		add(report);
 		add(fights);
@@ -82,6 +83,15 @@ final class PerformancePanel extends PluginPanel
 		this.runs = runs;
 		gauntlet.setSelectedIndex(mode.ordinal());
 		rebuild();
+	}
+
+	/** Says on the button for a few seconds that the path is on the clipboard. */
+	void showCopied()
+	{
+		report.setText("Copied, paste in browser");
+		Timer timer = new Timer(4000, event -> report.setText(COPY_REPORT));
+		timer.setRepeats(false);
+		timer.start();
 	}
 
 	/** The average is over successful fights only, as in the report. */

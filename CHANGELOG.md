@@ -7,7 +7,7 @@
 - Performance settings section, for seeing how well you fought Hunllef once the fight is over. Nothing about a fight is shown until it's over.
 - Track performance (on by default). Saves each Hunllef fight's stats on your computer: ticks, lost ticks, prayer and attack style mistakes, tornado and floor tile hits, damage and DPS. It shows nothing by itself.
 - Performance overlay (off by default). Your last fight's stats in the Gauntlet lobby.
-- Performance panel (on by default). A side panel with your recent Hunllef fights and a button that opens a report of all of them, with charts of how you improve over time. The Corrupted and regular Gauntlet are kept separate.
+- Performance panel (on by default). A side panel with your recent Hunllef fights and a button that copies the path of a report of all of them, with charts of how you improve over time. Paste the path into your browser to open the report. The Corrupted and regular Gauntlet are kept separate.
 - Report wrong attacks as lost ticks (off by default). Counts attacks into Hunllef's protection prayer as lost ticks in the overlay, the panel and the report.
 
 ### Changes

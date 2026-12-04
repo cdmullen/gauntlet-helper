@@ -37,8 +37,9 @@ Full Gauntlet prep guidance for resources, weapons, armor, food and potions, all
   Hunllef Projectiles) and hiding the game's Time Left box.
 - **Performance stats.** See how well you fought Hunllef once the fight is over: ticks lost, prayer and attack style
   mistakes, tornado and floor tile hits, and DPS.
-  - **Performance panel** (on by default): a side panel with your recent fights and a button that opens a report of all
-    of them, with charts of how you improve over time. The Corrupted and regular Gauntlet are kept separate.
+  - **Performance panel** (on by default): a side panel with your recent fights and a button that copies the path of a
+    report of all of them, with charts of how you improve over time. Paste the path into your browser to open the
+    report. The Corrupted and regular Gauntlet are kept separate.
   - **Performance overlay** (off by default): your last fight's stats in the Gauntlet lobby.
 
 ![The performance report: totals and averages over all your Corrupted Gauntlet fights, charts of your efficiency, mistakes, hits and DPS per run, and a table of every run](docs/screenshots/performance-report.png)
