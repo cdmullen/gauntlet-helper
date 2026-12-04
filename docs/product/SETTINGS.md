@@ -184,6 +184,8 @@ Open report opens the full report of the Gauntlet the panel shows, in your brows
 - **Charts:** tick efficiency, wrong offensive prayers, wrong attack styles, wrong defensive prayers, tornado hits, floor tile hits, DPS given and DPS taken, each with a moving average over a tenth of the charted runs (at least 5, at most 20).
 - **Every run,** newest first. Deaths count in the summary and are listed here, but not in the averages and charts.
 
+The report is dark. The button at its top right switches it to light and back, and your browser remembers the choice if it keeps data for local files. It always prints light.
+
 How it counts:
 
 | Stat | Counted as |
