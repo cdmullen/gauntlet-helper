@@ -5,7 +5,7 @@
 A [RuneLite](https://runelite.net) plugin that works like Quest Helper for Gauntlet prep, in both the **Corrupted** and
 **regular Gauntlet**.
 
-![The five-room opening loop: light a room, gather what the guide marks and head for the next door, with the next task always previewed](docs/screenshots/opening-loop.gif)
+![The five-room opening loop: light a room, gather what the guide marks and head for the next door, with the next task always previewed](docs/screenshots/opening-loop.webp)
 
 ## What it does
 
@@ -17,12 +17,12 @@ Full Gauntlet prep guidance for resources, weapons, armor, food and potions, all
 - **Kill targets.** Marks the enemy to kill when you need shards or weapon frames.
 - **Crafting at home.** Highlights the singing bowl recipes to craft and the items to fill, cook, equip or drop.
 
-  ![Crafting at home: the recipe to make now is highlighted at the singing bowl, then the items to fill, grind and drop are marked in the inventory](docs/screenshots/crafting.gif)
+  ![Crafting at home: the recipe to make now is highlighted at the singing bowl, then the items to fill, grind and drop are marked in the inventory](docs/screenshots/crafting.webp)
 
 - **Demi-boss guidance.** After your first trip home, it points you toward the demis whose drops you still need,
   labels doors into the guaranteed demi rooms and marks the demi to fight.
 
-  ![The demi hunt: a path to the labeled demi room, the bear to defeat, its drops to pick up, then the next room](docs/screenshots/demi-hunt.gif)
+  ![The demi hunt: a path to the labeled demi room, the bear to defeat, its drops to pick up, then the next room](docs/screenshots/demi-hunt.webp)
 
 - **Low prep time warning.** When the prep timer runs low (90 seconds left by default, set by **Return warning
   seconds**), it tells you to head home.
