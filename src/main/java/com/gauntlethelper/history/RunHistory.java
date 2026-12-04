@@ -107,8 +107,21 @@ public final class RunHistory
 	@Subscribe
 	public void onConfigChanged(ConfigChanged event)
 	{
-		if (GauntletHelperConfig.GROUP.equals(event.getGroup()))
-			updateButton();
+		if (!GauntletHelperConfig.GROUP.equals(event.getGroup()))
+			return;
+		updateButton();
+		if (config.showReportButton() && "reportWrongAttacksAsLostTicks".equals(event.getKey()))
+			execute(this::rebuildReports);
+	}
+
+	/** Only the pages already written, so one open in the browser is up to date after a refresh. */
+	private void rebuildReports(Filepath folder) throws IOException
+	{
+		for (GauntletMode mode : GauntletMode.values())
+		{
+			if (getFile(folder, mode, ".html").exists())
+				buildReport(folder, mode);
+		}
 	}
 
 	@Subscribe

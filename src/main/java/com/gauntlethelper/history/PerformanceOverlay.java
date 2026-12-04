@@ -68,7 +68,7 @@ public class PerformanceOverlay extends OverlayPanel
 		Player player = client.getLocalPlayer();
 		if (!config.showPerformanceOverlay() || run == null || player == null || player.getWorldLocation().getRegionID() != LOBBY_REGION)
 			return null;
-		panelComponent.getChildren().add(TitleComponent.builder().text("Gauntlet Performance").build());
+		panelComponent.getChildren().add(TitleComponent.builder().text("Performance").build());
 		buildLines(run, config.reportWrongAttacksAsLostTicks())
 				.forEach((label, value) -> panelComponent.getChildren().add(LineComponent.builder().left(label).right(value.toString()).build()));
 		return super.render(graphics);

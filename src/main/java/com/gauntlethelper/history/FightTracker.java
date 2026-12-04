@@ -50,10 +50,11 @@ import net.runelite.client.eventbus.*;
 
 /**
  * Setting Track performance: counts one Hunllef fight, from its first tick to the tick Hunllef or the player dies, and hands
- * it over once. A kill is held until the next tick, since a player who dies with Hunllef has lost. Any other end (leaving,
- * logging out, the setting or plugin turned off) drops a fight without a kill, and a fight not seen from preparation on is
- * never counted. Reads state only; nothing is shown until the fight is over. Adapted from the boss and stats modules of
- * sudonate91's The Gauntlet, which build on RLCG Performance Tracker. Client thread only.
+ * it over once. The player's death is held to the end of its tick, as hits can follow it, and a kill until the next tick,
+ * since a player who dies with Hunllef has lost. Any other end (leaving, logging out, the setting or plugin turned off) saves
+ * a held fight and drops one without a death, and a fight not seen from preparation on is never counted. Reads state only;
+ * nothing is shown until the fight is over. Adapted from the boss and stats modules of sudonate91's The Gauntlet, which build
+ * on RLCG Performance Tracker. Client thread only.
  */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class FightTracker
@@ -80,8 +81,9 @@ final class FightTracker
 	private boolean hunllefUsesMagic;
 	private int lastAttackTick;
 	private int weaponSpeed;
-	/** The tick Hunllef died, the last one counted: a kill is held while the run is still here. */
+	/** The tick of the first death, the last one counted: the result is held while the run is still here. */
 	private int deathTick = NO_DEATH;
+	private boolean playerDied;
 
 	/** An attack's style: the Hunllef tile color that means protected from it, and the prayers that boost it. */
 	@Getter
@@ -131,7 +133,9 @@ final class FightTracker
 	{
 		boolean started = wasInPrep && plugin.isInBossFight();
 		wasInPrep = plugin.isInPrep();
-		if (!plugin.isInBossFight() || !config.trackPerformance() || client.getTickCount() > deathTick)
+		// The plugin has left the fight by the game tick of the player's death, which still counts.
+		boolean dying = playerDied && client.getTickCount() == deathTick;
+		if (!dying && (!plugin.isInBossFight() || !config.trackPerformance() || client.getTickCount() > deathTick))
 			end();
 		if (started && config.trackPerformance())
 			start();
@@ -143,6 +147,8 @@ final class FightTracker
 		if (deathTick == NO_DEATH)
 			run.totalTicks++;
 		countHazards(view, client.getLocalPlayer().getWorldLocation());
+		if (dying)
+			end();
 	}
 
 	/** After the plugin's own handler: a logout or world hop resets the attempt, a lost connection doesn't. */
@@ -162,8 +168,7 @@ final class FightTracker
 		if (run == null || !player && !isHunllef(event.getActor()))
 			return;
 		countDeathTick();
-		if (player)
-			finish(false);
+		playerDied |= player;
 	}
 
 	@Subscribe
@@ -217,7 +222,7 @@ final class FightTracker
 		});
 	}
 
-	/** A fight is under way, and Hunllef hasn't died on an earlier tick. */
+	/** A fight is under way, and nobody has died on an earlier tick. */
 	private boolean isCounting() { return run != null && client.getTickCount() <= deathTick; }
 
 	/** Counts the tick of the fight's first death here, as the fight can be over by its game tick. */
@@ -229,12 +234,18 @@ final class FightTracker
 		run.totalTicks++;
 	}
 
-	/** The fight is over without the player's death: a held kill is saved, anything else is dropped. */
+	/** The fight is over: a held death or kill is saved, anything else is dropped. */
 	void end()
 	{
-		if (deathTick != NO_DEATH)
-			finish(true);
+		RunStats ended = run;
 		run = null;
+		if (deathTick == NO_DEATH)
+			return;
+		deathTick = NO_DEATH;
+		ended.success = !playerDied;
+		ended.date = System.currentTimeMillis();
+		lastRun = ended;
+		finished.accept(mode, ended);
 	}
 
 	/** The first attack is as late as any other: a weapon's speed after the fight starts, it starts losing ticks. */
@@ -243,21 +254,12 @@ final class FightTracker
 		run = new RunStats();
 		lastRun = null;
 		deathTick = NO_DEATH;
+		playerDied = false;
 		mode = plugin.getMode();
 		hunllefUsesMagic = false;
 		lastAttackTick = client.getTickCount();
 		weaponSpeed = WEAPON_SPEED;
 		eating.clear();
-	}
-
-	private void finish(boolean success)
-	{
-		deathTick = NO_DEATH;
-		run.success = success;
-		run.date = System.currentTimeMillis();
-		lastRun = run;
-		run = null;
-		finished.accept(mode, lastRun);
 	}
 
 	private void countPlayerAttack(int animation)
