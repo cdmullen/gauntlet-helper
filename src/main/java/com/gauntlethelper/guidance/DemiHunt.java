@@ -114,8 +114,13 @@ final class DemiHunt
 	/** Always runs, never claims: whether forecast demi shards suppress ordinary kill cues. */
 	void forecastDemiCoverage(TickContext context)
 	{
+		suppressCoveredKills(context, context.isStaffReturn());
+	}
+
+	private void suppressCoveredKills(TickContext context, boolean staffReturn)
+	{
 		state.suppressOrdinaryEnemies(EnemyRules.isCoveredByDemis(context.plan, context.plan.hasStaff()
-				&& !context.opening.isActive() && !context.isStaffReturn()));
+				&& !context.opening.isActive() && !staffReturn));
 	}
 
 	/** A demi room whose drops haven't appeared yet holds the player there, unless time is low. */
@@ -245,11 +250,19 @@ final class DemiHunt
 		return next;
 	}
 
-	/** This room's needed resources first, as the hunt's task; null when it has none. */
-	private static Decision gatherThisRoom(TickContext context, WorldPoint here)
+	/**
+	 * This room's needed resources first, as the hunt's task; null when it has none. They come before a staff return too,
+	 * which ends for this update so its teleport cue doesn't cover them. The room's tour and side enemy then follow the
+	 * hunt's forecast demi shards, which a staff return leaves out.
+	 */
+	private Decision gatherThisRoom(TickContext context, WorldPoint here)
 	{
+		suppressCoveredKills(context, false);
 		ObjectKind kind = context.gatherCurrentRoom(here);
-		return kind == null ? null : Decision.CLAIM_ONLY.withInstruction("Demi hunting: " + kind.label);
+		if (kind != null)
+			return Decision.CLAIM_ONLY.withStaffReturnEnded().withInstruction("Demi hunting: " + kind.label);
+		forecastDemiCoverage(context);
+		return null;
 	}
 
 	/** A demi here whose drop is needed: fight it, with Next forecast from its drop. */

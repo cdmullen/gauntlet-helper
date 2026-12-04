@@ -190,6 +190,8 @@ final class TaskPriorities
 			guidance.pauseGuidance();
 		if (decision.tripTeleport)
 			guidance.attempt.startTripTeleport();
+		if (decision.staffReturnEnded)
+			guidance.attempt.endStaffReturn();
 		if (decision.target != null || decision.kind != null)
 			targeting.setTask(decision.target, decision.kind, decision.path);
 		if (decision.enemy != null)

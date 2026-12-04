@@ -67,6 +67,8 @@ final class Decision
 	final boolean outerRoomChecked;
 	/** The trip home is by teleport (AttemptLatches), written after the pause, which clears it. */
 	final boolean tripTeleport;
+	/** Other work comes before the trip home for the staff, so this update isn't that trip (AttemptLatches). */
+	final boolean staffReturnEnded;
 	/** Written after the walk, over the instruction and any waiting text its route added. */
 	final String finalInstruction;
 	/** The opening is over with no home visit; applyPriorities then chooses this update's task again. */
@@ -142,6 +144,11 @@ final class Decision
 	Decision withTripTeleport()
 	{
 		return toBuilder().tripTeleport(true).build();
+	}
+
+	Decision withStaffReturnEnded()
+	{
+		return toBuilder().staffReturnEnded(true).build();
 	}
 
 	/** The walk's text is replaced by this once publish has walked it. */
