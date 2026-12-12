@@ -16,6 +16,7 @@
 - The report's summary shows your success rate instead of your average ticks, and its table no longer has a Ticks column. Point at a kill time to see the fight's exact ticks.
 - The report's column headings and chart labels are in plain words, such as Damage taken instead of Damage and 5-run average instead of 5-Run MA.
 - The report's small text is easier to read, most of all in light mode, and no chart's line looks like the red dots of your deaths.
+- Dates in the report and the side panel are easier to read, such as Dec 4, 10:38 AM. Fights from earlier years show the year instead of the time, and the report uses your browser's language. Point at a date in the report's table for the full date and time.
 
 ## 1.3.0
 

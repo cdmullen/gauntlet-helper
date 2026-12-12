@@ -165,10 +165,17 @@ function add(parent, tag, text, className)
 	return element;
 }
 
-function formatDate(date)
+// In the browser's language and time zone.
+function formatDate(date, options = { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 {
-	const two = number => String(number).padStart(2, '0');
-	return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())} ${two(date.getHours())}:${two(date.getMinutes())}`;
+	return new Date(date).toLocaleString(undefined, options);
+}
+
+// With the time for this year's fights and the year for older ones, so that the table's runs fit on one line.
+function formatShortDate(date)
+{
+	const isThisYear = new Date(date).getFullYear() === new Date().getFullYear();
+	return formatDate(date, { month: 'short', day: 'numeric', ...(isThisYear ? { hour: 'numeric', minute: '2-digit' } : { year: 'numeric' }) });
 }
 
 function movingAverage(values, window)
@@ -275,7 +282,7 @@ function createChart(canvas, value, format)
 					// Halfway between two fights both are nearest.
 					filter: (item, i, items) => item.parsed.x === items[0].parsed.x,
 					callbacks: {
-						title: items => `Run ${items[0].label}, ${formatDate(new Date(runs[items[0].parsed.x].date))}`,
+						title: items => `Run ${items[0].label}, ${formatDate(runs[items[0].parsed.x].date)}`,
 						label: item => `${item.dataset.label}: ${format ? format(item.parsed.y) : Number(item.parsed.y.toFixed(2))}`,
 					},
 				},
@@ -331,7 +338,7 @@ function showTable()
 	// Heading, what it counts, value and what the value shows when pointed at.
 	const columns = [
 		['#', 'The order the fights were saved in, the same number as in the charts.', run => runs.indexOf(run) + 1],
-		['Date', 'When the fight ended.', run => formatDate(new Date(run.date))],
+		['Date', 'When the fight ended.', run => formatShortDate(run.date), run => formatDate(run.date)],
 		['Prep time', 'From entering the Gauntlet to the start of the fight.', run => formatTime(prepTime(run))],
 		['Kill time', 'The length of the fight, up to your death if you died.', run => formatTime(killTime(run)), run => `${run.totalTicks} ticks`],
 		['Total time', 'Prep time plus kill time.', run => formatTime(totalTime(run))],
@@ -368,7 +375,7 @@ function showTable()
 	}
 }
 
-document.getElementById('generated').textContent = `Generated: ${formatDate(new Date(document.lastModified))}`;
+document.getElementById('generated').textContent = `Generated: ${formatDate(document.lastModified)}`;
 document.getElementById('wrongAttacks').hidden = !reportWrongAttacksAsLostTicks;
 document.getElementById('theme').addEventListener('click', switchTheme);
 document.getElementById('deaths').addEventListener('click', switchDeaths);
