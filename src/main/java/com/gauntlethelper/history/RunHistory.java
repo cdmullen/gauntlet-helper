@@ -75,6 +75,8 @@ public final class RunHistory
 	private NavigationButton button;
 	private AttemptRecorder.DirectoryProvider directory;
 	private FightTracker tracker;
+	/** The system clipboard when null; a test puts its own here. */
+	Clipboard clipboard;
 
 	/** One piece of file work in the history folder. */
 	private interface Task
@@ -174,10 +176,41 @@ public final class RunHistory
 	{
 		execute(folder ->
 		{
-			StringSelection path = new StringSelection(buildReport(folder, mode).toString());
-			Toolkit.getDefaultToolkit().getSystemClipboard().setContents(path, null);
-			SwingUtilities.invokeLater(panel::showCopied);
+			Filepath report;
+			try
+			{
+				report = buildReport(folder, mode);
+			}
+			catch (IOException | RuntimeException e)
+			{
+				SwingUtilities.invokeLater(() -> panel.showResult("Couldn't write the report"));
+				throw e;
+			}
+			copy(new StringSelection(report.toString()), 5);
 		});
+	}
+
+	/**
+	 * Windows refuses the clipboard while another program holds it, usually for a moment, so a busy one is tried again
+	 * 100 ms later, scheduled rather than slept so the shared executor stays free.
+	 */
+	private void copy(StringSelection path, int tries)
+	{
+		try
+		{
+			(clipboard != null ? clipboard : Toolkit.getDefaultToolkit().getSystemClipboard()).setContents(path, null);
+			SwingUtilities.invokeLater(() -> panel.showResult("Copied, paste in browser"));
+		}
+		catch (IllegalStateException e)
+		{
+			if (tries > 1)
+				executor.schedule(() -> copy(path, tries - 1), 100, TimeUnit.MILLISECONDS);
+			else
+			{
+				log.warn("Wrote the Gauntlet performance report but the clipboard stayed busy: {}", e.getMessage());
+				SwingUtilities.invokeLater(() -> panel.showResult("Couldn't copy, try again"));
+			}
+		}
 	}
 
 	private void execute(Task task)

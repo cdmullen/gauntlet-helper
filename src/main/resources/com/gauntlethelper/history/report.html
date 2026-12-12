@@ -32,27 +32,55 @@ saved runs and Chart.js into this page.
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- The page is complete as it is: nothing in it may load anything else. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
 <title>{title}</title>
 <style>
-/* Dark unless the button has chosen light. */
-:root { color-scheme: dark; --page: #121212; --card: #1e1e1e; --box: #282828; --line: #3c3c3c; --text: #e0e0e0; --muted: #a8a8a8; --good: #4CAF50; --bad: #ff6659; }
-:root.light { color-scheme: light; --page: #f5f5f5; --card: #fff; --box: #f9f9f9; --line: #ddd; --text: #333; --muted: #666; --good: #2e7d32; --bad: #c62828; }
-body { font-family: Arial, sans-serif; margin: 20px; background: var(--page); color: var(--text); }
-.container { max-width: 1200px; margin: 0 auto; background: var(--card); padding: 30px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
-button { padding: 8px 14px; background: var(--box); color: var(--text); border: 1px solid var(--line); border-radius: 6px; font: 14px Arial, sans-serif; cursor: pointer; }
-button:hover { border-color: #4CAF50; }
-#theme { float: right; }
-#deaths { margin-left: 12px; vertical-align: middle; }
-h1 { border-bottom: 3px solid #4CAF50; padding-bottom: 10px; }
-h2 { margin-top: 30px; }
-.summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin: 20px 0; }
+/* Dark unless the button has chosen light. The charts read these too. Neutral grays, so the charts' fills keep their own hue. */
+:root { color-scheme: dark; --page: #121212; --card: #1e1e1e; --box: #282828; --line: #3c3c3c; --text: #e0e0e0; --muted: #a8a8a8; --faint: #606060;
+	--good: #35c25a; --bad: #f0686a; --accent: #ff5470; --glow: rgba(190, 24, 60, 0.28); }
+:root.light { color-scheme: light; --page: #f5f5f5; --card: #fff; --box: #f9f9f9; --line: #ddd; --text: #333; --muted: #666; --faint: #aaa;
+	--good: #17772f; --bad: #c62f31; --accent: #b3173b; --glow: rgba(190, 24, 60, 0.10); }
+/* The regular Gauntlet's crystal is teal. */
+:root.regular { --accent: #3fd9dc; --glow: rgba(0, 170, 180, 0.24); }
+:root.regular.light { --accent: #007a80; --glow: rgba(0, 170, 180, 0.12); }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 28px 24px 48px; background: radial-gradient(900px 340px at 18% -60px, var(--glow), transparent) no-repeat var(--page); color: var(--text);
+	font: 14px/1.45 "Segoe UI", system-ui, -apple-system, Arial, sans-serif; }
+main { max-width: 1200px; margin: 0 auto; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-bottom: 24px; }
+header svg { width: 40px; height: 48px; flex: none; }
+h1 { margin: 0; font-size: 28px; line-height: 1.15; letter-spacing: -0.01em; }
+header p { margin: 3px 0 0; color: var(--muted); }
+header p.note { font-size: 12px; color: var(--faint); }
+#theme { margin-left: auto; }
+button { padding: 7px 14px; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 8px; font: inherit; cursor: pointer; white-space: nowrap; }
+button:hover { border-color: var(--accent); }
+[hidden] { display: none !important; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; min-width: 0; }
+.label { color: var(--muted); font-size: 13px; }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; margin-bottom: 24px; }
+#rate { flex: 0 1 400px; }
+#latest .fight { margin-top: 2px; font-size: 18px; }
+#latest b { font-weight: 650; }
+.hero { font-size: 46px; font-weight: 650; line-height: 1.1; letter-spacing: -0.02em; }
+.good { color: var(--good); }
+.bad { color: var(--bad); }
+.strip { display: flex; align-items: flex-end; gap: 3px; height: 22px; margin-top: 12px; }
+.strip i { flex: 1; max-width: 14px; height: 22px; border-radius: 3px; background: var(--good); }
+.strip i.death { height: 11px; background: var(--bad); }
+.message { color: var(--muted); }
+/* Below the success rate: the summary tiles, the charts and the table of every run. */
+.container { background: var(--card); padding: 30px; border: 1px solid var(--line); border-radius: 12px; }
+.container > h2:first-child { margin-top: 0; }
+h2 { margin: 30px 0 0; font-size: 19px; }
+#deaths, #averages { margin-left: 12px; vertical-align: middle; font-size: 14px; font-weight: normal; }
+.summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin: 20px 0; }
 .stat-box { background: var(--box); padding: 15px; border-left: 4px solid #4CAF50; }
 .stat-label { font-size: 12px; color: var(--muted); text-transform: uppercase; }
 .stat-value { font-size: 24px; font-weight: bold; margin-top: 5px; }
 .charts-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px; margin: 30px 0; }
-.charts-grid[hidden] { display: none; }
 .chart-container { background: var(--card); padding: 20px; border: 1px solid var(--line); border-radius: 8px; }
 .chart-container h3 { margin-top: 0; font-size: 16px; }
 .chart-area { position: relative; height: 260px; }
@@ -61,11 +89,16 @@ th { background: #2e7d32; color: white; padding: 12px 6px; text-align: left; ver
 th[title] { cursor: help; }
 td { padding: 10px 6px; border-bottom: 1px solid var(--line); }
 #runs td { white-space: nowrap; }
-@media (max-width: 1250px) { body { margin: 10px; } .container { padding: 15px; } #runs { font-size: 12px; } #runs th, #runs td { padding-left: 4px; padding-right: 4px; } }
+/* Faint lines between the columns, so a row's numbers stay under their heading. */
+#runs td + td { border-left: 1px solid var(--line); }
 tr:hover { background: var(--box); }
 .success { color: var(--good); font-weight: bold; }
 .failed { color: var(--bad); font-weight: bold; }
-@media print { body { background: white; } .container { box-shadow: none; } button { display: none; } }
+@media (max-width: 1250px) { .container { padding: 15px; } #runs { font-size: 12px; } #runs th, #runs td { padding-left: 4px; padding-right: 4px; } }
+@media (max-width: 800px) { .summary { grid-template-columns: repeat(2, 1fr); } .charts-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) { body { padding: 16px 10px 32px; } .hero { font-size: 38px; } }
+/* Paper is always light. */
+@media print { body { background: white; padding: 0; } button { display: none; } .card, .chart-container { break-inside: avoid; } }
 </style>
 <script>
 'use strict';
@@ -97,26 +130,33 @@ function remember(key, value)
 // Set before the page is drawn, so light doesn't flash dark first.
 let light = recall('gauntlet-helper-theme') === 'light';
 document.documentElement.classList.toggle('light', light);
+document.documentElement.classList.toggle('regular', !document.title.startsWith('Corrupted'));
 </script>
 </head>
 <body>
-<div class="container">
+<main>
+<header>
+<svg viewBox="0 0 40 48" aria-hidden="true"><g fill="var(--accent)"><path d="M20 0 8 15l12 33z"/><path d="m20 0 12 15-12 33z" opacity=".62"/><path d="M6 20 0 29l11 13z" opacity=".5"/><path d="m34 20 6 9-11 13z" opacity=".35"/></g></svg>
+<div><h1>{title}</h1><p id="range"></p><p class="note"><span id="generated"></span><span id="wrongAttacks" hidden> &middot; Attacks with the wrong style count as lost ticks.</span></p></div>
 <button id="theme" type="button"></button>
-<h1>{title}</h1>
-<p id="generated"></p>
-<p id="wrongAttacks" hidden>Attacks with the wrong style count as lost ticks.</p>
+</header>
+<p class="card message" id="noRuns" hidden>No fights saved yet. Each Hunllef fight is added here when it ends.</p>
+<div id="report">
+<div class="top"><section class="card" id="rate"></section><div id="latest"></div></div>
+<div class="container">
 <h2>Summary Statistics</h2>
 <div class="summary" id="summary"></div>
-<h2>Performance Trends <button id="deaths" type="button"></button></h2>
+<h2>Performance Trends <button id="deaths" type="button"></button><button id="averages" type="button"></button></h2>
 <p id="noCharts" hidden>No successful runs yet.</p>
 <div class="charts-grid" id="charts"></div>
 <h2>All Runs</h2>
-<p id="noRuns" hidden>No runs yet.</p>
 <table id="runs">
 <thead><tr></tr></thead>
 <tbody></tbody>
 </table>
 </div>
+</div>
+</main>
 <script>
 /*chart.js*/
 </script>
@@ -165,6 +205,8 @@ function add(parent, tag, text, className)
 	return element;
 }
 
+const byId = id => document.getElementById(id);
+
 // In the browser's language and time zone.
 function formatDate(date, options = { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 {
@@ -178,6 +220,8 @@ function formatShortDate(date)
 	return formatDate(date, { month: 'short', day: 'numeric', ...(isThisYear ? { hour: 'numeric', minute: '2-digit' } : { year: 'numeric' }) });
 }
 
+const formatDay = date => formatDate(date, { year: 'numeric', month: 'short', day: 'numeric' });
+
 function movingAverage(values, window)
 {
 	return values.map((value, i) => mean(values.slice(Math.max(0, i - window + 1), i + 1).filter(isKnown)));
@@ -190,10 +234,10 @@ Chart.defaults.borderColor = () => pageStyle.getPropertyValue('--line').trim();
 // The same for every value axis, so that longer numbers on it don't move the runs when the deaths are added.
 Chart.defaults.scales.linear.afterFit = axis => { axis.width = 45; };
 
-function showTheme(light)
+function showTheme(isLight)
 {
-	document.documentElement.classList.toggle('light', light);
-	document.getElementById('theme').textContent = light ? 'Dark mode' : 'Light mode';
+	document.documentElement.classList.toggle('light', isLight);
+	byId('theme').textContent = isLight ? 'Dark mode' : 'Light mode';
 	for (const chart of Object.values(Chart.instances))
 		chart.update();
 }
@@ -205,13 +249,52 @@ function switchTheme()
 	remember('gauntlet-helper-theme', light ? 'light' : 'dark');
 }
 
+function showHeader()
+{
+	byId('generated').textContent = `Generated ${formatDate(document.lastModified)}`;
+	byId('wrongAttacks').hidden = !reportWrongAttacksAsLostTicks;
+	if (runs.length === 0)
+	{
+		byId('range').textContent = 'No fights yet';
+		return;
+	}
+	const first = formatDay(runs[0].date);
+	const last = formatDay(runs[runs.length - 1].date);
+	byId('range').textContent = `${runs.length} ${runs.length === 1 ? 'fight' : 'fights'}, ${first === last ? first : `${first} to ${last}`}`;
+}
+
+// The success rate card and the latest fight beside it.
+function showRate()
+{
+	const last = runs[runs.length - 1];
+	const rate = byId('rate');
+	add(rate, 'div', 'Success rate', 'label');
+	add(rate, 'div', (successes.length / runs.length * 100).toFixed(0) + '%', 'hero');
+	const counts = add(rate, 'div');
+	add(counts, 'span', `✓ ${successes.length} ${successes.length === 1 ? 'win' : 'wins'}`, 'good');
+	add(counts, 'span', `✗ ${deaths.length} ${deaths.length === 1 ? 'death' : 'deaths'}`, 'bad').style.marginLeft = '14px';
+	const strip = add(rate, 'div', undefined, 'strip');
+	runs.slice(-25).forEach((run, i, shown) =>
+	{
+		const number = runs.length - shown.length + i + 1;
+		add(strip, 'i', undefined, run.success ? '' : 'death').title = `Run ${number}, ${formatShortDate(run.date)}: ${run.success ? 'win' : 'death'}`;
+	});
+
+	const latest = byId('latest');
+	add(latest, 'div', `Latest: run ${runs.length}, ${formatShortDate(last.date)}`, 'label').title = formatDate(last.date);
+	const fight = add(latest, 'div', undefined, 'fight');
+	add(fight, 'span', last.success ? '✓ Win' : '✗ Death', last.success ? 'good' : 'bad');
+	if (!last.success)
+		fight.append(' after ');
+	else
+		fight.append(isKnown(totalTime(last)) ? ' in ' : ', kill in ');
+	add(fight, 'b', formatTime(last.success && isKnown(totalTime(last)) ? totalTime(last) : killTime(last)));
+}
+
+// The run counts and the success rate are in the card above.
 function showSummary()
 {
 	const boxes = [
-		['Total Runs', runs.length],
-		['Success', successes.length, 'success'],
-		['Deaths', deaths.length, 'failed'],
-		['Success Rate', runs.length === 0 ? '-' : (successes.length / runs.length * 100).toFixed(0) + '%'],
 		['Avg Efficiency', average(efficiency, 1, '%')],
 		['Avg DPS Given', average(dpsGiven, 2)],
 		['Avg Prep Time', averageTime(prepTime)],
@@ -221,11 +304,11 @@ function showSummary()
 		['Best Kill Time', bestTime(killTime)],
 		['Best Total Time', bestTime(totalTime)],
 	];
-	for (const [label, value, className = ''] of boxes)
+	for (const [label, value] of boxes)
 	{
-		const box = add(document.getElementById('summary'), 'div', undefined, 'stat-box');
+		const box = add(byId('summary'), 'div', undefined, 'stat-box');
 		add(box, 'div', label, 'stat-label');
-		add(box, 'div', value, `stat-value ${className}`);
+		add(box, 'div', value, 'stat-value');
 	}
 }
 
@@ -233,15 +316,17 @@ const charts = [
 	['Prep Time', '0, 150, 136', prepTime, formatTime],
 	['Kill Time', '121, 134, 203', killTime, formatTime],
 	['Tick Efficiency (%)', '75, 192, 192', efficiency],
-	['Wrong Offensive Prayers', '224, 64, 208', run => run.wrongOffensivePrayer],
+	['Wrong Offensive Prayers', '255, 99, 132', run => run.wrongOffensivePrayer],
 	['Wrong Attack Styles', '255, 159, 64', run => run.wrongAttackStyle],
 	['Wrong Defensive Prayers', '153, 102, 255', run => run.wrongDefensivePrayer],
 	['Tornado Hits', '255, 205, 86', run => run.tornadoHits],
 	['Floor Tile Hits', '54, 162, 235', run => run.floorTileHits],
 	['DPS Given', '76, 175, 80', dpsGiven],
-	['DPS Taken', '120, 144, 156', dpsTaken],
+	['DPS Taken', '244, 67, 54', dpsTaken],
 ];
 let showDeaths = recall('gauntlet-helper-deaths') === 'show';
+// On unless hidden with the button.
+let showAverages = recall('gauntlet-helper-averages') !== 'hide';
 
 // A point's x is its fight's place among all saved, so the lines run straight past a death and only an unknown prep is a gap.
 function createChartData(color, value)
@@ -255,10 +340,11 @@ function createChartData(color, value)
 		datasets: [
 			{ label: 'Win', data: toPoints(successes, values), borderColor: `rgba(${color}, 0.5)`, backgroundColor: `rgba(${color}, 0.1)`,
 				borderWidth: 2, pointRadius, fill: true },
-			{ label: `${window}-run average`, data: toPoints(successes, movingAverage(values, window)), borderColor: `rgba(${color}, 1)`,
-				backgroundColor: `rgba(${color}, 1)`, borderWidth: 3, pointRadius: 0, fill: false },
 		],
 	};
+	if (showAverages)
+		data.datasets.push({ label: `${window}-run average`, data: toPoints(successes, movingAverage(values, window)),
+			borderColor: `rgba(${color}, 1)`, backgroundColor: `rgba(${color}, 1)`, borderWidth: 3, pointRadius: 0, fill: false });
 	// An early death would look like a fast kill.
 	if (showDeaths && value !== killTime)
 		data.datasets.push({ label: 'Death', data: toPoints(deaths, deaths.map(value)).filter(point => isKnown(point.y)),
@@ -301,12 +387,14 @@ function createChart(canvas, value, format)
 
 function showCharts()
 {
-	const grid = document.getElementById('charts');
-	const button = document.getElementById('deaths');
+	const grid = byId('charts');
+	const button = byId('deaths');
 	button.hidden = deaths.length === 0;
 	button.textContent = showDeaths ? 'Hide deaths' : 'Show deaths';
+	byId('averages').hidden = successes.length === 0;
+	byId('averages').textContent = showAverages ? 'Hide averages' : 'Show averages';
 	grid.hidden = successes.length === 0 && !(showDeaths && deaths.length > 0);
-	document.getElementById('noCharts').hidden = !grid.hidden;
+	byId('noCharts').hidden = !grid.hidden;
 	if (grid.hidden)
 		return;
 	charts.forEach(([title, color, value, format], i) =>
@@ -333,6 +421,13 @@ function switchDeaths()
 	remember('gauntlet-helper-deaths', showDeaths ? 'show' : 'hide');
 }
 
+function switchAverages()
+{
+	showAverages = !showAverages;
+	showCharts();
+	remember('gauntlet-helper-averages', showAverages ? 'show' : 'hide');
+}
+
 function showTable()
 {
 	// Heading, what it counts, value and what the value shows when pointed at.
@@ -357,9 +452,7 @@ function showTable()
 			run => `${dpsTaken(run).toFixed(2)} / ${dpsGiven(run).toFixed(2)}`],
 		['Outcome', 'Success if Hunllef died, death if you did.', run => run.success ? '\u2713 SUCCESS' : '\u2717 DEATH'],
 	];
-	const table = document.getElementById('runs');
-	document.getElementById('noRuns').hidden = runs.length > 0;
-	table.hidden = runs.length === 0;
+	const table = byId('runs');
 	for (const [label, meaning] of columns)
 		add(table.tHead.rows[0], 'th', label).title = meaning;
 	for (const run of [...runs].reverse())
@@ -375,17 +468,23 @@ function showTable()
 	}
 }
 
-document.getElementById('generated').textContent = `Generated: ${formatDate(document.lastModified)}`;
-document.getElementById('wrongAttacks').hidden = !reportWrongAttacksAsLostTicks;
-document.getElementById('theme').addEventListener('click', switchTheme);
-document.getElementById('deaths').addEventListener('click', switchDeaths);
+byId('theme').addEventListener('click', switchTheme);
+byId('deaths').addEventListener('click', switchDeaths);
+byId('averages').addEventListener('click', switchAverages);
 // Paper is always light.
 window.addEventListener('beforeprint', () => showTheme(true));
 window.addEventListener('afterprint', () => showTheme(light));
+showHeader();
 showTheme(light);
-showSummary();
-showTable();
-showCharts();
+byId('noRuns').hidden = runs.length > 0;
+byId('report').hidden = runs.length === 0;
+if (runs.length > 0)
+{
+	showRate();
+	showSummary();
+	showTable();
+	showCharts();
+}
 </script>
 </body>
 </html>

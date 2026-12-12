@@ -85,10 +85,10 @@ final class PerformancePanel extends PluginPanel
 		rebuild();
 	}
 
-	/** Says on the button for a few seconds that the path is on the clipboard. */
-	void showCopied()
+	/** Says on the button for a few seconds whether the path is on the clipboard. */
+	void showResult(String text)
 	{
-		report.setText("Copied, paste in browser");
+		report.setText(text);
 		Timer timer = new Timer(4000, event -> report.setText(COPY_REPORT));
 		timer.setRepeats(false);
 		timer.start();
