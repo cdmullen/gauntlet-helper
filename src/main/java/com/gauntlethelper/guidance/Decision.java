@@ -79,92 +79,44 @@ final class Decision
 	final TileObject sceptreDoor;
 
 	/** The task is an object to use (null for a walking waypoint), its kind and the path to it. */
-	static Decision task(TileObject target, ObjectKind kind, List<Point> path)
-	{
-		return builder().target(target).kind(kind).path(path).build();
-	}
+	static Decision task(TileObject target, ObjectKind kind, List<Point> path) { return builder().target(target).kind(kind).path(path).build(); }
 
 	/** The task is an enemy to fight, with the path to it. */
-	static Decision fight(NPC enemy, List<Point> path)
-	{
-		return builder().enemy(enemy).path(path).build();
-	}
+	static Decision fight(NPC enemy, List<Point> path) { return builder().enemy(enemy).path(path).build(); }
 
 	/** The task is a ground pile to pick up, with the path to it. */
-	static Decision pickup(WorldPoint ground, List<Point> path)
-	{
-		return builder().ground(ground).path(path).build();
-	}
+	static Decision pickup(WorldPoint ground, List<Point> path) { return builder().ground(ground).path(path).build(); }
 
 	/**
 	 * The task is walking toward a room, with its route built in publish. With no room route the instruction still shows
 	 * and no route is drawn, so a step that shouldn't hold the instruction checks TickContext.canWalkTo first.
 	 */
-	static Decision walkTo(Point room, String instruction)
-	{
-		return builder().room(room).instruction(instruction).build();
-	}
+	static Decision walkTo(Point room, String instruction) { return builder().room(room).instruction(instruction).build(); }
 
-	Decision withGuidancePaused()
-	{
-		return toBuilder().guidancePaused(true).build();
-	}
+	Decision withGuidancePaused() { return toBuilder().guidancePaused(true).build(); }
 
-	Decision withGatherPrefix(String prefix)
-	{
-		return toBuilder().gatherPrefix(prefix).build();
-	}
+	Decision withGatherPrefix(String prefix) { return toBuilder().gatherPrefix(prefix).build(); }
 
-	Decision withInstruction(String text)
-	{
-		return toBuilder().instruction(text).build();
-	}
+	Decision withInstruction(String text) { return toBuilder().instruction(text).build(); }
 
 	/** Next shows this after-kill move; null leaves Next as it is. */
-	Decision withAfterKill(DemiHunt.AfterKill move)
-	{
-		return toBuilder().afterKill(move).build();
-	}
+	Decision withAfterKill(DemiHunt.AfterKill move) { return toBuilder().afterKill(move).build(); }
 
-	Decision withNextPickup(String label)
-	{
-		return toBuilder().nextPickupLabel(label).build();
-	}
+	Decision withNextPickup(String label) { return toBuilder().nextPickupLabel(label).build(); }
 
-	Decision withSpaceReturnLatched()
-	{
-		return toBuilder().spaceReturnLatched(true).build();
-	}
+	Decision withSpaceReturnLatched() { return toBuilder().spaceReturnLatched(true).build(); }
 
-	Decision withOuterRoomChecked()
-	{
-		return toBuilder().outerRoomChecked(true).build();
-	}
+	Decision withOuterRoomChecked() { return toBuilder().outerRoomChecked(true).build(); }
 
-	Decision withTripTeleport()
-	{
-		return toBuilder().tripTeleport(true).build();
-	}
+	Decision withTripTeleport() { return toBuilder().tripTeleport(true).build(); }
 
-	Decision withStaffReturnEnded()
-	{
-		return toBuilder().staffReturnEnded(true).build();
-	}
+	Decision withStaffReturnEnded() { return toBuilder().staffReturnEnded(true).build(); }
 
 	/** The walk's text is replaced by this once publish has walked it. */
-	Decision withFinalInstruction(String text)
-	{
-		return toBuilder().finalInstruction(text).build();
-	}
+	Decision withFinalInstruction(String text) { return toBuilder().finalInstruction(text).build(); }
 
 	/** This task recovers a sceptre, drawn in the recovery blue, and the Light door it replaces stays as Next. */
-	Decision withSceptreRecovery(TileObject door)
-	{
-		return toBuilder().sceptreDoor(door).build();
-	}
+	Decision withSceptreRecovery(TileObject door) { return toBuilder().sceptreDoor(door).build(); }
 
-	Decision withOpeningEnded(boolean settled)
-	{
-		return toBuilder().openingEnded(true).staffSettled(settled).build();
-	}
+	Decision withOpeningEnded(boolean settled) { return toBuilder().openingEnded(true).staffSettled(settled).build(); }
 }

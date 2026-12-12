@@ -33,17 +33,11 @@ import com.gauntlethelper.game.*;
 import java.util.*;
 import lombok.*;
 import static net.runelite.api.gameval.ItemID.*;
-import static net.runelite.api.gameval.ItemID.GAUNTLET_BARK_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_CRYSTAL_SHARD_CRUSHED_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_CRYSTAL_SHARD_HM;
-import static net.runelite.api.gameval.ItemID.GAUNTLET_FIBRE_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_GENERIC_COMPONENT_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_HERB_HM;
-import static net.runelite.api.gameval.ItemID.GAUNTLET_MAGIC_COMPONENT_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_MAGIC_T1_HM;
-import static net.runelite.api.gameval.ItemID.GAUNTLET_MAGIC_T2_HM;
-import static net.runelite.api.gameval.ItemID.GAUNTLET_MAGIC_T3_HM;
-import static net.runelite.api.gameval.ItemID.GAUNTLET_ORE_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_VIAL_EMPTY_HM;
 
 /**
@@ -90,6 +84,10 @@ public final class Requirements
 		/** Inventory is full with nothing craftable: make space, keeping needed items. */
 		MAKE_SPACE
 	}
+
+	/** The rows besides armor and gathering that the food gates wait for: weapons, potions, the fish quota and the potion inputs. */
+	private static final Requirement[] FINISHING = {Requirement.WEAPONS, Requirement.POTIONS, Requirement.FISH, Requirement.GRYM_LEAVES,
+			Requirement.VIALS, Requirement.DUST};
 
 	@Getter
 	private final Goals goals;
@@ -174,14 +172,7 @@ public final class Requirements
 	}
 
 	/** The server stops frame drops at three held frames/crafted weapons. */
-	public boolean canReceiveFrameDrop()
-	{
-		int total = inventory.getHeld(GAUNTLET_GENERIC_COMPONENT_HM);
-		for (WeaponType type : WeaponType.values())
-			for (Tier tier : Tier.values())
-				total += inventory.getOwned(type.getItem(tier));
-		return total < 3;
-	}
+	public boolean canReceiveFrameDrop() { return gear.craftedWeapons + inventory.getHeld(GAUNTLET_GENERIC_COMPONENT_HM) < 3; }
 
 	/** Gear counted once per plan: armor pieces, weapon tiers, the pair the plan aims for and what it still costs. */
 	static final class Gear
@@ -266,9 +257,7 @@ public final class Requirements
 			for (Tier tier : Tier.values())
 			{
 				if (inventory.getOwned(type.getItem(tier)) > 0)
-				{
 					gear.tiers.put(type, tier);
-				}
 				gear.craftedWeapons += inventory.getOwned(type.getItem(tier));
 			}
 		}
@@ -312,14 +301,10 @@ public final class Requirements
 		for (WeaponType type : gear.desired)
 		{
 			if (gear.getOwnedTier(type) == null)
-			{
 				gear.frameTarget++;
-			}
 			// July 2026: T1 free, T2 costs 50, T3 component upgrade free.
 			if (Tier.ATTUNED.isAbove(gear.getOwnedTier(type)))
-			{
 				gear.weaponShards += HomeCraftPlan.ATTUNE_SHARDS;
-			}
 		}
 
 		// A non-staff final pair can still require an attuned staff for the demi trip.
@@ -339,9 +324,8 @@ public final class Requirements
 				+ Math.max(0, supplies.batches - supplies.vials) * Recipes.SHARDS_PER_VIAL
 				+ PotionShardBudget.getShardsForDust(supplies.batches * Recipes.DUST_PER_POTION - supplies.dust);
 
-		put(Requirement.ORE, inventory.getHeld(GAUNTLET_ORE_HM), armorMaterials);
-		put(Requirement.BARK, inventory.getHeld(GAUNTLET_BARK_HM), armorMaterials);
-		put(Requirement.LINUM_TIRINUM, inventory.getHeld(GAUNTLET_FIBRE_HM), armorMaterials);
+		for (Requirement material : Requirement.MATERIALS)
+			put(material, inventory.getHeld(material.getItemId()), armorMaterials);
 		put(Requirement.SHARDS, inventory.getHeld(GAUNTLET_CRYSTAL_SHARD_HM), shards);
 		put(Requirement.FRAMES, inventory.getHeld(GAUNTLET_GENERIC_COMPONENT_HM), gear.frameTarget);
 		put(Requirement.UPGRADES, gear.upgrades, 2);
@@ -392,10 +376,7 @@ public final class Requirements
 	 * Deferred upgrades with a full bag: cooking fills no slot and the upgrades go in place, so only fish left at home want
 	 * one. A bag that holds only what the fight needs has nothing to drop for them: they stay, and the barrier is next.
 	 */
-	public boolean isFullBagHarmless()
-	{
-		return upgradesDeferred && (hasFishToCook() || storedFood == 0 || isBagOnlyForHunllef());
-	}
+	public boolean isFullBagHarmless() { return upgradesDeferred && (hasFishToCook() || storedFood == 0 || isBagOnlyForHunllef()); }
 
 	private boolean isBagOnlyForHunllef()
 	{
@@ -405,10 +386,7 @@ public final class Requirements
 		return true;
 	}
 
-	private void put(Requirement resource, int have, int target)
-	{
-		rows.put(resource, new Row(have, target));
-	}
+	private void put(Requirement resource, int have, int target) { rows.put(resource, new Row(have, target)); }
 
 	/**
 	 * The next affordable tier of the weapons HomeCraftPlan makes: the staff, and any other selected weapon once its
@@ -479,8 +457,7 @@ public final class Requirements
 		ArmorUpgrades.Step next = findNextUpgrade();
 		if (next == null || getUpgradeShardSpare() >= next.shards || getUpgradeShardSpare() + shards < next.shards)
 			return false;
-		return inventory.getHeld(GAUNTLET_ORE_HM) >= next.materials && inventory.getHeld(GAUNTLET_BARK_HM) >= next.materials
-				&& inventory.getHeld(GAUNTLET_FIBRE_HM) >= next.materials;
+		return hasMaterials(next.materials);
 	}
 
 	/**
@@ -498,18 +475,23 @@ public final class Requirements
 	/** The held shards and materials pay for this armor craft on their own. */
 	private boolean canAffordArmor(ArmorUpgrades.Step step)
 	{
-		return inventory.getHeld(GAUNTLET_ORE_HM) >= step.materials && inventory.getHeld(GAUNTLET_BARK_HM) >= step.materials
-				&& inventory.getHeld(GAUNTLET_FIBRE_HM) >= step.materials && inventory.getHeld(GAUNTLET_CRYSTAL_SHARD_HM) >= step.shards;
+		return hasMaterials(step.materials) && inventory.getHeld(GAUNTLET_CRYSTAL_SHARD_HM) >= step.shards;
+	}
+
+	/** At least this many of each material is held. */
+	private boolean hasMaterials(int quantity)
+	{
+		for (Requirement material : Requirement.MATERIALS)
+			if (inventory.getHeld(material.getItemId()) < quantity)
+				return false;
+		return true;
 	}
 
 	/**
 	 * The same plan aimed at a lower food target (FoodTargetLatch, once the attempt's quota was met). Food left at home and ground
 	 * armor credits are not carried over; callers apply them again.
 	 */
-	public Requirements withFoodTarget(int target)
-	{
-		return new Requirements(inventory, goals.withFoodTarget(target));
-	}
+	public Requirements withFoodTarget(int target) { return new Requirements(inventory, goals.withFoodTarget(target)); }
 
 	public Requirements withStoredFood(int quantity)
 	{
@@ -534,12 +516,17 @@ public final class Requirements
 		copy.craftItems.removeIf(itemId -> slots.contains(ArmorUpgrades.getSlot(itemId)));
 		List<ArmorUpgrades.Step> held = findArmorSteps();
 		List<ArmorUpgrades.Step> withGround = ArmorUpgrades.owned(inventory).withGround(slots).findSteps(getArmorGoal());
-		int materials = ArmorUpgrades.sumMaterials(held) - ArmorUpgrades.sumMaterials(withGround);
-		int shards = ArmorUpgrades.sumShards(held) - ArmorUpgrades.sumShards(withGround);
-		for (Requirement resource : Requirement.MATERIALS)
-			copy.put(resource, getRow(resource).have, getRow(resource).target - materials);
-		copy.put(Requirement.SHARDS, getRow(Requirement.SHARDS).have, getRow(Requirement.SHARDS).target - shards);
+		copy.lowerTargets(ArmorUpgrades.sumMaterials(held) - ArmorUpgrades.sumMaterials(withGround),
+				ArmorUpgrades.sumShards(held) - ArmorUpgrades.sumShards(withGround));
 		return copy;
+	}
+
+	/** Each material's target and the shards' lowered by what armor no longer needs (a Row never goes below zero). */
+	private void lowerTargets(int materials, int shards)
+	{
+		for (Requirement resource : Requirement.MATERIALS)
+			put(resource, getRow(resource).have, getRow(resource).target - materials);
+		put(Requirement.SHARDS, getRow(Requirement.SHARDS).have, getRow(Requirement.SHARDS).target - shards);
 	}
 
 	/** Deferred upgrades (time low) leave the gate: their pieces, shards and materials no longer hold back the food. */
@@ -547,11 +534,7 @@ public final class Requirements
 	{
 		boolean armor = upgradesDeferred ? findBaseArmorSteps().isEmpty() : getRow(Requirement.ARMOR).isComplete();
 		boolean gathering = upgradesDeferred ? isGatheringCompleteBesidesUpgrades() : isGatheringGearComplete();
-		return armor && getRow(Requirement.WEAPONS).isComplete()
-				&& getRow(Requirement.POTIONS).isComplete() && getRow(Requirement.FISH).isComplete()
-				&& gathering && getRow(Requirement.GRYM_LEAVES).isComplete()
-				&& getRow(Requirement.VIALS).isComplete() && getRow(Requirement.DUST).isComplete()
-				&& !isInventoryAction();
+		return armor && gathering && areComplete(FINISHING) && !isInventoryAction();
 	}
 
 	/**
@@ -561,16 +544,14 @@ public final class Requirements
 	 */
 	public boolean isOnlyFoodLeft()
 	{
-		return ArmorUpgrades.owned(inventory).withGround(groundArmor).isComplete(getArmorGoal()) && getRow(Requirement.WEAPONS).isComplete()
-				&& getRow(Requirement.POTIONS).isComplete() && getRow(Requirement.FISH).isComplete()
-				&& isGatheringGearComplete() && getRow(Requirement.GRYM_LEAVES).isComplete()
-				&& getRow(Requirement.VIALS).isComplete() && getRow(Requirement.DUST).isComplete();
+		return ArmorUpgrades.owned(inventory).withGround(groundArmor).isComplete(getArmorGoal()) && isGatheringGearComplete()
+				&& areComplete(FINISHING);
 	}
 
 	/** isGatheringGearComplete without the armor upgrades' shards and materials. */
 	private boolean isGatheringCompleteBesidesUpgrades()
 	{
-		for (Requirement resource : new Requirement[]{Requirement.ORE, Requirement.BARK, Requirement.LINUM_TIRINUM, Requirement.SHARDS})
+		for (Requirement resource : Requirement.ARMOR_INPUTS)
 			if (getRow(resource).getMissing() > 0 && !isShortOnlyForUpgrades(resource))
 				return false;
 		return getRow(Requirement.FRAMES).isComplete() && getRow(Requirement.UPGRADES).isComplete();
@@ -619,9 +600,7 @@ public final class Requirements
 		if (lostShards == 0 && lostMaterials == 0)
 			return this;
 		Requirements copy = new Requirements(this);
-		for (Requirement resource : Requirement.MATERIALS)
-			copy.put(resource, getRow(resource).have, Math.max(0, getRow(resource).target - lostMaterials));
-		copy.put(Requirement.SHARDS, getRow(Requirement.SHARDS).have, Math.max(0, getRow(Requirement.SHARDS).target - lostShards));
+		copy.lowerTargets(lostMaterials, lostShards);
 		return copy;
 	}
 
@@ -654,15 +633,9 @@ public final class Requirements
 		return upgradesDeferred && (hasFishToCook() || storedFood > 0 && isReadyForStoredFood() && inventory.getFreeSlots() > 0);
 	}
 
-	private boolean hasFishToCook()
-	{
-		return inventory.getHeld(GAUNTLET_RAW_FOOD) > 0 && inventory.getHeld(GAUNTLET_FOOD) < foodTarget;
-	}
+	private boolean hasFishToCook() { return inventory.getHeld(GAUNTLET_RAW_FOOD) > 0 && inventory.getHeld(GAUNTLET_FOOD) < foodTarget; }
 
-	private boolean isArmorUpgrade(int itemId)
-	{
-		return findArmorUpgrades().stream().anyMatch(step -> step.itemId == itemId);
-	}
+	private boolean isArmorUpgrade(int itemId) { return findArmorUpgrades().stream().anyMatch(step -> step.itemId == itemId); }
 
 	/** A gathered resource (ore, bark, linum, Grym leaves or fish) is still short, in any room. */
 	public boolean isGatheringShort()
@@ -675,9 +648,15 @@ public final class Requirements
 
 	public boolean isGatheringGearComplete()
 	{
-		return getRow(Requirement.ORE).isComplete() && getRow(Requirement.BARK).isComplete()
-				&& getRow(Requirement.LINUM_TIRINUM).isComplete() && getRow(Requirement.SHARDS).isComplete()
-				&& getRow(Requirement.FRAMES).isComplete() && getRow(Requirement.UPGRADES).isComplete();
+		return areComplete(Requirement.ARMOR_INPUTS) && getRow(Requirement.FRAMES).isComplete() && getRow(Requirement.UPGRADES).isComplete();
+	}
+
+	private boolean areComplete(Requirement... resources)
+	{
+		for (Requirement resource : resources)
+			if (!getRow(resource).isComplete())
+				return false;
+		return true;
 	}
 
 	public Row getRow(Requirement resource) { return rows.get(resource); }
@@ -692,25 +671,16 @@ public final class Requirements
 				.anyMatch(this::isShort);
 	}
 
-	public boolean hasAttunedStaff()
-	{
-		return inventory.getOwned(GAUNTLET_MAGIC_T2_HM) > 0 || inventory.getOwned(GAUNTLET_MAGIC_T3_HM) > 0;
-	}
+	public boolean hasAttunedStaff() { return WeaponType.STAFF.isOwnedAtOrAbove(Tier.ATTUNED, inventory); }
 
 	/**
 	 * Any staff tier is owned. A basic staff is enough for the demi hunt: when the first home visit's shards don't
 	 * cover the attuned upgrade, it waits for a home visit that happens anyway, normally funded by the demis' drops.
 	 */
-	public boolean hasStaff()
-	{
-		return inventory.getOwned(GAUNTLET_MAGIC_T1_HM) > 0 || hasAttunedStaff();
-	}
+	public boolean hasStaff() { return WeaponType.STAFF.isOwnedAtOrAbove(Tier.BASIC, inventory); }
 
 	/** A staff is owned or its frame is held, so the first home visit can leave with one. */
-	public boolean isStaffInHand()
-	{
-		return hasStaff() || inventory.getHeld(GAUNTLET_GENERIC_COMPONENT_HM) > 0;
-	}
+	public boolean isStaffInHand() { return hasStaff() || inventory.getHeld(GAUNTLET_GENERIC_COMPONENT_HM) > 0; }
 
 	public boolean needsStaffOrb() { return goals.isStaffRequired() && !hasStaffUpgrade(); }
 
@@ -736,26 +706,17 @@ public final class Requirements
 		return goals.isStaffRequired() && goals.getSelection().size() < 2 && !hasUpgrade(WeaponType.BOW) && !hasUpgrade(WeaponType.HALBERD);
 	}
 
-	public boolean hasStaffUpgrade()
-	{
-		return inventory.getHeld(GAUNTLET_MAGIC_COMPONENT_HM) > 0 || inventory.getOwned(GAUNTLET_MAGIC_T3_HM) > 0;
-	}
+	public boolean hasStaffUpgrade() { return hasUpgrade(WeaponType.STAFF); }
 	public boolean isStaffRequired() { return goals.isStaffRequired(); }
 	public WeaponPair getWeaponPair() { return goals.getWeaponPair(); }
 	public Set<WeaponType> getSelection() { return goals.getSelection(); }
-	public boolean needsOpeningStaff()
-	{
-		return gear.desired.contains(WeaponType.STAFF) || !getRow(Requirement.UPGRADES).isComplete();
-	}
+	public boolean needsOpeningStaff() { return gear.desired.contains(WeaponType.STAFF) || !getRow(Requirement.UPGRADES).isComplete(); }
 	public boolean isFoodCapped() { return goals.getFoodTarget() > foodCap; }
 
 	public int getLeafTarget() { return goals.getLeafTarget(); }
 	public int getCraftedPotions() { return goals.getCraftedPotions(); }
 	public List<WeaponType> getDesiredWeaponTypes() { return gear.desired; }
-	public boolean hasUpgrade(WeaponType type)
-	{
-		return inventory.getHeld(type.getComponent()) > 0 || inventory.getOwned(type.getPerfected()) > 0;
-	}
+	public boolean hasUpgrade(WeaponType type) { return inventory.getHeld(type.getComponent()) > 0 || inventory.getOwned(type.getPerfected()) > 0; }
 
 	public Set<WeaponType> getMissingUpgrades()
 	{
@@ -787,10 +748,7 @@ public final class Requirements
 	}
 
 	/** The whole home visit's crafts, in bowl order, from the current holdings. */
-	public HomeCraftPlan computeHomeCrafts()
-	{
-		return computeHomeCrafts(inventory);
-	}
+	public HomeCraftPlan computeHomeCrafts() { return computeHomeCrafts(inventory); }
 
 	private HomeCraftPlan computeHomeCrafts(Inventory holdings)
 	{
@@ -800,10 +758,7 @@ public final class Requirements
 	}
 
 	/** The home visit's crafts still short of a slot once these items are dropped. */
-	public int countCraftsWaitingAfterDrops(Map<Integer, Integer> drops)
-	{
-		return computeHomeCrafts(inventory.without(drops)).countWaitingForSpace();
-	}
+	public int countCraftsWaitingAfterDrops(Map<Integer, Integer> drops) { return computeHomeCrafts(inventory.without(drops)).countWaitingForSpace(); }
 
 	public boolean canCraft() { return !craftItems.isEmpty(); }
 
@@ -831,17 +786,12 @@ public final class Requirements
 			List<ArmorUpgrades.Step> steps = ArmorUpgrades.owned(inventory).withGround(groundArmor).findSteps(getArmorGoal());
 			return steps.stream().anyMatch(step -> step.itemId == itemId);
 		}
-		for (WeaponType type : WeaponType.values())
-			for (Tier tier : Tier.values())
-			{
-				if (itemId != type.getItem(tier))
-					continue;
-				boolean wanted = gear.desired.contains(type) || (type == WeaponType.STAFF && tier != Tier.PERFECTED && needsOpeningStaff());
-				for (Tier owned = tier; owned != null && wanted; owned = owned.getNext())
-					wanted = inventory.getOwned(type.getItem(owned)) == 0;
-				return wanted;
-			}
-		return false;
+		WeaponType type = WeaponType.ofItem(itemId);
+		if (type == null)
+			return false;
+		Tier tier = type.getTier(itemId);
+		boolean wanted = gear.desired.contains(type) || (type == WeaponType.STAFF && tier != Tier.PERFECTED && needsOpeningStaff());
+		return wanted && !type.isOwnedAtOrAbove(tier, inventory);
 	}
 
 	/**
@@ -861,10 +811,7 @@ public final class Requirements
 
 	public boolean needsWater() { return needsWater; }
 	/** Raw or cooked paddlefish held: the range has a cook or drop job at home. */
-	public boolean hasFish()
-	{
-		return inventory.getHeld(GAUNTLET_RAW_FOOD) > 0 || inventory.getHeld(GAUNTLET_FOOD) > 0;
-	}
+	public boolean hasFish() { return inventory.getHeld(GAUNTLET_RAW_FOOD) > 0 || inventory.getHeld(GAUNTLET_FOOD) > 0; }
 	public boolean isInventoryAction() { return inventoryAction != InventoryAction.NONE; }
 	/** The current task is making inventory space (full, nothing craftable); home drop cues may then apply. */
 	public boolean needsInventorySpace() { return inventoryAction == InventoryAction.MAKE_SPACE; }

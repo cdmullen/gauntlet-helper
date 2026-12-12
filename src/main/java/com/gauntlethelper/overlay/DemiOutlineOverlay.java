@@ -75,7 +75,7 @@ public class DemiOutlineOverlay extends Overlay
 			for (NPC npc : view.npcs())
 			{
 				EnemyType type = npc.isDead() ? null : EnemyType.fromNpcId(npc.getId());
-				Polygon tile = type == null || !type.isDemiBoss() ? null : computeTrueTile(view, npc);
+				Polygon tile = type == null || !type.isDemiBoss() ? null : computeTrueTile(client, view, npc);
 				if (tile == null)
 					continue;
 				Color color = getColor(config, type);
@@ -91,8 +91,8 @@ public class DemiOutlineOverlay extends Overlay
 		return null;
 	}
 
-	/** The server-side footprint, as for Hunllef's tile; the drawn tile when the world area is unknown. */
-	private Polygon computeTrueTile(WorldView view, NPC npc)
+	/** The server-side footprint, as for Hunllef's tile (BossTileOverlay); the drawn tile when the world area is unknown. */
+	static Polygon computeTrueTile(Client client, WorldView view, NPC npc)
 	{
 		WorldArea area = npc.getWorldArea();
 		LocalPoint corner = area == null ? null : LocalPoint.fromWorld(view, area.toWorldPoint());

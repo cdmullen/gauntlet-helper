@@ -92,15 +92,9 @@ public final class AttemptClock
 	}
 
 	/** 0.6 s per tick left, rounded down as the game shows it. */
-	private int predictSeconds()
-	{
-		return countTicks() * 3 / 5;
-	}
+	private int predictSeconds() { return countTicks() * 3 / 5; }
 
-	private int countTicks()
-	{
-		return Math.max(0, anchorTicksLeft - Math.max(0, tick - anchorTick));
-	}
+	private int countTicks() { return Math.max(0, anchorTicksLeft - Math.max(0, tick - anchorTick)); }
 
 	private static int parse(String text)
 	{

@@ -150,10 +150,7 @@ public final class GauntletMap
 		return roomList;
 	}
 
-	public Point getRelative(GauntletRoom room)
-	{
-		return new Point(room.getColumn() - startIndex % SIZE, startIndex / SIZE - room.getRow());
-	}
+	public Point getRelative(GauntletRoom room) { return new Point(room.getColumn() - startIndex % SIZE, startIndex / SIZE - room.getRow()); }
 
 	public void discover(Point relative)
 	{
@@ -173,17 +170,24 @@ public final class GauntletMap
 			room.visit();
 	}
 
-	public void recordResource(Point relative, WorldPoint at, ObjectKind kind, boolean active, int tick)
+	/** The room at relative once discovered, else null: only a discovered room records what is observed in it. */
+	private GauntletRoom findDiscovered(Point relative)
 	{
 		GauntletRoom room = getRoom(relative);
-		if (room != null && room.isDiscovered())
+		return room != null && room.isDiscovered() ? room : null;
+	}
+
+	public void recordResource(Point relative, WorldPoint at, ObjectKind kind, boolean active, int tick)
+	{
+		GauntletRoom room = findDiscovered(relative);
+		if (room != null)
 			room.recordResource(at, kind, active, tick);
 	}
 
 	public void recordFacility(Point relative, WorldPoint at, ObjectKind kind)
 	{
-		GauntletRoom room = getRoom(relative);
-		if (room != null && room.isDiscovered())
+		GauntletRoom room = findDiscovered(relative);
+		if (room != null)
 			room.recordFacility(at, kind);
 	}
 
@@ -212,7 +216,7 @@ public final class GauntletMap
 		GauntletRoom from = getRoom(relative);
 		if (from == null)
 			return;
-		GauntletRoom to = getRoom(new Point(relative.getX() + direction.getDx(), relative.getY() + direction.getDy()));
+		GauntletRoom to = getRoom(direction.getNeighbor(relative));
 		if (to == null)
 			return;
 		if (from.isHunllefRoom() || to.isHunllefRoom())
@@ -224,14 +228,9 @@ public final class GauntletMap
 		if (previous != state)
 		{
 			from.setConnection(direction, state);
-			to.setConnection(getOpposite(direction), state);
+			to.setConnection(direction.getOpposite(), state);
 			revision++;
 		}
-	}
-
-	private static GauntletRoom.Direction getOpposite(GauntletRoom.Direction d)
-	{
-		return GauntletRoom.Direction.values()[(d.ordinal() + 2) % 4];
 	}
 
 	public void beginEnemyObservation()
@@ -242,8 +241,8 @@ public final class GauntletMap
 
 	public void completeObservation(Point relative, int tick)
 	{
-		GauntletRoom room = getRoom(relative);
-		if (room != null && room.isDiscovered())
+		GauntletRoom room = findDiscovered(relative);
+		if (room != null)
 			room.completeObservation(tick);
 	}
 
@@ -260,9 +259,9 @@ public final class GauntletMap
 
 	public void observeEnemy(Object identity, int npcIndex, int npcId, Point relative, WorldPoint at, boolean dead, int tick)
 	{
-		GauntletRoom room = getRoom(relative);
+		GauntletRoom room = findDiscovered(relative);
 		EnemyType type = EnemyType.fromNpcId(npcId);
-		if (room == null || !room.isDiscovered() || at == null || type == null)
+		if (room == null || at == null || type == null)
 			return;
 		Long key = enemyIdentities.get(identity);
 		GauntletRoom.Enemy previous = key == null ? null : findEnemy(key);
@@ -270,12 +269,11 @@ public final class GauntletMap
 		{
 			Long indexed = enemyIndices.get(npcIndex);
 			GauntletRoom.Enemy candidate = indexed == null ? null : findEnemy(indexed);
-			if (candidate != null && candidate.isAlive() && !candidate.isVisible() && candidate.getType() == type && candidate.getLocation().equals(at))
+			if (candidate != null && isUnseenAt(candidate, type, at))
 				previous = candidate;
 			if (previous == null)
 				for (GauntletRoom.Enemy candidateAtTile : room.getEnemies())
-					if (candidateAtTile.isAlive() && !candidateAtTile.isVisible() && candidateAtTile.getType() == type
-							&& candidateAtTile.getLocation().equals(at))
+					if (isUnseenAt(candidateAtTile, type, at))
 					{
 						previous = candidateAtTile;
 						break;
@@ -293,20 +291,21 @@ public final class GauntletMap
 		enemyIndices.put(npcIndex, key);
 	}
 
-	public void markEnemyDead(Object identity, int tick)
+	/** A remembered living enemy, not seen this observation, of this type on this tile: an unloaded enemy coming back. */
+	private static boolean isUnseenAt(GauntletRoom.Enemy enemy, EnemyType type, WorldPoint at)
 	{
-		Long key = enemyIdentities.get(identity);
-		if (key == null)
-			return;
-		for (GauntletRoom room : getRooms())
-		{
-			GauntletRoom.Enemy enemy = room.findEnemy(key);
-			if (enemy != null)
-				room.putEnemy(enemy.withState(GauntletRoom.EnemyState.DEFEATED, enemy.isVisible(), tick));
-		}
+		return enemy.isAlive() && !enemy.isVisible() && enemy.getType() == type && enemy.getLocation().equals(at);
 	}
 
-	public void markEnemyUnloaded(Object identity)
+	public void markEnemyDead(Object identity, int tick)
+	{
+		updateEnemy(identity, enemy -> enemy.withState(GauntletRoom.EnemyState.DEFEATED, enemy.isVisible(), tick));
+	}
+
+	public void markEnemyUnloaded(Object identity) { updateEnemy(identity, enemy -> enemy.withState(enemy.getState(), false, enemy.getObservedTick())); }
+
+	/** Replaces the remembered enemy with this identity, in whichever room holds it. */
+	private void updateEnemy(Object identity, UnaryOperator<GauntletRoom.Enemy> update)
 	{
 		Long key = enemyIdentities.get(identity);
 		if (key == null)
@@ -315,7 +314,7 @@ public final class GauntletMap
 		{
 			GauntletRoom.Enemy enemy = room.findEnemy(key);
 			if (enemy != null)
-				room.putEnemy(enemy.withState(enemy.getState(), false, enemy.getObservedTick()));
+				room.putEnemy(update.apply(enemy));
 		}
 	}
 
@@ -324,8 +323,8 @@ public final class GauntletMap
 		Map<GauntletRoom, List<GroundLoot.Entry>> grouped = new HashMap<>();
 		for (GroundLoot.Entry entry : entries)
 		{
-			GauntletRoom room = getRoom(roomAt.apply(entry.point));
-			if (room != null && room.isDiscovered())
+			GauntletRoom room = findDiscovered(roomAt.apply(entry.point));
+			if (room != null)
 				grouped.computeIfAbsent(room, r -> new ArrayList<>()).add(entry);
 		}
 		for (GauntletRoom room : getRooms())
@@ -334,10 +333,7 @@ public final class GauntletMap
 
 	/** Known-room paths allow an unknown/unlit final room only; geometry always stays inside the grid. */
 	public List<Point> findPath(Point from, Point to) { return findPath(from, to, p -> true); }
-	public List<Point> findPath(Point from, Point to, Predicate<Point> firstStep)
-	{
-		return findPath(from, to, false, firstStep);
-	}
+	public List<Point> findPath(Point from, Point to, Predicate<Point> firstStep) { return findPath(from, to, false, firstStep); }
 
 	private List<Point> findPath(Point from, Point to, boolean crossUnopened, Predicate<Point> firstStep)
 	{
@@ -346,9 +342,29 @@ public final class GauntletMap
 			return Collections.emptyList();
 		// Fewest rooms first; among equally short routes, the one with fewest unopened steps, so a tie through an
 		// unlit side room doesn't hide the far door of a just-lit empty room.
+		return searchPath(from, reached -> reached.equals(to), firstStep, (reached, next, connection, neighbor) ->
+		{
+			boolean unopened = isUnopened(connection, neighbor);
+			if (connection == GauntletRoom.Connection.HUNLLEF_BARRIER || !crossUnopened && !next.equals(to) && unopened)
+				return -1;
+			return ROOM_STEP_COST + (unopened ? 1 : 0);
+		});
+	}
+
+	/** A room step's cost in a path search, or -1 when the search never takes that step. */
+	private interface StepCost
+	{
+		int apply(Point reached, Point next, GauntletRoom.Connection connection, GauntletRoom neighbor);
+	}
+
+	/**
+	 * The cheapest route from from to the first room that isEnd accepts, by stepCost; equal routes resolve in
+	 * breadth-first order (QueuedRoom.ORDER). Empty when none is reached.
+	 */
+	private List<Point> searchPath(Point from, Predicate<Point> isEnd, Predicate<Point> firstStep, StepCost stepCost)
+	{
 		Map<Point, Point> previous = new HashMap<>();
 		Map<Point, Integer> costs = new HashMap<>();
-		// Equal routes resolve in breadth-first order (QueuedRoom.ORDER).
 		PriorityQueue<QueuedRoom> queue = new PriorityQueue<>(QueuedRoom.ORDER);
 		int order = 0;
 		costs.put(from, 0);
@@ -360,20 +376,19 @@ public final class GauntletMap
 			Point reached = queue.remove().point;
 			if (!done.add(reached))
 				continue;
-			if (reached.equals(to))
+			if (isEnd.test(reached))
 				return buildPath(reached, previous);
 			GauntletRoom room = getRoom(reached);
 			for (GauntletRoom.Direction d : GauntletRoom.Direction.values())
 			{
-				Point next = new Point(reached.getX() + d.getDx(), reached.getY() + d.getDy());
+				Point next = d.getNeighbor(reached);
 				GauntletRoom neighbor = findSearchNeighbor(from, reached, next, done, firstStep);
 				if (neighbor == null)
 					continue;
-				GauntletRoom.Connection connection = room.getConnection(d);
-				boolean unopened = !neighbor.isDiscovered() || connection == GauntletRoom.Connection.UNLIT;
-				if (connection == GauntletRoom.Connection.HUNLLEF_BARRIER || !crossUnopened && !next.equals(to) && unopened)
+				int step = stepCost.apply(reached, next, room.getConnection(d), neighbor);
+				if (step < 0)
 					continue;
-				int cost = costs.get(reached) + ROOM_STEP_COST + (unopened ? 1 : 0);
+				int cost = costs.get(reached) + step;
 				if (costs.containsKey(next) && costs.get(next) <= cost)
 					continue;
 				costs.put(next, cost);
@@ -382,6 +397,15 @@ public final class GauntletMap
 			}
 		}
 		return Collections.emptyList();
+	}
+
+	/** The connection from a room to the room next to it. */
+	private GauntletRoom.Connection getConnection(Point from, Point to) { return getRoom(from).getConnection(GauntletRoom.Direction.between(from, to)); }
+
+	/** A step into an undiscovered room or through an unlit door. */
+	private static boolean isUnopened(GauntletRoom.Connection connection, GauntletRoom neighbor)
+	{
+		return !neighbor.isDiscovered() || connection == GauntletRoom.Connection.UNLIT;
 	}
 
 	/** The rooms from a path search's start to end, walking back through the search's previous-room links. */
@@ -415,24 +439,13 @@ public final class GauntletMap
 		for (int i = 1; i < route.size(); i++)
 		{
 			Point previous = route.get(i - 1), step = route.get(i);
-			if (!getRoom(step).isDiscovered() || getRoom(previous).getConnection(getDirection(previous, step)) == GauntletRoom.Connection.UNLIT)
+			if (isUnopened(getConnection(previous, step), getRoom(step)))
 				return false;
 		}
 		return true;
 	}
 
-	private static GauntletRoom.Direction getDirection(Point from, Point to)
-	{
-		return to.getX() > from.getX() ? GauntletRoom.Direction.EAST
-				: to.getX() < from.getX() ? GauntletRoom.Direction.WEST
-				: to.getY() > from.getY() ? GauntletRoom.Direction.NORTH
-				: GauntletRoom.Direction.SOUTH;
-	}
-
-	public List<Point> findExplorationPath(Point from, Point to, Predicate<Point> firstStep)
-	{
-		return findPath(from, to, true, firstStep);
-	}
+	public List<Point> findExplorationPath(Point from, Point to, Predicate<Point> firstStep) { return findPath(from, to, true, firstStep); }
 
 	public SearchTarget buildSearchTarget(Point from, Point destination, Predicate<Point> firstStep, String label)
 	{
@@ -451,7 +464,7 @@ public final class GauntletMap
 		for (int i = 1; i < exploration.size(); i++)
 		{
 			Point previous = exploration.get(i - 1), step = exploration.get(i);
-			if (!getRoom(step).isDiscovered() || getRoom(previous).getConnection(getDirection(previous, step)) == GauntletRoom.Connection.UNLIT)
+			if (isUnopened(getConnection(previous, step), getRoom(step)))
 				return step;
 		}
 		return exploration.get(exploration.size() - 1);
@@ -507,42 +520,17 @@ public final class GauntletMap
 		GauntletRoom start = getRoom(from);
 		if (start == null || start.isHunllefRoom())
 			return Collections.emptyList();
-		Map<Point, Point> previous = new HashMap<>();
-		Map<Point, Integer> costs = new HashMap<>();
-		PriorityQueue<QueuedRoom> queue = new PriorityQueue<>(QueuedRoom.ORDER);
-		int order = 0;
-		costs.put(from, 0);
-		queue.add(new QueuedRoom(from, 0, order++));
-		previous.put(from, null);
-		Set<Point> done = new HashSet<>();
-		while (!queue.isEmpty())
+		Predicate<Point> isEnd = reached ->
 		{
-			Point reached = queue.remove().point;
-			if (!done.add(reached))
-				continue;
 			GauntletRoom room = getRoom(reached);
-			if (target.test(room) && !room.isHunllefRoom() && !room.isDiscovered())
-				return buildPath(reached, previous);
-			for (GauntletRoom.Direction d : GauntletRoom.Direction.values())
-			{
-				Point next = new Point(reached.getX() + d.getDx(), reached.getY() + d.getDy());
-				GauntletRoom neighbor = findSearchNeighbor(from, reached, next, done, firstStep);
-				if (neighbor == null)
-					continue;
-				GauntletRoom.Connection connection = room.getConnection(d);
-				boolean unopened = !neighbor.isDiscovered() || connection == GauntletRoom.Connection.UNLIT;
-				if (connection == GauntletRoom.Connection.HUNLLEF_BARRIER || unopened && neighbor.isPerimeter())
-					continue;
-				int cost = costs.get(reached) + getInnerStepCost(connection, neighbor)
-						+ (reached.equals(from) ? Math.min(999, Math.max(0, firstTiles.applyAsInt(next))) : 0);
-				if (costs.containsKey(next) && costs.get(next) <= cost)
-					continue;
-				costs.put(next, cost);
-				previous.put(next, reached);
-				queue.add(new QueuedRoom(next, cost, order++));
-			}
-		}
-		return Collections.emptyList();
+			return target.test(room) && !room.isHunllefRoom() && !room.isDiscovered();
+		};
+		return searchPath(from, isEnd, firstStep, (reached, next, connection, neighbor) ->
+		{
+			if (connection == GauntletRoom.Connection.HUNLLEF_BARRIER || isUnopened(connection, neighbor) && neighbor.isPerimeter())
+				return -1;
+			return getInnerStepCost(connection, neighbor) + (reached.equals(from) ? Math.min(999, Math.max(0, firstTiles.applyAsInt(next))) : 0);
+		});
 	}
 
 	/** A findRingPath or findInteriorPath result's cost, walking left out: two paths that tie differ only in firstTiles. */
@@ -550,14 +538,13 @@ public final class GauntletMap
 	{
 		int cost = 0;
 		for (int i = 1; i < path.size(); i++)
-			cost += getInnerStepCost(getRoom(path.get(i - 1)).getConnection(getDirection(path.get(i - 1), path.get(i))), getRoom(path.get(i)));
+			cost += getInnerStepCost(getConnection(path.get(i - 1), path.get(i)), getRoom(path.get(i)));
 		return cost;
 	}
 
 	private static int getInnerStepCost(GauntletRoom.Connection connection, GauntletRoom neighbor)
 	{
-		boolean unopened = !neighbor.isDiscovered() || connection == GauntletRoom.Connection.UNLIT;
-		return RING_ROOM_COST + (unopened ? RING_LIGHT_COST : 0) + (neighbor.isPerimeter() ? RING_EDGE_COST : 0);
+		return RING_ROOM_COST + (isUnopened(connection, neighbor) ? RING_LIGHT_COST : 0) + (neighbor.isPerimeter() ? RING_EDGE_COST : 0);
 	}
 
 	/** Observed living demis first, then four guaranteed rooms, then other perimeter rooms.

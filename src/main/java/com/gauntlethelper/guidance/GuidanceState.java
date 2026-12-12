@@ -132,6 +132,13 @@ public final class GuidanceState
 		this.path = path;
 	}
 
+	/** Sets the room tours and exits aim at and the map shows, and whether it is a walk's destination (goalIsWalk). */
+	void setInspectionGoal(Point room, boolean walk)
+	{
+		inspectionGoal = room;
+		goalIsWalk = walk;
+	}
+
 	/** Sets the routed object and its kind; the path is set separately (or kept). */
 	void setTarget(TileObject object, ObjectKind kind)
 	{

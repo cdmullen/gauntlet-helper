@@ -83,17 +83,11 @@ public class MinimapOverlay extends Overlay
 	public Dimension render(Graphics2D graphics)
 	{
 		if (!plugin.arePrepCuesAllowed())
-		{
 			return null;
-		}
 		if (config.showDemiBossMinimapIcons())
-		{
 			drawDemiIcons(graphics);
-		}
 		if (!config.showMinimapMarkers())
-		{
 			return null;
-		}
 		drawRoute(graphics);
 		drawRoomIcons(graphics);
 		Requirements plan = plugin.getPlan();
@@ -101,19 +95,13 @@ public class MinimapOverlay extends Overlay
 		{
 			TileObject object = entry.getKey();
 			if (!guidance.isActive(object, entry.getValue()))
-			{
 				continue;
-			}
 			Point point = Perspective.localToMinimap(client, object.getLocalLocation());
 			if (point == null)
-			{
 				continue;
-			}
 			Requirement resource = entry.getValue().resource;
 			if (ResourceVisibility.isMinimapVisible(resource, plan, config))
-			{
 				drawResourceIcon(graphics, resource, point);
-			}
 		}
 		return null;
 	}

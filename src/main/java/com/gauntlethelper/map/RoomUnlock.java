@@ -46,15 +46,11 @@ public final class RoomUnlock
 	public static boolean canLight(int id, String[] actions)
 	{
 		if (!isNode(id) || actions == null)
-		{
 			return false;
-		}
 		for (String action : actions)
 		{
 			if ("Light".equalsIgnoreCase(action))
-			{
 				return true;
-			}
 		}
 		return false;
 	}

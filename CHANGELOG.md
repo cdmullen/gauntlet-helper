@@ -5,6 +5,7 @@
 ### Changes
 
 - The guide does about 60% less work every game tick; nothing it shows has changed.
+- Smaller, simpler code under the hood. Guidance, overlays, settings and the Performance section work as in 1.3.1.
 
 ## 1.3.1
 

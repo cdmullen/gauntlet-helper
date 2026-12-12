@@ -29,11 +29,9 @@
 package com.gauntlethelper.record;
 
 import com.gauntlethelper.config.*;
-import java.awt.*;
 import java.util.*;
-import java.util.List;
-import java.util.function.*;
 import lombok.*;
+import net.runelite.client.config.*;
 
 /**
  * One tick of attempt-recorder data, built on the client thread from plain values. Values are compared with the
@@ -91,17 +89,13 @@ public final class AttemptFrame
 					continue;
 				}
 				if (run > 0)
-				{
 					text.append(value).append('*').append(run).append(',');
-				}
 				value = flag;
 				run = 1;
 			}
 		}
 		if (run > 0)
-		{
 			text.append(value).append('*').append(run);
-		}
 		return text.toString();
 	}
 
@@ -168,117 +162,20 @@ public final class AttemptFrame
 	}
 
 	/**
-	 * Every setting as ConfigManager stores it (colors as ARGB integers, enums by name), keyed by keyName. Each
-	 * setting is listed by hand, so a new setting needs a line here.
+	 * Every setting as ConfigManager stores it (colors as ARGB integers, enums by name), keyed by keyName. The client
+	 * stores each setting's default when the plugin loads, so a setting never changed is there too.
 	 */
-	public static Map<String, String> readConfigValues(GauntletHelperConfig config)
+	public static Map<String, String> readConfigValues(ConfigManager manager, GauntletHelperConfig config)
 	{
 		Map<String, String> values = new TreeMap<>();
-		add(values, "weaponPair", config::weaponPair);
-		add(values, "armorGoal", config::armorGoal);
-		add(values, "paddlefishTarget", config::paddlefishTarget);
-		add(values, "grymLeafTarget", config::grymLeafTarget);
-		add(values, "showTasksOverlay", config::showTasksOverlay);
-		add(values, "showNextTask", config::showNextTask);
-		add(values, "showTaskCaptions", config::showTaskCaptions);
-		add(values, "highlightTasksClickboxes", config::highlightTasksClickboxes);
-		add(values, "useTimeAwareReturnGuidance", config::useTimeAwareReturnGuidance);
-		add(values, "returnWarningSeconds", config::returnWarningSeconds);
-		add(values, "showTimersOverlay", config::showTimersOverlay);
-		add(values, "hideTimeLeftBox", config::hideTimeLeftBox);
-		add(values, "highlightResourceNodes", config::highlightResourceNodes);
-		add(values, "hideAfterResourceTarget", config::hideAfterResourceTarget);
-		add(values, "highlightTargetedEnemies", config::highlightTargetedEnemies);
-		add(values, "highlightEnemiesTrueTiles", config::highlightEnemiesTrueTiles);
-		add(values, "highlightTargetedDemiBossesClickboxes", config::highlightTargetedDemiBossesClickboxes);
-		add(values, "highlightDemiBossesTrueTiles", config::highlightDemiBossesTrueTiles);
-		add(values, "highlightGuaranteedDemiDoors", config::highlightGuaranteedDemiDoors);
-		add(values, "darkBeastColor", config::darkBeastColor);
-		add(values, "dragonColor", config::dragonColor);
-		add(values, "bearColor", config::bearColor);
-		add(values, "highlightInventoryActions", config::highlightInventoryActions);
-		add(values, "highlightDroppableItems", config::highlightDroppableItems);
-		add(values, "highlightSingingBowlCrafting", config::highlightSingingBowlCrafting);
-		add(values, "showKeysLabelForSingingBowlRecipes", config::showKeysLabelForSingingBowlRecipes);
-		add(values, "highlightNeededGroundItems", config::highlightNeededGroundItems);
-		add(values, "reorderGroundItems", config::reorderGroundItems);
-		add(values, "showMinimapMarkers", config::showMinimapMarkers);
-		add(values, "hideCompletedResourceMinimapIcons", config::hideCompletedResourceMinimapIcons);
-		add(values, "showMinimapRouteLine", config::showMinimapRouteLine);
-		add(values, "showDemiBossMinimapIcons", config::showDemiBossMinimapIcons);
-		add(values, "showRoomMap", config::showRoomMap);
-		add(values, "gauntletMapTileSize", config::gauntletMapTileSize);
-		add(values, "gauntletMapOpacity", config::gauntletMapOpacity);
-		add(values, "showRoomMapResources", config::showRoomMapResources);
-		add(values, "hideCompletedMapResourceIcons", config::hideCompletedMapResourceIcons);
-		add(values, "highlightCurrentRoom", config::highlightCurrentRoom);
-		add(values, "showRoomMapRoute", config::showRoomMapRoute);
-		add(values, "oreTracker", config::oreTracker);
-		add(values, "barkTracker", config::barkTracker);
-		add(values, "linumTirinumTracker", config::linumTirinumTracker);
-		add(values, "shardsTracker", config::shardsTracker);
-		add(values, "framesTracker", config::framesTracker);
-		add(values, "upgradesTracker", config::upgradesTracker);
-		add(values, "grymLeavesTracker", config::grymLeavesTracker);
-		add(values, "fishTracker", config::fishTracker);
-		add(values, "hideCompletedTrackers", config::hideCompletedTrackers);
-		add(values, "currentActionColor", config::currentActionColor);
-		add(values, "nextActionColor", config::nextActionColor);
-		add(values, "trackerColor", config::trackerColor);
-		add(values, "dropSquareColor", config::dropSquareColor);
-		add(values, "equipOutlineColor", config::equipOutlineColor);
-		add(values, "fillOutlineColor", config::fillOutlineColor);
-		add(values, "mixOutlineColor", config::mixOutlineColor);
-		add(values, "grindOutlineColor", config::grindOutlineColor);
-		add(values, "oreOutlineColor", config::oreOutlineColor);
-		add(values, "phrenRootsOutlineColor", config::phrenRootsOutlineColor);
-		add(values, "linumTirinumOutlineColor", config::linumTirinumOutlineColor);
-		add(values, "grymRootOutlineColor", config::grymRootOutlineColor);
-		add(values, "fishingSpotOutlineColor", config::fishingSpotOutlineColor);
-		add(values, "blockHunllefEntryWithRawFish", config::blockHunllefEntryWithRawFish);
-		add(values, "outlineHunllefTile", config::outlineHunllefTile);
-		add(values, "colorTileByPrayer", config::colorTileByPrayer);
-		add(values, "hunllefTileOutlineWidth", config::hunllefTileOutlineWidth);
-		add(values, "hunllefOutlineColor", config::hunllefOutlineColor);
-		add(values, "hunllefFillColor", config::hunllefFillColor);
-		add(values, "outlineTornadoTile", config::outlineTornadoTile);
-		add(values, "tornadoTileOutlineWidth", config::tornadoTileOutlineWidth);
-		add(values, "tornadoOutlineColor", config::tornadoOutlineColor);
-		add(values, "tornadoFillColor", config::tornadoFillColor);
-		add(values, "showHunllefRoomTileMarkers", config::showHunllefRoomTileMarkers);
-		add(values, "hunllefRoomTileMarkerColor", config::hunllefRoomTileMarkerColor);
-		add(values, "prayerDisableProjectile", config::prayerDisableProjectile);
-		add(values, "trackPerformance", config::trackPerformance);
-		add(values, "showPerformanceOverlay", config::showPerformanceOverlay);
-		add(values, "showPerformancePanel", config::showPerformancePanel);
-		add(values, "reportWrongAttacksAsLostTicks", config::reportWrongAttacksAsLostTicks);
-		add(values, "logAttempts", config::logAttempts);
-		add(values, "keepRecordings", config::keepRecordings);
+		ConfigDescriptor descriptor = manager.getConfigDescriptor(config);
+		for (ConfigItemDescriptor item : descriptor.getItems())
+		{
+			String value = manager.getConfiguration(descriptor.getGroup().value(), item.key());
+			if (value != null)
+				values.put(item.key(), value);
+		}
 		return values;
-	}
-
-	private static void add(Map<String, String> values, String key, Supplier<Object> setting)
-	{
-		try
-		{
-			Object value = setting.get();
-			if (value instanceof Color)
-			{
-				values.put(key, Integer.toString(((Color) value).getRGB()));
-			}
-			else if (value instanceof Enum)
-			{
-				values.put(key, ((Enum<?>) value).name());
-			}
-			else if (value != null)
-			{
-				values.put(key, value.toString());
-			}
-		}
-		catch (RuntimeException e)
-		{
-			values.put(key, "?");
-		}
 	}
 
 	/** List helper for small integer tuples such as a world point. */
@@ -286,9 +183,7 @@ public final class AttemptFrame
 	{
 		List<Integer> result = new ArrayList<>(values.length);
 		for (int value : values)
-		{
 			result.add(value);
-		}
 		return result;
 	}
 }

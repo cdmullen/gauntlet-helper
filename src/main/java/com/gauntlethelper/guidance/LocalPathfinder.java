@@ -145,10 +145,7 @@ public final class LocalPathfinder
 		boolean isInside(int x, int y) { return x >= 0 && y >= 0 && x < width && y < height; }
 	}
 
-	public LocalPathfinder(int[][] flags, boolean[][] loaded, int startX, int startY)
-	{
-		this(new Walkable(flags, loaded), startX, startY);
-	}
+	public LocalPathfinder(int[][] flags, boolean[][] loaded, int startX, int startY) { this(new Walkable(flags, loaded), startX, startY); }
 
 	/**
 	 * The route from the start tile over these flags and loaded tiles. When they are the ones previous searched, its
@@ -174,9 +171,7 @@ public final class LocalPathfinder
 		distance = new short[width * height];
 		Arrays.fill(distance, (short) -1);
 		if (!isInside(startX, startY))
-		{
 			return;
-		}
 		// Tiles are queued as x * height + y; each tile enters the queue at most once.
 		int[] queue = walkable.queue;
 		int head = 0;
@@ -190,14 +185,10 @@ public final class LocalPathfinder
 			for (int i = 0; i < 8; i++)
 			{
 				if ((steps & 1 << i) == 0)
-				{
 					continue;
-				}
 				int to = from + DX[i] * height + DY[i];
 				if (distance[to] >= 0)
-				{
 					continue;
-				}
 				distance[to] = (short) (distance[from] + 1);
 				parent[to] = (byte) i;
 				queue[tail++] = to;
@@ -218,9 +209,7 @@ public final class LocalPathfinder
 		{
 			grid[x] = new int[flags[x].length];
 			for (int y = 0; y < flags[x].length; y++)
-			{
 				grid[x][y] = loaded[x][y] ? flags[x][y] : -1;
-			}
 		}
 		return grid;
 	}
@@ -260,10 +249,7 @@ public final class LocalPathfinder
 	 * The same grid searched from another tile. Routes never change after construction, so a start tile searched
 	 * recently over this grid is not searched again.
 	 */
-	LocalPathfinder routeFrom(Point point)
-	{
-		return walkable.routeFrom(point.getX(), point.getY());
-	}
+	LocalPathfinder routeFrom(Point point) { return walkable.routeFrom(point.getX(), point.getY()); }
 
 	/** Reachable interaction edges, or the precise passage waypoint. */
 	List<Point> findContacts(Goal goal)
@@ -314,15 +300,9 @@ public final class LocalPathfinder
 		/** Extra tiles charged for switching away from the door lit last update (see Routing.DOOR_SWITCH_COST). */
 		int switchCost;
 
-		int getContinuationCost(int x, int y)
-		{
-			return switchCost + getCrossing(x, y);
-		}
+		int getContinuationCost(int x, int y) { return switchCost + getCrossing(x, y); }
 
-		private int getCrossing(int x, int y)
-		{
-			return continuation == null ? 0 : Math.abs(x - continuation.getX()) + Math.abs(y - continuation.getY());
-		}
+		private int getCrossing(int x, int y) { return continuation == null ? 0 : Math.abs(x - continuation.getX()) + Math.abs(y - continuation.getY()); }
 
 		/**
 		 * Distance straight through the wall toward the room being entered (ignores sideways offset along the wall).
@@ -338,10 +318,7 @@ public final class LocalPathfinder
 			return getCrossing(x, y);
 		}
 
-		public Goal(int index, int minX, int minY, int maxX, int maxY, boolean exploration)
-		{
-			this(index, minX, minY, maxX, maxY, exploration, false);
-		}
+		public Goal(int index, int minX, int minY, int maxX, int maxY, boolean exploration) { this(index, minX, minY, maxX, maxY, exploration, false); }
 	}
 
 	/** Legal adjacent Light contact, with the intended crossing used to choose the interaction side. */
@@ -361,10 +338,7 @@ public final class LocalPathfinder
 	}
 
 	/** A walkable floor tile must be reached, rather than interacted with from next to it. */
-	public static Goal walkTo(int index, int x, int y)
-	{
-		return new Goal(index, x, y, x, y, true, true);
-	}
+	public static Goal walkTo(int index, int x, int y) { return new Goal(index, x, y, x, y, true, true); }
 
 	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 	public static final class Choice
@@ -390,9 +364,7 @@ public final class LocalPathfinder
 				{
 					int cost = getDistance(x, y);
 					if (!isContact(goal, x, y) || cost < 0)
-					{
 						continue;
-					}
 					cost += goal.getContinuationCost(x, y);
 					boolean preferWork = best != null && best.exploration && !goal.exploration;
 					boolean samePriority = best != null && best.exploration == goal.exploration;
@@ -418,9 +390,7 @@ public final class LocalPathfinder
 			for (Goal goal : goals)
 			{
 				if (!goal.exposedEntry || goal.continuation == null)
-				{
 					continue;
-				}
 				for (Point contact : findContacts(goal))
 				{
 					int total = getDistance(contact.getX(), contact.getY()) + goal.getContinuationCost(contact.getX(), contact.getY());
@@ -445,17 +415,13 @@ public final class LocalPathfinder
 			for (Goal goal : goals)
 			{
 				if (goal.continuation == null || goal.exposedEntry)
-				{
 					continue;
-				}
 				for (Point contact : findContacts(goal))
 				{
 					int continuation = goal.getDepthToContinuation(contact.getX(), contact.getY());
 					int total = getDistance(contact.getX(), contact.getY()) + goal.getContinuationCost(contact.getX(), contact.getY());
 					if (total > limit)
-					{
 						continue;
-					}
 					if (continuation < bestContinuation || (continuation == bestContinuation && (total < chosenTotal
 							|| (total == chosenTotal && isNearerDoor(goal, best)))))
 					{
@@ -475,10 +441,7 @@ public final class LocalPathfinder
 	 * A doorway's two doors often tie on cost from its inset tiles; the tie goes to the door nearer the player in a
 	 * straight line, not the one with the lower coordinates.
 	 */
-	private boolean isNearerDoor(Goal goal, Goal best)
-	{
-		return goal != best && getDoorLine(goal) < getDoorLine(best);
-	}
+	private boolean isNearerDoor(Goal goal, Goal best) { return goal != best && getDoorLine(goal) < getDoorLine(best); }
 
 	/** Squared straight-line distance from the start tile to the footprint's center, in half tiles. */
 	private int getDoorLine(Goal goal)
@@ -489,10 +452,7 @@ public final class LocalPathfinder
 	}
 
 	/** Squared straight-line distance from the start tile. */
-	int getStraightLine(int x, int y)
-	{
-		return (x - startX) * (x - startX) + (y - startY) * (y - startY);
-	}
+	int getStraightLine(int x, int y) { return (x - startX) * (x - startX) + (y - startY) * (y - startY); }
 
 	/** Path to the nearest reachable tile inside the box (lowest x, then y, on ties); empty when none is reachable. */
 	public List<Point> findPathIntoArea(int minX, int minY, int maxX, int maxY)
@@ -515,18 +475,14 @@ public final class LocalPathfinder
 	public List<Point> findPath(int x, int y)
 	{
 		if (getDistance(x, y) < 0)
-		{
 			return Collections.emptyList();
-		}
 		List<Point> result = new ArrayList<>();
 		while (true)
 		{
 			result.add(new Point(x, y));
 			int index = x * height + y;
 			if (distance[index] == 0)
-			{
 				break;
-			}
 			int step = parent[index];
 			x -= DX[step];
 			y -= DY[step];

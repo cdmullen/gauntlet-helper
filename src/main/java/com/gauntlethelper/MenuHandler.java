@@ -74,17 +74,6 @@ final class MenuHandler
 		if (!plugin.inPrep || !plugin.config.reorderGroundItems() || client.isMenuOpen())
 			return;
 		MenuEntry[] entries = client.getMenu().getMenuEntries();
-		int takes = 0;
-		for (MenuEntry entry : entries)
-		{
-			if (isGroundTake(entry))
-				takes++;
-		}
-		if (takes < 2)
-			return;
-		Map<WorldPoint, Set<Integer>> labeled = GroundLootOverlay.findLabeledLoot(plugin, plugin.config);
-		if (labeled == null || labeled.isEmpty())
-			return;
 		List<Integer> slots = new ArrayList<>();
 		List<MenuEntry> found = new ArrayList<>();
 		for (int i = 0; i < entries.length; i++)
@@ -95,6 +84,11 @@ final class MenuHandler
 				found.add(entries[i]);
 			}
 		}
+		if (found.size() < 2)
+			return;
+		Map<WorldPoint, Set<Integer>> labeled = GroundLootOverlay.findLabeledLoot(plugin, plugin.config);
+		if (labeled == null || labeled.isEmpty())
+			return;
 		List<MenuEntry> ordered = GroundLootOverlay.putNeededTakeOnTop(found, entry -> isTakenFirst(labeled, entry));
 		boolean moved = false;
 		for (int i = 0; i < slots.size(); i++)

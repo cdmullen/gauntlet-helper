@@ -64,10 +64,7 @@ final class HomeSpace
 	}
 
 	/** The crystal just left the inventory; plan is the one from before, still holding it. */
-	void observeCrystalUsed(Requirements plan)
-	{
-		landingAtRange = HomeReturns.isStorageFirst(plan, new HomeVisit(plan));
-	}
+	void observeCrystalUsed(Requirements plan) { landingAtRange = HomeReturns.isStorageFirst(plan, new HomeVisit(plan)); }
 
 	boolean isTeleportWorthwhile()
 	{
@@ -82,13 +79,7 @@ final class HomeSpace
 		int x = spawn.getX() - view.getBaseX(), y = spawn.getY() - view.getBaseY();
 		LocalPathfinder.Choice walking = known.chooseNearest(bowls), arrival = known.routeFrom(new Point(x, y)).chooseNearest(bowls);
 		GauntletRoom home = guidance.gauntletMap.getRoom(GauntletMap.HOME);
-		int arrivalTiles = arrival == null ? Integer.MAX_VALUE : arrival.path.size() - 1;
-		if (arrival == null && home != null)
-			for (Map.Entry<WorldPoint, ObjectKind> facility : home.getFacilities().entrySet())
-				if (facility.getValue() == ObjectKind.BOWL)
-					arrivalTiles = Math.min(arrivalTiles,
-							Math.max(0, Math.abs(spawn.getX() - facility.getKey().getX())
-							+ Math.abs(spawn.getY() - facility.getKey().getY()) - 1));
+		int arrivalTiles = arrival != null ? arrival.path.size() - 1 : countBowlTiles(home, spawn.getX(), spawn.getY(), false);
 		if (arrivalTiles == Integer.MAX_VALUE)
 			return false;
 		// A known walk from the room beside home is a short home trip: walk and keep the crystal.
@@ -97,33 +88,39 @@ final class HomeSpace
 				&& TeleportEstimate.isWorthwhile(walking.path.size() - 1, TeleportEstimate.ACTIVATION_TICKS, arrivalTiles);
 		// When intervening scene tiles are unloaded, a straight-line lower bound can still prove a saving.
 		WorldPoint player = guidance.client.getLocalPlayer().getWorldLocation();
-		int lowerBound = Integer.MAX_VALUE;
-		if (home != null)
-			for (Map.Entry<WorldPoint, ObjectKind> facility : home.getFacilities().entrySet())
-				if (facility.getValue() == ObjectKind.BOWL)
-					lowerBound = Math.min(lowerBound,
-							Math.max(0, Math.max(Math.abs(player.getX() - facility.getKey().getX()),
-							Math.abs(player.getY() - facility.getKey().getY())) - 1));
+		int lowerBound = countBowlTiles(home, player.getX(), player.getY(), true);
 		return lowerBound < Integer.MAX_VALUE && TeleportEstimate.isWorthwhile(lowerBound, TeleportEstimate.ACTIVATION_TICKS, arrivalTiles);
 	}
 
 	/**
+	 * Tiles from (x, y) to beside home's nearest seen bowl, as straight-line steps (chebyshev) or along the grid; MAX_VALUE
+	 * with no bowl seen.
+	 */
+	private static int countBowlTiles(GauntletRoom home, int x, int y, boolean chebyshev)
+	{
+		int nearest = Integer.MAX_VALUE;
+		if (home != null)
+			for (Map.Entry<WorldPoint, ObjectKind> facility : home.getFacilities().entrySet())
+				if (facility.getValue() == ObjectKind.BOWL)
+				{
+					int dx = Math.abs(x - facility.getKey().getX()), dy = Math.abs(y - facility.getKey().getY());
+					nearest = Math.min(nearest, Math.max(0, (chebyshev ? Math.max(dx, dy) : dx + dy) - 1));
+				}
+		return nearest;
+	}
+
+	/**
 	 * Whether the staff return may spend the crystal: the one crystal is held for the final return from the demi hunt,
-	 * unless this walk is itself long. A walk with no known route counts as long.
+	 * unless this walk is itself long, visiting STAFF_TELEPORT_ROOMS rooms or more, start and home included. A walk with
+	 * no known route counts as long.
 	 */
 	boolean isStaffWalkLong()
 	{
-		return countHomeWalkRooms() >= STAFF_TELEPORT_ROOMS;
-	}
-
-	/** How many rooms the known walk to the bowl visits, start and home included; MAX_VALUE when no such walk is known. */
-	int countHomeWalkRooms()
-	{
 		WorldView view = guidance.client.getTopLevelWorldView();
 		if (targeting.lastRoute == null || !guidance.opening.isInitialized() || view == null)
-			return Integer.MAX_VALUE;
+			return true;
 		LocalPathfinder.Choice walking = guidance.routing.getKnownRoute(targeting.lastRoute, view).chooseNearest(findHomeBowls(view));
-		return walking == null ? Integer.MAX_VALUE : countRoomsCrossed(walking.path, view);
+		return walking == null || countRoomsCrossed(walking.path, view) >= STAFF_TELEPORT_ROOMS;
 	}
 
 	private List<LocalPathfinder.Goal> findHomeBowls(WorldView view)
@@ -259,9 +256,7 @@ final class HomeSpace
 		if (enemy != null)
 		{
 			targeting.nextEnemy = enemy.npc;
-			targeting.nextLabel = "Defeat " + guidance.mode.getEnemyPrefix() + " "
-					+ EnemyType.fromNpcId(enemy.npc.getId()).getLabel()
-					+ " for " + enemy.reason;
+			targeting.nextLabel = KillObjective.describeKill(context, enemy.npc, enemy.reason);
 			return true;
 		}
 		KillObjective.KnownEnemyRoom known = guidance.priorities.kills.findKnownEnemyRoom(context);
@@ -286,6 +281,5 @@ final class HomeSpace
 		guidance.pauseGuidance();
 		targeting.groundTarget = null;
 		guidance.attempt.setInstruction(instruction);
-		targeting.clearNext();
 	}
 }

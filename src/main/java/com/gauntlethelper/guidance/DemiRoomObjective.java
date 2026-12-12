@@ -101,10 +101,7 @@ final class DemiRoomObjective
 		}
 	}
 
-	boolean isAwaitingLoot(GauntletRoom current)
-	{
-		return room != null && room == current && room.getDemiStatus() == GauntletRoom.DemiStatus.DEFEATED;
-	}
+	boolean isAwaitingLoot(GauntletRoom current) { return room != null && room == current && room.getDemiStatus() == GauntletRoom.DemiStatus.DEFEATED; }
 
 	/** The wanted upgrades the demi just killed can drop, during the grace before its ground items are seen; else empty. */
 	Set<WeaponType> getAwaitedUpgrades()

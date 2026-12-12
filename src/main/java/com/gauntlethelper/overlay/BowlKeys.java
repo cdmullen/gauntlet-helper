@@ -82,15 +82,9 @@ public final class BowlKeys
 	}
 
 	/** The number key of the button at this reading-order position, or null past the tenth. */
-	static String getPositionKey(int index)
-	{
-		return index < 10 ? Integer.toString((index + 1) % 10) : null;
-	}
+	static String getPositionKey(int index) { return index < 10 ? Integer.toString((index + 1) % 10) : null; }
 
-	public void forget()
-	{
-		learned.clear();
-	}
+	public void forget() { learned.clear(); }
 
 	/**
 	 * The crafts as keys, one per click in the given order: "Keys: 2, 2, 3, 5". Null without crafts, or while any craft's

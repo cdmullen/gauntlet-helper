@@ -202,7 +202,8 @@ public final class Simulation
 		markDirty();
 	}
 
-	private void put(int id, int quantity)
+	/** Adds to the forecast's holdings without the inventory's limit: what acquire would take, or what a forecast reserves. */
+	void put(int id, int quantity)
 	{
 		if (quantity <= 0)
 			return;
@@ -212,7 +213,6 @@ public final class Simulation
 		markDirty();
 	}
 
-	void forecastAcquire(int id, int quantity) { put(id, quantity); }
 	public int acquire(int id, int quantity)
 	{
 		int accepted = Math.min(Math.max(0, quantity),
@@ -266,44 +266,42 @@ public final class Simulation
 	{
 		if (count(id) <= 0)
 			return false;
-		if (isWeapon)
+		int old = isWeapon ? findWornWeapon() : findWornArmor(ArmorUpgrades.getSlot(id));
+		remove(id, 1);
+		if (old != 0)
 		{
-			int old = 0;
-			for (WeaponType type : WeaponType.values())
-				for (Tier tier : Tier.values())
-					if (worn.getOrDefault(type.getItem(tier), 0) > 0)
-						old = type.getItem(tier);
-			// A wielded sceptre goes back to the inventory like any weapon.
-			for (int sceptre : new int[]{GAUNTLET_SCEPTRE_HM, GAUNTLET_SCEPTRE})
-				if (worn.getOrDefault(sceptre, 0) > 0)
-					old = sceptre;
-			remove(id, 1);
-			if (old != 0)
-			{
-				worn.remove(old);
-				put(old, 1);
-			}
-			worn.put(id, 1);
+			worn.remove(old);
+			put(old, 1);
 		}
-		else
-		{
-			remove(id, 1);
-			ArmorSlot slot = ArmorUpgrades.getSlot(id);
-			Tier old = ArmorUpgrades.of(item -> worn.getOrDefault(item, 0)).getTier(slot);
-			if (old != null)
-			{
-				int oldId = ArmorUpgrades.getItem(slot, old);
-				worn.remove(oldId);
-				put(oldId, 1);
-			}
-			worn.put(id, 1);
-		}
+		worn.put(id, 1);
 		markDirty();
 		operations.add(new Operation(Kind.EQUIP, id, 1, "Equip prepared gear"));
 		return true;
 	}
 
-	private boolean craft(int output, String name)
+	/** The wielded weapon, or 0 for none. A wielded sceptre goes back to the inventory like any weapon. */
+	private int findWornWeapon()
+	{
+		int old = 0;
+		for (WeaponType type : WeaponType.values())
+			for (Tier tier : Tier.values())
+				if (worn.getOrDefault(type.getItem(tier), 0) > 0)
+					old = type.getItem(tier);
+		for (int sceptre : new int[]{GAUNTLET_SCEPTRE_HM, GAUNTLET_SCEPTRE})
+			if (worn.getOrDefault(sceptre, 0) > 0)
+				old = sceptre;
+		return old;
+	}
+
+	/** The piece worn in this armor slot, or 0 for none. */
+	private int findWornArmor(ArmorSlot slot)
+	{
+		Tier old = ArmorUpgrades.of(item -> worn.getOrDefault(item, 0)).getTier(slot);
+		return old == null ? 0 : ArmorUpgrades.getItem(slot, old);
+	}
+
+	/** Guidance never names a craft (the craft overlay marks the item), so every craft's label is the bowl's. */
+	private boolean craft(int output)
 	{
 		Map<Integer, Integer> inputs = HomeCraftPlan.getInputs(output);
 		if (inputs.isEmpty() || !HomeCraftPlan.canFitRecipe(snapshot(), output))
@@ -329,15 +327,12 @@ public final class Simulation
 			worn.merge(output, 1, Integer::sum);
 		else
 			put(output, 1);
-		operations.add(new Operation(Kind.CRAFT, output, 1, "Craft " + name));
+		operations.add(new Operation(Kind.CRAFT, output, 1, ObjectKind.BOWL.label));
 		return true;
 	}
 
 	/** Apply available manual actions to a forecast only. Repeated calls are idempotent. */
-	public void normalize(boolean atHome, boolean hasWater, boolean hasRange)
-	{
-		normalize(atHome, hasWater, hasRange, Integer.MAX_VALUE);
-	}
+	public void normalize(boolean atHome, boolean hasWater, boolean hasRange) { normalize(atHome, hasWater, hasRange, Integer.MAX_VALUE); }
 
 	/** What normalize left: the state, the most slots it used and the operations it added. */
 	@RequiredArgsConstructor
@@ -470,9 +465,9 @@ public final class Simulation
 		Requirements plan = plan();
 		boolean needsStaff = plan.needsOpeningStaff() && !plan.hasAttunedStaff();
 		if (needsStaff && getOwned(GAUNTLET_MAGIC_T1_HM) == 0)
-			craft(GAUNTLET_MAGIC_T1_HM, "basic staff");
+			craft(GAUNTLET_MAGIC_T1_HM);
 		if (needsStaff && getOwned(GAUNTLET_MAGIC_T1_HM) > 0)
-			craft(GAUNTLET_MAGIC_T2_HM, "attuned staff");
+			craft(GAUNTLET_MAGIC_T2_HM);
 	}
 
 	private void craftArmor()
@@ -481,7 +476,7 @@ public final class Simulation
 		{
 			if (count(GAUNTLET_CRYSTAL_SHARD_HM) - step.shards < PotionShardBudget.computeArmorHoldback(plan(), snapshot()))
 				return;
-			craft(step.itemId, step.label.toLowerCase(Locale.ROOT));
+			craft(step.itemId);
 		}
 	}
 
@@ -492,7 +487,7 @@ public final class Simulation
 		{
 			Requirements plan = plan();
 			ArmorUpgrades.Step step = plan.findNextUpgrade();
-			if (step == null || step.shards > plan.getUpgradeShardSpare() || !craft(step.itemId, step.label.toLowerCase(Locale.ROOT)))
+			if (step == null || step.shards > plan.getUpgradeShardSpare() || !craft(step.itemId))
 				return;
 		}
 	}
@@ -508,12 +503,12 @@ public final class Simulation
 			if (count(type.getComponent()) == 0)
 				continue; // Do not commit a spare frame to an unobserved second upgrade.
 			if (getOwned(basic) + getOwned(attuned) + getOwned(perfected) == 0)
-				craft(basic, "basic weapon");
+				craft(basic);
 			if (getOwned(perfected) == 0)
 			{
 				if (getOwned(attuned) == 0)
-					craft(attuned, "attuned weapon");
-				craft(perfected, "perfected weapon");
+					craft(attuned);
+				craft(perfected);
 			}
 		}
 	}
@@ -523,7 +518,7 @@ public final class Simulation
 		Requirements plan = plan();
 		int vials = plan.getRow(Requirement.VIALS).getMissing();
 		for (int i = 0; i < vials; i++)
-			if (!PotionShardBudget.canBuyVial(plan(), snapshot()) || !craft(GAUNTLET_VIAL_EMPTY_HM, "crystal vial"))
+			if (!PotionShardBudget.canBuyVial(plan(), snapshot()) || !craft(GAUNTLET_VIAL_EMPTY_HM))
 				break;
 	}
 
@@ -734,10 +729,7 @@ public final class Simulation
 	}
 
 	/** What getKey describes, to tell whether a normalize pass changed anything. */
-	private List<Object> getState()
-	{
-		return List.of(snapshot().getHeldItems(), snapshot().getEquippedItems(), used, storedRaw, storedCooked, craftedPotions);
-	}
+	private List<Object> getState() { return List.of(snapshot().getHeldItems(), snapshot().getEquippedItems(), used, storedRaw, storedCooked, craftedPotions); }
 
 	public String getKey()
 	{

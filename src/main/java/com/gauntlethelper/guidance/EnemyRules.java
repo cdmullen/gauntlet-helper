@@ -75,10 +75,7 @@ public final class EnemyRules
 	}
 
 	/** Kill objective for the current plan: always rats/bats/spiders, plus the larger three when allowed. */
-	public static boolean isEligible(int id, Requirements plan)
-	{
-		return isOrdinary(id) || plan != null && isAvoided(id) && areLargeKillsAllowed(plan);
-	}
+	public static boolean isEligible(int id, Requirements plan) { return isOrdinary(id) || plan != null && isAvoided(id) && areLargeKillsAllowed(plan); }
 
 	/** Guaranteed minimum shard drop of a demi. */
 	static final int DEMI_KILL_SHARDS = 50;
@@ -87,19 +84,13 @@ public final class EnemyRules
 	 * Conservative forecast (each demi's guaranteed minimum). Re-evaluated from held upgrades; it never
 	 * increments inventory.
 	 */
-	public static int predictDemiShards(Requirements plan)
-	{
-		return plan.getRow(Requirement.UPGRADES).getMissing() * DEMI_KILL_SHARDS;
-	}
+	public static int predictDemiShards(Requirements plan) { return plan.getRow(Requirement.UPGRADES).getMissing() * DEMI_KILL_SHARDS; }
 
 	/**
 	 * Every demi-boss always drops a weapon frame (plus 50-60 shards), subject to the
 	 * three-frame cap. Forecast only: it never credits a frame before one is held.
 	 */
-	public static int predictDemiFrames(Requirements plan)
-	{
-		return plan.canReceiveFrameDrop() ? plan.getRow(Requirement.UPGRADES).getMissing() : 0;
-	}
+	public static int predictDemiFrames(Requirements plan) { return plan.canReceiveFrameDrop() ? plan.getRow(Requirement.UPGRADES).getMissing() : 0; }
 
 	public static boolean isCoveredByDemis(Requirements plan, boolean demiTrip)
 	{
@@ -115,15 +106,9 @@ public final class EnemyRules
 	 * demi upgrade is held, a small kill adds little, so a shard-only kill waits until the needed gathering is done.
 	 * Frames still come only from kills.
 	 */
-	public static boolean isGatheringFirst(Requirements plan)
-	{
-		return plan.getRow(Requirement.UPGRADES).isComplete() && plan.isGatheringShort();
-	}
+	public static boolean isGatheringFirst(Requirements plan) { return plan.getRow(Requirement.UPGRADES).isComplete() && plan.isGatheringShort(); }
 
-	public static String getReason(Requirements plan, Inventory inventory)
-	{
-		return getReason(plan, inventory, false);
-	}
+	public static String getReason(Requirements plan, Inventory inventory) { return getReason(plan, inventory, false); }
 
 	/**
 	 * With gatheringFirst set (see isGatheringFirst), shards alone are not a reason to kill; a missing frame still is.

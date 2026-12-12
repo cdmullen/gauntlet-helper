@@ -104,18 +104,12 @@ final class DemiHunt
 	}
 
 	/** Start of each update: the suppression is decided again if forecastDemiCoverage is reached. */
-	void beginUpdate()
-	{
-		state.clearSuppression();
-	}
+	void beginUpdate() { state.clearSuppression(); }
 
 	boolean isOrdinarySuppressed() { return state.isOrdinarySuppressed(); }
 
 	/** Always runs, never claims: whether forecast demi shards suppress ordinary kill cues. */
-	void forecastDemiCoverage(TickContext context)
-	{
-		suppressCoveredKills(context, context.isStaffReturn());
-	}
+	void forecastDemiCoverage(TickContext context) { suppressCoveredKills(context, context.isStaffReturn()); }
 
 	private void suppressCoveredKills(TickContext context, boolean staffReturn)
 	{
@@ -132,10 +126,7 @@ final class DemiHunt
 	}
 
 	/** Always runs, never claims: past the drop pickups the route decides live, and a later fight forecasts afresh. */
-	void forgetAfterKill()
-	{
-		state.forgetFight();
-	}
+	void forgetAfterKill() { state.forgetFight(); }
 
 	/** While an upgrade is missing: a useful demi here, this room's resources, kills, then the perimeter search. */
 	Decision huntDemis(TickContext context)
@@ -197,8 +188,7 @@ final class DemiHunt
 		{
 			WorldPoint at = npc.getWorldLocation();
 			Point room = at == null ? null : context.opening.getRoomAt(at);
-			if (room == null || Math.abs(room.getX() - current.getX()) + Math.abs(room.getY() - current.getY()) != 1
-					|| here.getConnection(SceneGeometry.getDirection(current, room)) != GauntletRoom.Connection.OPEN
+			if (room == null || !isNextTo(room, current) || here.getConnection(SceneGeometry.getDirection(current, room)) != GauntletRoom.Connection.OPEN
 					|| !needed.isUseful(context.map, context.map.getRoom(room)))
 				continue;
 			LocalPathfinder.Goal goal = Routing.buildNpcGoal(npc, view, 0);
@@ -233,10 +223,13 @@ final class DemiHunt
 		if (npc == null || !context.getNeededDemis().contains(npc) || !context.isInFightWith(npc) || npc.getWorldLocation() == null)
 			return null;
 		Point room = context.opening.getRoomAt(npc.getWorldLocation());
-		if (room == null || current == null || Math.abs(room.getX() - current.getX()) + Math.abs(room.getY() - current.getY()) != 1)
+		if (room == null || current == null || !isNextTo(room, current))
 			return null;
 		return needed.isUseful(context.map, context.map.getRoom(room)) ? room : null;
 	}
+
+	/** The two rooms share a wall. */
+	private static boolean isNextTo(Point room, Point other) { return Math.abs(room.getX() - other.getX()) + Math.abs(room.getY() - other.getY()) == 1; }
 
 	/** The perimeter search's next room once the outer room is checked, shown on the map; null before or when none. */
 	private static GauntletMap.SearchTarget chooseSweepTarget(TickContext context, Point current)
@@ -316,12 +309,12 @@ final class DemiHunt
 	/** The move every possible drop leads to; null when they differ or one cannot be told. */
 	private AfterKill findAgreedMove(TickContext context, EnemyType killed, Set<WeaponType> drops, Point current)
 	{
-		DemiBossTracker kills = (context.demiHistory == null ? new DemiBossTracker() : context.demiHistory).withKill(killed);
+		DemiBossTracker kills = getDemiKills(context).withKill(killed);
 		LocalPathfinder pickup = findDropRoute(context, killed, current);
 		AfterKill agreed = null;
 		for (WeaponType type : drops)
 		{
-			Simulation after = new Simulation(context.plan, context.inv, context.loot.countHomeFood(), 0);
+			Simulation after = context.buildSimulation();
 			if (after.acquire(type.getComponent(), 1) == 0)
 				return null;
 			acquireSureDrops(after);
@@ -405,7 +398,7 @@ final class DemiHunt
 	 */
 	private AfterKill planAfterLoot(TickContext context, Point current)
 	{
-		Simulation after = new Simulation(context.plan, context.inv, context.loot.countHomeFood(), 0);
+		Simulation after = context.buildSimulation();
 		LocalPathfinder from = context.route;
 		for (GroundLoot.Entry entry : context.loot.getEntries())
 		{
@@ -418,8 +411,11 @@ final class DemiHunt
 			if (pile != null)
 				from = context.route.routeFrom(new Point(pile.getSceneX(), pile.getSceneY()));
 		}
-		return planMoveAfterKill(context, after, context.demiHistory == null ? new DemiBossTracker() : context.demiHistory, current, from);
+		return planMoveAfterKill(context, after, getDemiKills(context), current, from);
 	}
+
+	/** The attempt's demi kills, or an empty tracker when none is set. */
+	private static DemiBossTracker getDemiKills(TickContext context) { return context.demiHistory == null ? new DemiBossTracker() : context.demiHistory; }
 
 	private static int countKills(DemiBossTracker history)
 	{
@@ -489,10 +485,7 @@ final class DemiHunt
 		/** The node to gather in the demi's own room; null when the move isn't one. */
 		final TileObject node;
 
-		AfterKill(Point room, String label)
-		{
-			this(room, label, null, null);
-		}
+		AfterKill(Point room, String label) { this(room, label, null, null); }
 
 		boolean isSame(AfterKill other) { return label.equals(other.label) && Objects.equals(room, other.room); }
 	}

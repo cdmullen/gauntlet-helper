@@ -80,10 +80,7 @@ public final class GroundLoot
 			deferredFood.add(point);
 	}
 
-	public boolean isStoredFood(Entry entry)
-	{
-		return isFood(entry.id) && (entry.home || deferredFood.contains(entry.point));
-	}
+	public boolean isStoredFood(Entry entry) { return isFood(entry.id) && (entry.home || deferredFood.contains(entry.point)); }
 
 	public static boolean isFood(int id) { return id == GAUNTLET_RAW_FOOD || id == GAUNTLET_FOOD; }
 	public void reset()
@@ -198,15 +195,9 @@ public final class GroundLoot
 		return all;
 	}
 
-	public boolean hasExpiringHomeFood(int tick)
-	{
-		return getEntries().stream().anyMatch(e -> isStoredFood(e) && e.expires > tick && e.expires - tick <= 100);
-	}
+	public boolean hasExpiringHomeFood(int tick) { return getEntries().stream().anyMatch(e -> isStoredFood(e) && e.expires > tick && e.expires - tick <= 100); }
 
-	public int countHomeFood()
-	{
-		return getEntries().stream().filter(this::isStoredFood).mapToInt(e -> e.quantity).sum();
-	}
+	public int countHomeFood() { return getEntries().stream().filter(this::isStoredFood).mapToInt(e -> e.quantity).sum(); }
 
 	public int computePickupQuantity(Entry e, Requirements plan, Inventory inv, boolean retrieveFood)
 	{
@@ -306,10 +297,7 @@ public final class GroundLoot
 	 * Whether a needed pile may send the player to another room. A spare crystal is never worth the walk, nor is fish an
 	 * enemy dropped: the fishing spots cover the quota. Fish left at home are the final food and stay worth it.
 	 */
-	public boolean isWorthRoomTrip(Entry e)
-	{
-		return e.id != GAUNTLET_TELEPORT_CRYSTAL_HM && (!isFood(e.id) || isStoredFood(e));
-	}
+	public boolean isWorthRoomTrip(Entry e) { return e.id != GAUNTLET_TELEPORT_CRYSTAL_HM && (!isFood(e.id) || isStoredFood(e)); }
 
 	/** The short name of a needed item for a pickup line: "orb", "weapon frame", "grym leaf". */
 	public static String getLootName(int id)
@@ -355,10 +343,7 @@ public final class GroundLoot
 	}
 
 	/** The count and name for a pickup line: "1 grym leaf", "3 grym leaves", "25 shards", "7 cooked fish". */
-	public static String formatLootCount(int id, int quantity)
-	{
-		return quantity + " " + pluralize(getLootName(id), quantity);
-	}
+	public static String formatLootCount(int id, int quantity) { return quantity + " " + pluralize(getLootName(id), quantity); }
 
 	private static String pluralize(String name, int quantity)
 	{

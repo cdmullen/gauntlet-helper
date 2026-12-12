@@ -117,6 +117,9 @@ public class GauntletHelperPlugin extends Plugin
 	private RunHistory runHistory;
 	@Inject
 	private PerformanceOverlay performanceOverlay;
+	@Inject
+	@Getter
+	private ConfigManager configManager;
 
 	// The attempt's state, written by TickHandler on the client thread (package-private for it and MenuHandler). The
 	// overlays and infoboxes draw on the client thread too, so none of it needs to be volatile.
@@ -227,10 +230,7 @@ public class GauntletHelperPlugin extends Plugin
 		return planInstructions;
 	}
 
-	public String getPhaseLabel()
-	{
-		return guidance == null ? "Waiting for preparation" : guidance.getPhaseLabel(getPlan());
-	}
+	public String getPhaseLabel() { return guidance == null ? "Waiting for preparation" : guidance.getPhaseLabel(getPlan()); }
 
 	public String getSecondaryInstruction()
 	{
@@ -253,26 +253,19 @@ public class GauntletHelperPlugin extends Plugin
 	public String getInstruction()
 	{
 		if (plan == null)
-		{
 			return "Waiting for preparation";
-		}
 		if (!arePrepCuesAllowed())
-		{
 			return "Resource checklist";
-		}
-		if (plan.isReady())
+		// A ready plan's only scene task is the walk to Hunllef's barrier, so the drop and teleport lines are skipped.
+		if (!plan.isReady())
 		{
-			// The scene's only ready task is the walk to Hunllef's barrier.
-			return guidance.getSceneInstruction() == null ? getPlanInstructions().getInstruction() : guidance.getSceneInstruction();
-		}
-		// While the pump is the current home task, its own instruction stands, so the text doesn't name the range
-		// while the pump is highlighted and the path leads to it.
-		if (inventoryAdvice != null && config.highlightDroppableItems() && shouldShowHomeDrops()
-				&& inventoryAdvice.getInstruction() != null && !guidance.shouldFillBeforeStorage())
-			return inventoryAdvice.getInstruction();
-		if (teleportSuggested)
-		{
-			return "Use teleport crystal to return home";
+			// While the pump is the current home task, its own instruction stands, so the text doesn't name the range
+			// while the pump is highlighted and the path leads to it.
+			if (inventoryAdvice != null && config.highlightDroppableItems() && shouldShowHomeDrops()
+					&& inventoryAdvice.getInstruction() != null && !guidance.shouldFillBeforeStorage())
+				return inventoryAdvice.getInstruction();
+			if (teleportSuggested)
+				return "Use teleport crystal to return home";
 		}
 		return guidance.getSceneInstruction() == null ? getPlanInstructions().getInstruction() : guidance.getSceneInstruction();
 	}
@@ -287,37 +280,26 @@ public class GauntletHelperPlugin extends Plugin
 				|| ((!plan.isInventoryAction() || plan.needsInventorySpace()) && !getHomeVisit().canCraft()));
 	}
 
-	public boolean arePrepCuesAllowed()
-	{
-		return inPrep && plan != null && client.getGameState() == GameState.LOGGED_IN;
-	}
+	public boolean arePrepCuesAllowed() { return inPrep && plan != null && client.getGameState() == GameState.LOGGED_IN; }
 
 	/** Preparation in either Gauntlet: inside, before the boss fight. */
-	public static boolean isPrep(boolean loggedIn, boolean inside, boolean fighting)
+	public static boolean isPrep(boolean loggedIn, boolean inside, boolean fighting) { return loggedIn && inside && !fighting; }
+
+	/** Every overlay but PerformanceOverlay, which startUp adds once the run history has started; in the order they are added. */
+	private Overlay[] getGuideOverlays()
 	{
-		return loggedIn && inside && !fighting;
+		return new Overlay[]{overlay, worldOverlay, groundLootOverlay, bossTileOverlay, resourceOverlay, craftOverlay, inventoryOverlay,
+				minimapOverlay, roomMapOverlay, demiOutlineOverlay, timerOverlay};
 	}
 
 	@Provides
-	GauntletHelperConfig provideConfig(ConfigManager configManager)
-	{
-		return configManager.getConfig(GauntletHelperConfig.class);
-	}
+	GauntletHelperConfig provideConfig(ConfigManager configManager) { return configManager.getConfig(GauntletHelperConfig.class); }
 
 	@Override
 	protected void startUp()
 	{
-		overlayManager.add(overlay);
-		overlayManager.add(worldOverlay);
-		overlayManager.add(groundLootOverlay);
-		overlayManager.add(bossTileOverlay);
-		overlayManager.add(resourceOverlay);
-		overlayManager.add(craftOverlay);
-		overlayManager.add(inventoryOverlay);
-		overlayManager.add(minimapOverlay);
-		overlayManager.add(roomMapOverlay);
-		overlayManager.add(demiOutlineOverlay);
-		overlayManager.add(timerOverlay);
+		for (Overlay added : getGuideOverlays())
+			overlayManager.add(added);
 		running = true;
 		recorder = new AttemptRecorder(gson, () -> getPluginDirectory().joinSegment("attempts"));
 		runHistory.start(() -> getPluginDirectory().joinSegment("history"));
@@ -325,9 +307,7 @@ public class GauntletHelperPlugin extends Plugin
 		clientThread.invoke(() ->
 		{
 			if (running)
-			{
 				observer.observe();
-			}
 		});
 	}
 
@@ -337,17 +317,8 @@ public class GauntletHelperPlugin extends Plugin
 		running = false;
 		runHistory.stop();
 		bowlKeys.forget();
-		overlayManager.remove(overlay);
-		overlayManager.remove(worldOverlay);
-		overlayManager.remove(groundLootOverlay);
-		overlayManager.remove(bossTileOverlay);
-		overlayManager.remove(resourceOverlay);
-		overlayManager.remove(craftOverlay);
-		overlayManager.remove(inventoryOverlay);
-		overlayManager.remove(minimapOverlay);
-		overlayManager.remove(roomMapOverlay);
-		overlayManager.remove(demiOutlineOverlay);
-		overlayManager.remove(timerOverlay);
+		for (Overlay removed : getGuideOverlays())
+			overlayManager.remove(removed);
 		overlayManager.remove(performanceOverlay);
 		// shutDown runs on the EDT; attempt state and infobox list are owned by the client thread.
 		// A quick re-enable may replace the recorder before this runs, so close the one this shutdown owns.
@@ -355,9 +326,7 @@ public class GauntletHelperPlugin extends Plugin
 		clientThread.invoke(() ->
 		{
 			for (TrackerInfoBox box : boxes)
-			{
 				infoBoxManager.removeInfoBox(box);
-			}
 			boxes.clear();
 			if (closing != null)
 				closing.close(client.getTickCount());
@@ -410,7 +379,7 @@ public class GauntletHelperPlugin extends Plugin
 			recorder.recordEvent("game state " + event.getGameState());
 		// A lost connection normally reconnects into the same instance, so like a loading screen it only pauses the
 		// guidance and the attempt's ledgers (map, loot, potions, fish quota) stay; the scene is scanned again on return.
-		if (event.getGameState() == GameState.LOADING || event.getGameState() == GameState.CONNECTION_LOST)
+		if (TickHandler.isPaused(event.getGameState()))
 		{
 			scanRequired = true;
 			guidance.pauseGuidance();
@@ -436,8 +405,7 @@ public class GauntletHelperPlugin extends Plugin
 		else if (inPrep)
 		{
 			if (recorder != null && event.getActor() instanceof NPC)
-				recorder.recordEvent("death npc#" + ((NPC) event.getActor()).getId() + "#"
-						+ ((NPC) event.getActor()).getIndex() + "@"
+				recorder.recordEvent("death " + AttemptCapture.formatNpc((NPC) event.getActor()) + "@"
 						+ AttemptCapture.formatPoint(event.getActor().getWorldLocation()));
 			demiBosses.record(event.getActor());
 			if (event.getActor() instanceof NPC)
@@ -456,9 +424,7 @@ public class GauntletHelperPlugin extends Plugin
 	public void onConfigChanged(ConfigChanged event)
 	{
 		if (!GauntletHelperConfig.GROUP.equals(event.getGroup()))
-		{
 			return;
-		}
 		clientThread.invoke(() ->
 		{
 			if (running)
@@ -470,10 +436,7 @@ public class GauntletHelperPlugin extends Plugin
 	}
 
 	@Subscribe
-	public void onMenuOptionClicked(MenuOptionClicked event)
-	{
-		menus.handleOptionClicked(event);
-	}
+	public void onMenuOptionClicked(MenuOptionClicked event) { menus.handleOptionClicked(event); }
 
 	/**
 	 * Needed loot's Take first (setting "Reorder ground items") and the barrier's Pass below Walk here with raw fish
@@ -504,9 +467,7 @@ public class GauntletHelperPlugin extends Plugin
 	public void onGameObjectSpawned(GameObjectSpawned event)
 	{
 		if (inPrep)
-		{
 			guidance.add(event.getGameObject());
-		}
 	}
 
 	@Subscribe
@@ -520,9 +481,7 @@ public class GauntletHelperPlugin extends Plugin
 	public void onWallObjectSpawned(WallObjectSpawned event)
 	{
 		if (inPrep)
-		{
 			guidance.add(event.getWallObject());
-		}
 	}
 
 	@Subscribe
@@ -536,9 +495,7 @@ public class GauntletHelperPlugin extends Plugin
 	public void onDecorativeObjectSpawned(DecorativeObjectSpawned event)
 	{
 		if (inPrep)
-		{
 			guidance.add(event.getDecorativeObject());
-		}
 	}
 
 	@Subscribe
@@ -552,9 +509,7 @@ public class GauntletHelperPlugin extends Plugin
 	public void onGroundObjectSpawned(GroundObjectSpawned event)
 	{
 		if (inPrep)
-		{
 			guidance.add(event.getGroundObject());
-		}
 	}
 
 	@Subscribe

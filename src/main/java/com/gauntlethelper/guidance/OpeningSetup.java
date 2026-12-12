@@ -72,16 +72,10 @@ final class OpeningSetup
 	private boolean firstRoomFinished;
 
 	/** The first room is open and its work not yet finished: guidance stays on it. */
-	boolean isFirstRoomFocus()
-	{
-		return firstRoomOpened && !firstRoomFinished;
-	}
+	boolean isFirstRoomFocus() { return firstRoomOpened && !firstRoomFinished; }
 
 	/** The scene objects were cleared, so the opening no longer waits on the old scan's orientation. */
-	void clearOpeningOrientationWait()
-	{
-		awaitingOpeningOrientation = false;
-	}
+	void clearOpeningOrientationWait() { awaitingOpeningOrientation = false; }
 
 	/**
 	 * At the start of each update: the first door is still to be found while the first room is unopened and the
@@ -102,10 +96,7 @@ final class OpeningSetup
 	}
 
 	/** The first room has nothing left to do (or was left): normal priorities take over. */
-	void finishFirstRoom()
-	{
-		firstRoomFinished = true;
-	}
+	void finishFirstRoom() { firstRoomFinished = true; }
 
 	/** The opening's first Light door is chosen: remember where it is and which room it lights. */
 	void latchFirstDoor(WorldPoint door, Point room)
@@ -115,10 +106,7 @@ final class OpeningSetup
 	}
 
 	/** The task is to walk through an open passage into `room`; arrival there is confirmed by observePosition. */
-	void expectPassageArrival(Point room)
-	{
-		pendingPassageRoom = room;
-	}
+	void expectPassageArrival(Point room) { pendingPassageRoom = room; }
 
 	/** Guidance's share of an attempt reset (awaitingOpeningOrientation is cleared with the scene objects). */
 	void reset()
@@ -143,20 +131,25 @@ final class OpeningSetup
 		if (!guidance.opening.isInitialized())
 			return false;
 		Point room = guidance.opening.getRoomAt(p);
-		int col = openingStartRoom % GauntletMap.SIZE + room.getX();
-		int row = openingStartRoom / GauntletMap.SIZE - room.getY();
 		GauntletRoom known = guidance.gauntletMap.getRoom(room);
-		return known != null && (known.isDiscovered() || hasFoundBit(col, row));
+		return known != null && (known.isDiscovered() || hasFoundBit(room));
 	}
 
-	/** Map "room found" bit for a world-oriented grid square (converted to the game's map square). */
-	private boolean hasFoundBit(int worldColumn, int worldRow)
+	/** Map "room found" bit for a spawn-relative room (converted to the game's map square). */
+	private boolean hasFoundBit(Point room)
 	{
+		int worldColumn = openingStartRoom % GauntletMap.SIZE + room.getX();
+		int worldRow = openingStartRoom / GauntletMap.SIZE - room.getY();
 		if (worldColumn < 0 || worldColumn >= GauntletMap.SIZE || worldRow < 0 || worldRow >= GauntletMap.SIZE)
 			return false;
 		int[] m = MapCoordinates.worldToMapSquare(mapOrientation, worldColumn, worldRow);
-		return m[0] >= 0 && m[0] < GauntletMap.SIZE && m[1] >= 0 && m[1] < GauntletMap.SIZE
-				&& guidance.client.getVarbitValue(VarbitID.GAUNTLET_ROOM_0_FOUND + m[1] * GauntletMap.SIZE + m[0]) == 1;
+		return m[0] >= 0 && m[0] < GauntletMap.SIZE && m[1] >= 0 && m[1] < GauntletMap.SIZE && isMapSquareFound(m[0], m[1]);
+	}
+
+	/** The game map's "room found" varbit for a map square. */
+	boolean isMapSquareFound(int mapColumn, int mapRow)
+	{
+		return guidance.client.getVarbitValue(VarbitID.GAUNTLET_ROOM_0_FOUND + mapRow * GauntletMap.SIZE + mapColumn) == 1;
 	}
 
 	/** Spawn-relative world room for a game map square. */
@@ -293,9 +286,7 @@ final class OpeningSetup
 					break;
 				}
 			}
-			int column = openingStartRoom % GauntletMap.SIZE + firstRoom.getX();
-			int row = openingStartRoom / GauntletMap.SIZE - firstRoom.getY();
-			if (hasFoundBit(column, row))
+			if (hasFoundBit(firstRoom))
 				firstRoomOpened = true;
 		}
 		if (!firstRoomOpened)
@@ -314,9 +305,7 @@ final class OpeningSetup
 		if (pendingPassageRoom != null)
 		{
 			if (!pendingPassageRoom.equals(guidance.opening.getNextRoom()))
-			{
 				pendingPassageRoom = null;
-			}
 			else if (guidance.opening.isRoomInterior(pendingPassageRoom, current.getX(), current.getY()))
 			{
 				guidance.opening.confirmPassageArrival(pendingPassageRoom);
@@ -332,7 +321,7 @@ final class OpeningSetup
 		// Map coordinates can lag movement. A discovered spawn value is not proof we're still there.
 		if (mapped != null && mapped.equals(physical)
 				&& guidance.opening.isRoomInterior(mapped, current.getX(), current.getY())
-				&& guidance.client.getVarbitValue(VarbitID.GAUNTLET_ROOM_0_FOUND + row * GauntletMap.SIZE + column) == 1)
+				&& isMapSquareFound(column, row))
 		{
 			int[] w = MapCoordinates.mapToWorldSquare(mapOrientation, column, row);
 			guidance.opening.observeMapRoom(openingStartRoom, w[0], w[1]);
@@ -347,7 +336,7 @@ final class OpeningSetup
 				|| column < 0 || column >= GauntletMap.SIZE || row < 0 || row >= GauntletMap.SIZE || column == mapStartRoom % GauntletMap.SIZE
 				&& row == mapStartRoom / GauntletMap.SIZE
 				|| !guidance.opening.isRoomInterior(physical, current.getX(), current.getY())
-				|| guidance.client.getVarbitValue(VarbitID.GAUNTLET_ROOM_0_FOUND + row * GauntletMap.SIZE + column) != 1)
+				|| !isMapSquareFound(column, row))
 			return;
 		Point mapRoom = new Point(column - mapStartRoom % GauntletMap.SIZE, mapStartRoom / GauntletMap.SIZE - row);
 		MapCoordinates.Orientation confirmed = MapCoordinates.Orientation.confirm(mapBoss, worldBoss, mapRoom, physical);

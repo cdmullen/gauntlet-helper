@@ -35,11 +35,8 @@ import java.util.function.*;
 import lombok.*;
 import net.runelite.api.*;
 import static net.runelite.api.gameval.ItemID.*;
-import static net.runelite.api.gameval.ItemID.GAUNTLET_AXE_HM;
-import static net.runelite.api.gameval.ItemID.GAUNTLET_HARPOON_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_MAGIC_COMPONENT_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_MELEE_COMPONENT_HM;
-import static net.runelite.api.gameval.ItemID.GAUNTLET_PICKAXE_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_RANGED_COMPONENT_HM;
 import static net.runelite.api.gameval.ItemID.GAUNTLET_TELEPORT_CRYSTAL_HM;
 
@@ -136,8 +133,6 @@ public final class TripPlanner
 	private String cachedKey;
 	private Result cached;
 	private static final int WIDTH = 48, MAX_EVALUATIONS = 6000, MAX_DEPTH = 36;
-	/** The four room steps: north, east, south, west. Never written. */
-	private static final int[][] ROOM_STEPS = {{0, 1}, {1, 0}, {0, -1}, {-1, 0}};
 
 	public void reset()
 	{
@@ -184,7 +179,7 @@ public final class TripPlanner
 		if (key.equals(cachedKey))
 			return cached;
 		cachedKey = key;
-		cached = solve(map, start, goal, inv, raw, cooked, kills, firstSteps, maxDistance, sources, demiSearch);
+		cached = new TripSearch(map, start, kills, firstSteps, maxDistance, sources, demiSearch).run(new Simulation(goal, inv, raw, cooked));
 		return cached;
 	}
 
@@ -216,13 +211,6 @@ public final class TripPlanner
 				.thenComparingInt(s -> s.id)
 				.thenComparing(s -> s.harvest));
 		return result;
-	}
-
-	private Result solve(GauntletMap map, Point start, Requirements goal, Inventory inv, int raw, int cooked,
-			DemiBossTracker kills,
-			Set<Point> firstSteps, int maxDistance, List<Source> sources, boolean demiSearch)
-	{
-		return new TripSearch(map, start, kills, firstSteps, maxDistance, sources, demiSearch).run(new Simulation(goal, inv, raw, cooked));
 	}
 
 	/**
@@ -340,14 +328,8 @@ public final class TripPlanner
 					searches.add(new GauntletMap.SearchTarget(current, state.room, targetPlan.getLabel(current)));
 				for (GauntletMap.SearchTarget search : searches)
 				{
-					List<Point> leg = route.apply(state.room, search.waypoint);
-					if (leg.isEmpty())
-						continue;
-					List<Point> back = toHome.apply(search.waypoint);
-					if (back.isEmpty())
-						continue;
-					int distance = state.distance + leg.size() - 1;
-					if (distance + (state.sim.snapshot().getHeld(GAUNTLET_TELEPORT_CRYSTAL_HM) > 0 ? 0 : back.size() - 1) > maxDistance)
+					int distance = findReachableDistance(state, search.waypoint);
+					if (distance < 0)
 						continue;
 					if (bestSearch == null || deficit < bestSearch.deficit || deficit == bestSearch.deficit && distance < bestSearchDistance)
 					{
@@ -371,6 +353,24 @@ public final class TripPlanner
 			return true;
 		}
 
+		/**
+		 * The walked distance once at room, or -1 when no known route reaches it or home from it, or the walk home (none
+		 * with a teleport crystal held) would pass maxDistance.
+		 */
+		private int findReachableDistance(State state, Point room)
+		{
+			List<Point> leg = route.apply(state.room, room);
+			if (leg.isEmpty())
+				return -1;
+			List<Point> back = toHome.apply(room);
+			if (back.isEmpty())
+				return -1;
+			int distance = state.distance + leg.size() - 1;
+			if (distance + (state.sim.snapshot().getHeld(GAUNTLET_TELEPORT_CRYSTAL_HM) > 0 ? 0 : back.size() - 1) > maxDistance)
+				return -1;
+			return distance;
+		}
+
 		/** Walks to source i and takes what the plan still needs of it, if the walk home stays in reach. */
 		private void offerSource(State state, int i, Map<String, State> next)
 		{
@@ -380,14 +380,8 @@ public final class TripPlanner
 			int need = countNeeded(source, state.plan, state.sim.snapshot());
 			if (need <= 0)
 				return;
-			List<Point> leg = route.apply(state.room, source.room);
-			if (leg.isEmpty())
-				return;
-			List<Point> back = toHome.apply(source.room);
-			if (back.isEmpty())
-				return;
-			int distance = state.distance + leg.size() - 1;
-			if (distance + (state.sim.snapshot().getHeld(GAUNTLET_TELEPORT_CRYSTAL_HM) > 0 ? 0 : back.size() - 1) > maxDistance)
+			int distance = findReachableDistance(state, source.room);
+			if (distance < 0)
 				return;
 			Simulation sim = state.sim.copy();
 			int accepted = source.isFillVials() ? 1 : sim.acquire(source.id, Math.min(need, state.remaining[i]));
@@ -497,9 +491,9 @@ public final class TripPlanner
 	private static Set<Point> findNeighbors(GauntletMap map, Point room)
 	{
 		Set<Point> result = new LinkedHashSet<>();
-		for (int[] offset : ROOM_STEPS)
+		for (GauntletRoom.Direction direction : GauntletRoom.Direction.values())
 		{
-			Point neighbor = new Point(room.getX() + offset[0], room.getY() + offset[1]);
+			Point neighbor = direction.getNeighbor(room);
 			if (map.getRoom(neighbor) != null)
 				result.add(neighbor);
 		}
@@ -531,9 +525,7 @@ public final class TripPlanner
 		for (int i = before; i < ops.size(); i++)
 		{
 			Simulation.Operation op = ops.get(i);
-			// Guidance never names the craft; the craft overlay marks the item.
-			steps.add(new Step(room, op.kind, op.itemId, op.quantity, op.kind == Simulation.Kind.CRAFT
-					? ObjectKind.BOWL.label : op.label + (op.quantity > 1 ? " ×" + op.quantity : "")));
+			steps.add(new Step(room, op.kind, op.itemId, op.quantity, op.label + (op.quantity > 1 ? " ×" + op.quantity : "")));
 		}
 	}
 
@@ -624,10 +616,7 @@ public final class TripPlanner
 	 * too, so a craft the shards just paid for doesn't start a walk of its own; a teleport home needs room for all of
 	 * them. The same holds for every gathered resource, not only fish.
 	 */
-	public static boolean isGatherShortHomeTrip(Result forecast, Requirements plan, Inventory inv)
-	{
-		return isGatherShortHomeTrip(forecast, plan, inv, null);
-	}
+	public static boolean isGatherShortHomeTrip(Result forecast, Requirements plan, Inventory inv) { return isGatherShortHomeTrip(forecast, plan, inv, null); }
 
 	/**
 	 * isGatherShortHomeTrip as it will stand once the forecast's leading gathers in room are done: their items are
@@ -659,17 +648,15 @@ public final class TripPlanner
 		int free = inv.getFreeSlots();
 		for (Map.Entry<Integer, Integer> entry : done.entrySet())
 			free -= Simulation.isStacked(entry.getKey()) ? inv.getHeld(entry.getKey()) > 0 ? 0 : 1 : entry.getValue();
-		Requirement[] gathered = {Requirement.FISH, Requirement.GRYM_LEAVES, Requirement.LINUM_TIRINUM, Requirement.ORE, Requirement.BARK};
-		int[] tools = {GAUNTLET_HARPOON_HM, 0, 0, GAUNTLET_PICKAXE_HM, GAUNTLET_AXE_HM};
 		int missing = 0, slots = 0;
-		for (int i = 0; i < gathered.length; i++)
+		for (Requirement resource : Requirement.GATHERED)
 		{
-			int id = gathered[i].getItemId();
-			int resourceShort = plan.getRow(gathered[i]).getMissing() - done.getOrDefault(id, 0);
+			int id = resource.getItemId();
+			int resourceShort = plan.getRow(resource).getMissing() - done.getOrDefault(id, 0);
 			if (resourceShort <= 0)
 				continue;
 			// A missing tool is fetched at home, so the home trip stands.
-			if (tools[i] != 0 && inv.getHeld(tools[i]) == 0)
+			if (resource.getTool() != -1 && inv.getHeld(resource.getTool()) == 0)
 				return false;
 			missing += resourceShort;
 			// Ore, bark and linum tirinum stack: one slot, none when some are held.

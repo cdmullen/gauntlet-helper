@@ -51,25 +51,13 @@ final class NextDecision
 	final NPC enemy;
 
 	/** Next is an object to use and its kind. */
-	static NextDecision object(TileObject target, ObjectKind kind)
-	{
-		return new NextDecision(target, kind, null, null);
-	}
+	static NextDecision object(TileObject target, ObjectKind kind) { return new NextDecision(target, kind, null, null); }
 
 	/** Next is this text alone; null text shows nothing. */
-	static NextDecision text(String label)
-	{
-		return new NextDecision(null, null, label, null);
-	}
+	static NextDecision text(String label) { return new NextDecision(null, null, label, null); }
 
 	/** Next is a visible demi, under this text. */
-	static NextDecision fight(NPC enemy, String label)
-	{
-		return new NextDecision(null, null, label, enemy);
-	}
+	static NextDecision fight(NPC enemy, String label) { return new NextDecision(null, null, label, enemy); }
 
-	NextDecision withLabel(String text)
-	{
-		return new NextDecision(target, kind, text, enemy);
-	}
+	NextDecision withLabel(String text) { return new NextDecision(target, kind, text, enemy); }
 }

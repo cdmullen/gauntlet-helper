@@ -79,10 +79,7 @@ public final class Goals
 	}
 
 	/** The Grym leaf setting as the plan uses it: 0 plans no potions (no vials, dust or leaves). */
-	public static int getLeafSetting(GauntletHelperConfig config)
-	{
-		return Math.max(0, config.grymLeafTarget());
-	}
+	public static int getLeafSetting(GauntletHelperConfig config) { return Math.max(0, config.grymLeafTarget()); }
 
 	public Goals withFoodTarget(int target) { return new Goals(this, target, craftedPotions); }
 	public Goals withCraftedPotions(int crafted) { return new Goals(this, foodTarget, crafted); }
@@ -92,8 +89,5 @@ public final class Goals
 	 * Every field as one string, for caches keyed on the goals (TripPlanner's forecast key). A new field must be added
 	 * here, or a cache keeps a result planned for other goals.
 	 */
-	public String buildCacheKey()
-	{
-		return foodTarget + ":" + leafTarget + ":" + craftedPotions + ":" + weaponPair + ":" + selection + ":" + armorGoal;
-	}
+	public String buildCacheKey() { return foodTarget + ":" + leafTarget + ":" + craftedPotions + ":" + weaponPair + ":" + selection + ":" + armorGoal; }
 }

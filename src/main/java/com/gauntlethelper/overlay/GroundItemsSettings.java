@@ -82,12 +82,12 @@ public class GroundItemsSettings
 	{
 		String hiddenItems = config.getHiddenItems();
 		String highlightItems = config.getHighlightItems();
-		if (!isSame(hiddenItems, hiddenSource))
+		if (!Objects.equals(hiddenItems, hiddenSource))
 		{
 			hiddenSource = hiddenItems;
 			hidden = Text.fromCSV(hiddenItems == null ? "" : hiddenItems);
 		}
-		if (!isSame(highlightItems, highlightSource))
+		if (!Objects.equals(highlightItems, highlightSource))
 		{
 			highlightSource = highlightItems;
 			highlighted = Text.fromCSV(highlightItems == null ? "" : highlightItems);
@@ -96,8 +96,6 @@ public class GroundItemsSettings
 			return true;
 		return !config.showHighlightedOnly() && !matches(hidden, name, quantity);
 	}
-
-	private static boolean isSame(String a, String b) { return Objects.equals(a, b); }
 
 	private static boolean matches(List<String> patterns, String name, int quantity)
 	{

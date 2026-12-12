@@ -151,16 +151,10 @@ public final class SceneGeometry
 	}
 
 	/** Larger of the two axis distances from the tile to (x, y). */
-	private static int getChebyshevDistance(Point p, int x, int y)
-	{
-		return Math.max(Math.abs(p.getX() - x), Math.abs(p.getY() - y));
-	}
+	private static int getChebyshevDistance(Point p, int x, int y) { return Math.max(Math.abs(p.getX() - x), Math.abs(p.getY() - y)); }
 
 	/** Squared straight-line distance from the tile to (x, y). */
-	private static int getSquaredDistance(Point p, int x, int y)
-	{
-		return (p.getX() - x) * (p.getX() - x) + (p.getY() - y) * (p.getY() - y);
-	}
+	private static int getSquaredDistance(Point p, int x, int y) { return (p.getX() - x) * (p.getX() - x) + (p.getY() - y) * (p.getY() - y); }
 
 	/** The tile beside a footprint on its side facing (cx, cy), level with that point where the side allows. */
 	static Point findFacingTile(int minX, int minY, int maxX, int maxY, int cx, int cy)

@@ -32,6 +32,7 @@ import com.gauntlethelper.game.*;
 import com.gauntlethelper.plan.*;
 import java.util.*;
 import lombok.*;
+import net.runelite.api.*;
 import net.runelite.api.coords.*;
 
 /** A persistent room in one attempt. Public access is read-only; contents are observed, never predicted. */
@@ -50,6 +51,22 @@ public final class GauntletRoom
 		private final int dx;
 		/** The room row step toward this side: north +1, south -1. */
 		private final int dy;
+
+		/** The room one step this way, in relative room coordinates. */
+		public Point getNeighbor(Point room) { return new Point(room.getX() + dx, room.getY() + dy); }
+
+		/** The side facing this one across a doorway. */
+		public Direction getOpposite() { return values()[(ordinal() + 2) % 4]; }
+
+		/** The side of from that to, a room next to it, lies on. */
+		public static Direction between(Point from, Point to)
+		{
+			if (to.getX() > from.getX())
+				return EAST;
+			if (to.getX() < from.getX())
+				return WEST;
+			return to.getY() > from.getY() ? NORTH : SOUTH;
+		}
 	}
 
 	public enum Connection
@@ -103,10 +120,7 @@ public final class GauntletRoom
 
 		public boolean isAlive() { return state == EnemyState.ALIVE; }
 		public boolean isDemiBoss() { return type.isDemiBoss(); }
-		Enemy withState(EnemyState next, boolean visible, int tick)
-		{
-			return new Enemy(key, npcId, npcIndex, type, location, next, visible, tick);
-		}
+		Enemy withState(EnemyState next, boolean visible, int tick) { return new Enemy(key, npcId, npcIndex, type, location, next, visible, tick); }
 	}
 
 	@Getter
@@ -130,14 +144,13 @@ public final class GauntletRoom
 		this.row = row;
 		this.column = column;
 		startingRoom = getIndex() == startIndex;
-		if (row > 0)
-			connections.put(Direction.NORTH, Connection.UNKNOWN);
-		if (column < 6)
-			connections.put(Direction.EAST, Connection.UNKNOWN);
-		if (row < 6)
-			connections.put(Direction.SOUTH, Connection.UNKNOWN);
-		if (column > 0)
-			connections.put(Direction.WEST, Connection.UNKNOWN);
+		// North is row zero, so a step north lowers the row.
+		for (Direction direction : Direction.values())
+		{
+			int nextRow = row - direction.getDy(), nextColumn = column + direction.getDx();
+			if (nextRow >= 0 && nextRow < GauntletMap.SIZE && nextColumn >= 0 && nextColumn < GauntletMap.SIZE)
+				connections.put(direction, Connection.UNKNOWN);
+		}
 	}
 
 	public int getIndex() { return row * GauntletMap.SIZE + column; }
@@ -145,31 +158,19 @@ public final class GauntletRoom
 	public boolean isPerimeter() { return row == 0 || row == 6 || column == 0 || column == 6; }
 
 	/** One of the eight rooms around Hunllef's. */
-	public boolean isHunllefRing()
-	{
-		return !isHunllefRoom() && Math.abs(row - 3) <= 1 && Math.abs(column - 3) <= 1;
-	}
+	public boolean isHunllefRing() { return !isHunllefRoom() && Math.abs(row - 3) <= 1 && Math.abs(column - 3) <= 1; }
 
 	/** Demis can spawn in any edge or corner room (OSRS Wiki change history), guaranteed or not. */
 	public boolean canHaveDemiSpawn() { return isPerimeter(); }
-	public boolean isGuaranteedDemiSpawn()
-	{
-		return row == 3 && (column == 0 || column == 6) || column == 3 && (row == 0 || row == 6);
-	}
+	public boolean isGuaranteedDemiSpawn() { return row == 3 && (column == 0 || column == 6) || column == 3 && (row == 0 || row == 6); }
 
 	/** True only after an entire room interior and its NPC collection were available to observe. */
 	public boolean hasObservedContents() { return contentsObserved; }
 	public List<ResourceNode> getResources() { return List.copyOf(resources.values()); }
 	public List<Enemy> getEnemies() { return List.copyOf(enemies.values()); }
-	public Map<WorldPoint, ObjectKind> getFacilities()
-	{
-		return Collections.unmodifiableMap(new LinkedHashMap<>(facilities));
-	}
+	public Map<WorldPoint, ObjectKind> getFacilities() { return Collections.unmodifiableMap(new LinkedHashMap<>(facilities)); }
 
-	public Map<Direction, Connection> getConnections()
-	{
-		return Collections.unmodifiableMap(new EnumMap<>(connections));
-	}
+	public Map<Direction, Connection> getConnections() { return Collections.unmodifiableMap(new EnumMap<>(connections)); }
 
 	/** The connection in one direction, without copying the map (the path searches read this per room step). */
 	public Connection getConnection(Direction direction) { return connections.get(direction); }
@@ -186,18 +187,12 @@ public final class GauntletRoom
 	}
 
 	/** Nodes of this resource ever observed here, depleted ones included. */
-	public int countSeenResourceNodes(Requirement resource)
-	{
-		return (int) resources.values().stream().filter(n -> n.kind.resource == resource).count();
-	}
+	public int countSeenResourceNodes(Requirement resource) { return (int) resources.values().stream().filter(n -> n.kind.resource == resource).count(); }
 
 	/** Whether an enemy of this type was ever observed here, alive or not. */
 	public boolean hasSeenEnemy(EnemyType type) { return seenTypes.contains(type); }
 
-	public int countLivingEnemies(EnemyType type)
-	{
-		return (int) enemies.values().stream().filter(e -> e.isAlive() && e.type == type).count();
-	}
+	public int countLivingEnemies(EnemyType type) { return (int) enemies.values().stream().filter(e -> e.isAlive() && e.type == type).count(); }
 
 	public Map<EnemyType, Integer> countLivingEnemiesByType()
 	{
@@ -209,10 +204,7 @@ public final class GauntletRoom
 	}
 
 	/** Last observed living demi; unloading alone does not claim that an enemy died. */
-	public boolean hasLivingDemiBoss()
-	{
-		return enemies.values().stream().anyMatch(e -> e.isDemiBoss() && e.isAlive());
-	}
+	public boolean hasLivingDemiBoss() { return enemies.values().stream().anyMatch(e -> e.isDemiBoss() && e.isAlive()); }
 
 	public DemiStatus getDemiStatus()
 	{

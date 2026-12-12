@@ -34,7 +34,6 @@ import java.util.*;
 import lombok.*;
 import net.runelite.api.*;
 import net.runelite.api.coords.*;
-import net.runelite.api.gameval.*;
 
 /**
  * Observes the loaded scene, map varbits and NPCs into Guidance's persistent per-attempt dungeon map. Writes only
@@ -52,7 +51,7 @@ final class MapObserver
 		int tick = guidance.client.getTickCount();
 		for (int row = 0; row < GauntletMap.SIZE; row++)
 			for (int col = 0; col < GauntletMap.SIZE; col++)
-				if (guidance.client.getVarbitValue(VarbitID.GAUNTLET_ROOM_0_FOUND + row * GauntletMap.SIZE + col) == 1)
+				if (guidance.orientation.isMapSquareFound(col, row))
 					guidance.gauntletMap.discover(guidance.orientation.getWorldRoomOfMapSquare(col, row));
 		WorldPoint here = player.getWorldLocation();
 		Point current = guidance.opening.getRoomAt(here);
@@ -141,9 +140,11 @@ final class MapObserver
 	private boolean isLoaded(WorldView view, Tile[][] tiles, WorldPoint at)
 	{
 		LocalPoint local = LocalPoint.fromWorld(view, at);
-		if (local == null)
-			return false;
-		int x = local.getSceneX(), y = local.getSceneY();
+		return local != null && isTileLoaded(tiles, local.getSceneX(), local.getSceneY());
+	}
+
+	private static boolean isTileLoaded(Tile[][] tiles, int x, int y)
+	{
 		return x >= 0 && y >= 0 && x < tiles.length && y < tiles[x].length && tiles[x][y] != null;
 	}
 
@@ -164,7 +165,7 @@ final class MapObserver
 		int radius = pitch / 2 - 3;
 		for (int x = centerX - radius; x <= centerX + radius; x++)
 			for (int y = centerY - radius; y <= centerY + radius; y++)
-				if (x < 0 || y < 0 || x >= tiles.length || y >= tiles[x].length || tiles[x][y] == null)
+				if (!isTileLoaded(tiles, x, y))
 					return false;
 		return true;
 	}
@@ -202,10 +203,7 @@ final class MapObserver
 	}
 
 	/** The map half of Guidance.recordNpcUnloaded: an unload is not a death. */
-	void recordNpcUnloaded(NPC npc)
-	{
-		guidance.gauntletMap.markEnemyUnloaded(npc);
-	}
+	void recordNpcUnloaded(NPC npc) { guidance.gauntletMap.markEnemyUnloaded(npc); }
 
 	GauntletRoom getCurrentMapRoom()
 	{

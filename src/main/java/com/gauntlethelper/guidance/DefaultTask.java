@@ -58,8 +58,8 @@ final class DefaultTask
 		for (int pass = 0; pass < 2; pass++)
 		{
 			boolean firstFocus = guidance.orientation.isFirstRoomFocus();
-			Candidates found = collectCandidates(plan, view, player, firstFocus, openingActive);
 			Point resourceRoom = findResourceRoom(firstFocus, openingActive, player.getWorldLocation());
+			Candidates found = collectCandidates(plan, view, player, firstFocus, openingActive, resourceRoom);
 			LocalPathfinder.Choice choice = null;
 			if (firstFocus || openingActive)
 				choice = guidance.tour.chooseRoomResources(route, found.objects, found.roomResources, resourceRoom);
@@ -95,10 +95,9 @@ final class DefaultTask
 		final List<LocalPathfinder.Goal> roomResources = new ArrayList<>();
 	}
 
-	private Candidates collectCandidates(Requirements plan, WorldView view, Player player, boolean firstFocus, boolean openingActive)
+	private Candidates collectCandidates(Requirements plan, WorldView view, Player player, boolean firstFocus, boolean openingActive, Point workRoom)
 	{
 		Candidates found = new Candidates();
-		Point workRoom = findResourceRoom(firstFocus, openingActive, player.getWorldLocation());
 		for (Map.Entry<TileObject, ObjectKind> entry : guidance.objects.entrySet())
 		{
 			TileObject object = entry.getKey();
@@ -279,26 +278,23 @@ final class DefaultTask
 		if (guidance.attempt.isOuterRoomChecked())
 			return false;
 		Point outer = guidance.opening.getOuterRoom(guidance.orientation.openingStartRoom);
-		WorldPoint position = player.getWorldLocation();
-		Point current = guidance.opening.getRoomAt(position);
+		WorldPoint here = player.getWorldLocation();
+		Point current = guidance.opening.getRoomAt(here);
 		GauntletMap.SearchTarget known = guidance.perimeter.findKnownShortcut(guidance.gauntletMap, current, outer,
 				guidance.routing.findReachableRoomSteps(current)::contains, plan, guidance.demiHistory);
 		if (known != null)
 		{
 			guidance.attempt.markOuterRoomChecked();
 			guidance.perimeter.prefer(guidance.gauntletMap.getRelative(known.objective), plan);
-			targeting.inspectionGoal = guidance.gauntletMap.getRelative(known.objective);
-			targeting.goalIsWalk = false;
-			if (guidance.tour.gatherCurrentRoom(plan, route, view, position))
+			targeting.setInspectionGoal(guidance.gauntletMap.getRelative(known.objective), false);
+			if (guidance.tour.gatherCurrentRoom(plan, route, view, here))
 			{
 				guidance.attempt.setInstruction("Demi hunting: " + targeting.targetKind.label);
 				return true;
 			}
-			return guidance.routing.navigateRoom(known.waypoint, "Demi hunting: " + known.getLabel());
+			return guidance.routing.navigateRoom(known.waypoint, "Demi hunting: " + known.getLabel(), null);
 		}
-		targeting.inspectionGoal = outer;
-		targeting.goalIsWalk = false;
-		WorldPoint here = player.getWorldLocation();
+		targeting.setInspectionGoal(outer, false);
 		if (guidance.tour.gatherCurrentRoom(plan, route, view, here))
 		{
 			guidance.attempt.startOutwardTrip();
@@ -338,8 +334,7 @@ final class DefaultTask
 			guidance.tour.clearOpeningResourcePathMissing();
 			return;
 		}
-		TileObject chosen = candidates.get(choice.index);
-		targeting.setTask(chosen, guidance.objects.get(chosen), choice.path);
+		guidance.routing.takeTask(choice, candidates);
 		guidance.attempt.setInstruction("Opening loop " + Math.min(5, guidance.opening.getStep() + 1) + "/5: " + targeting.targetKind.label);
 	}
 
@@ -414,10 +409,10 @@ final class DefaultTask
 		if (station == null)
 			return;
 		List<TileObject> candidates = new ArrayList<>();
-		LocalPathfinder.Choice choice = route.chooseNearest(findStationGoals(station, candidates));
+		LocalPathfinder.Choice choice = route.chooseNearest(guidance.routing.findServiceGoals(station, false, null, candidates));
 		if (choice == null || choice.path.isEmpty())
 			return;
-		targeting.setTask(candidates.get(choice.index), station, choice.path);
+		guidance.routing.takeTask(choice, candidates);
 		guidance.attempt.setInstruction(station == ObjectKind.BOWL ? home.getInstruction() : station.label);
 	}
 
@@ -431,18 +426,5 @@ final class DefaultTask
 			return ObjectKind.RANGE;
 		return home.getNextCraft() != null ? ObjectKind.BOWL
 				: home.getInstruction() == null && guidance.isUseful(ObjectKind.RANGE, plan) ? ObjectKind.RANGE : null;
-	}
-
-	/** Service goals for every active loaded station of this kind; candidates receives the objects in goal order. */
-	List<LocalPathfinder.Goal> findStationGoals(ObjectKind station, List<TileObject> candidates)
-	{
-		List<LocalPathfinder.Goal> goals = new ArrayList<>();
-		for (Map.Entry<TileObject, ObjectKind> entry : guidance.objects.entrySet())
-		{
-			if (entry.getValue() != station || !guidance.isActive(entry.getKey(), station))
-				continue;
-			goals.add(guidance.routing.buildServiceGoal(entry.getKey(), station, Routing.addCandidate(candidates, entry.getKey())));
-		}
-		return goals;
 	}
 }

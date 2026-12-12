@@ -115,7 +115,6 @@ final class AttemptLatches
 	void beginUpdate(Requirements plan)
 	{
 		navigationPlan = plan;
-		homeReturn = false;
 		fishAllowance = Integer.MAX_VALUE;
 		atHome = false;
 		clearTrip();

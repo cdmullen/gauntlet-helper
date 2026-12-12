@@ -47,10 +47,7 @@ final class DemiCue
 	private final Guidance guidance;
 	final DemiRoomObjective demiRoom = new DemiRoomObjective();
 
-	void reset()
-	{
-		demiRoom.reset();
-	}
+	void reset() { demiRoom.reset(); }
 
 	/** Called on the client thread after routing and loot observation; rendering is read-only. */
 	void update(Requirements plan)

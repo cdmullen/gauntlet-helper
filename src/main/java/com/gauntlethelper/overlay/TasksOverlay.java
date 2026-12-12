@@ -62,23 +62,14 @@ public class TasksOverlay extends OverlayPanel
 		panelComponent.setPreferredSize(new Dimension(220, 0));
 	}
 
-	static String buildTitle(Requirements plan)
-	{
-		return "Gauntlet Helper (" + Instructions.getLoadoutName(plan) + ")";
-	}
+	static String buildTitle(Requirements plan) { return "Gauntlet Helper (" + Instructions.getLoadoutName(plan) + ")"; }
 
 	@Override
 	public Dimension render(Graphics2D graphics)
 	{
 		panelComponent.getChildren().clear();
-		if (plugin.isInBossFight())
-		{
+		if (plugin.isInBossFight() || plugin.getPlan() == null || !config.showTasksOverlay())
 			return null;
-		}
-		if (plugin.getPlan() == null || !config.showTasksOverlay())
-		{
-			return null;
-		}
 
 		Requirements plan = plugin.getPlan();
 		panelComponent.getChildren().add(TitleComponent.builder().text(buildTitle(plan)).color(Color.WHITE).build());
@@ -128,9 +119,7 @@ public class TasksOverlay extends OverlayPanel
 		{
 			Requirements.Row row = plan.getRow(resource);
 			if (!ResourceSettings.getDisplay(config, resource).isOverlay() || config.hideCompletedTrackers() && row.isComplete())
-			{
 				continue;
-			}
 			panelComponent.getChildren().add(LineComponent.builder().left(Instructions.getLabel(plan, resource))
 					.right(row.getText()).rightColor(row.isComplete() ? Color.GREEN
 					: config.trackerColor()).build());
@@ -183,8 +172,5 @@ public class TasksOverlay extends OverlayPanel
 		return null;
 	}
 
-	private void addLine(String text, Color color)
-	{
-		panelComponent.getChildren().add(LineComponent.builder().left(text).leftColor(color).build());
-	}
+	private void addLine(String text, Color color) { panelComponent.getChildren().add(LineComponent.builder().left(text).leftColor(color).build()); }
 }

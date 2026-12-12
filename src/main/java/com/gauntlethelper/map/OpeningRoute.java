@@ -39,6 +39,8 @@ public final class OpeningRoute
 	/** Gauntlet rooms are 16x16 tiles (live walls at x=11312, y=10672/10688). Door objects sit on the
 	 *  inner wall faces, so the two spawn side doors are only ~14 apart; never use that spacing as the pitch. */
 	static final int ROOM_PITCH = 16;
+	/** The loop's rooms before home. */
+	public static final int LOOP_ROOMS = 5;
 	private int centerX, centerY, pitch, bossX, bossY;
 	private List<Point> rooms = Collections.emptyList();
 	@Getter
@@ -130,10 +132,7 @@ public final class OpeningRoute
 	}
 
 	public int getRoomPitch() { return pitch; }
-	public Point getRoomCenter(Point room)
-	{
-		return new Point(centerX + room.getX() * pitch, centerY + room.getY() * pitch);
-	}
+	public Point getRoomCenter(Point room) { return new Point(centerX + room.getX() * pitch, centerY + room.getY() * pitch); }
 
 	/** Hunllef's room relative to spawn (always adjacent, toward the boss); null until initialized. */
 	public Point getHunllefRoom() { return isInitialized() ? new Point(bossX, bossY) : null; }
@@ -143,7 +142,7 @@ public final class OpeningRoute
 
 	public List<Point> getRemainingRooms()
 	{
-		return rooms.isEmpty() ? Collections.emptyList() : List.copyOf(rooms.subList(Math.max(0, step - 1), Math.min(5, rooms.size())));
+		return rooms.isEmpty() ? Collections.emptyList() : List.copyOf(rooms.subList(Math.max(0, step - 1), Math.min(LOOP_ROOMS, rooms.size())));
 	}
 
 	/** The next loop room needs no visit after all: its work is done without entering it. */
@@ -155,7 +154,7 @@ public final class OpeningRoute
 
 	public void finishWithoutHome()
 	{
-		if (step >= 5)
+		if (step >= LOOP_ROOMS)
 		{
 			finished = true;
 			endReason = "five rooms done; no useful home work";
@@ -180,10 +179,10 @@ public final class OpeningRoute
 				+ bossY + ") rooms=" + rooms + " step=" + step + (finished ? " finished" : " active") : "uninitialized";
 	}
 
-	public boolean hasCompletedSweep() { return finished && step >= 5; }
+	public boolean hasCompletedSweep() { return finished && step >= LOOP_ROOMS; }
 
 	/** The fifth loop room, from which the loop comes home; null until a side is chosen. Kept after the loop ends. */
-	public Point getFinishRoom() { return rooms.size() >= 5 ? rooms.get(4) : null; }
+	public Point getFinishRoom() { return rooms.size() >= LOOP_ROOMS ? rooms.get(LOOP_ROOMS - 1) : null; }
 	public Point getOuterRoom(int startRoom)
 	{
 		if (!isInitialized())
@@ -200,10 +199,7 @@ public final class OpeningRoute
 		return new Point(centerX + (from.getX() + to.getX()) * pitch / 2, centerY + (from.getY() + to.getY()) * pitch / 2);
 	}
 
-	public Point getRoomAt(int x, int y)
-	{
-		return new Point(Math.floorDiv(x - centerX + pitch / 2, pitch), Math.floorDiv(y - centerY + pitch / 2, pitch));
-	}
+	public Point getRoomAt(int x, int y) { return new Point(Math.floorDiv(x - centerX + pitch / 2, pitch), Math.floorDiv(y - centerY + pitch / 2, pitch)); }
 
 	/** The room a world tile is in. */
 	public Point getRoomAt(WorldPoint point) { return getRoomAt(point.getX(), point.getY()); }
@@ -256,9 +252,7 @@ public final class OpeningRoute
 			chooseSide(current.getX() == bossY && current.getY() == -bossX);
 		// Do not skip unvisited rooms after a detour or teleport.
 		if (step < rooms.size() && current.equals(rooms.get(step)))
-		{
 			step++;
-		}
 		if (step >= rooms.size())
 		{
 			finished = true;
@@ -281,16 +275,13 @@ public final class OpeningRoute
 	}
 
 	/** Most recently entered U-loop room, retained during brief boundary/side excursions. */
-	public Point getCurrentRoom()
-	{
-		return step > 0 && step <= 5 ? rooms.get(step - 1) : GauntletMap.HOME;
-	}
+	public Point getCurrentRoom() { return step > 0 && step <= LOOP_ROOMS ? rooms.get(step - 1) : GauntletMap.HOME; }
 
 	public Point getNextRoom() { return isActive() && !rooms.isEmpty() ? rooms.get(step) : null; }
 	public Point getDestination()
 	{
 		Point next = getNextRoom();
-		return next == null ? null : new Point(centerX + next.getX() * pitch, centerY + next.getY() * pitch);
+		return next == null ? null : getRoomCenter(next);
 	}
 
 	/** Cross the observed doorway footprint, not a guessed room-center tile. */
@@ -308,8 +299,8 @@ public final class OpeningRoute
 
 	public boolean isRoomInterior(Point room, int x, int y)
 	{
-		return getRoomAt(x, y).equals(room) && Math.abs(x - (centerX + room.getX() * pitch)) < pitch / 2
-				&& Math.abs(y - (centerY + room.getY() * pitch)) < pitch / 2;
+		Point center = getRoomCenter(room);
+		return getRoomAt(x, y).equals(room) && Math.abs(x - center.getX()) < pitch / 2 && Math.abs(y - center.getY()) < pitch / 2;
 	}
 
 	public boolean isNextDoor(int x, int y)
@@ -322,16 +313,14 @@ public final class OpeningRoute
 			int across = (x - centerX) * next.getX() + (y - centerY) * next.getY();
 			return isInitialSideDoor(x, y) && across > 0;
 		}
-		Point previous = rooms.get(step - 1);
-		int mx = centerX + (previous.getX() + next.getX()) * pitch / 2;
-		int my = centerY + (previous.getY() + next.getY()) * pitch / 2;
-		return Math.abs(x - mx) <= 3 && Math.abs(y - my) <= 3;
+		Point boundary = getBoundary(rooms.get(step - 1), next);
+		return Math.abs(x - boundary.getX()) <= 3 && Math.abs(y - boundary.getY()) <= 3;
 	}
 
 	public String getLabel(boolean gathering)
 	{
 		// step counts entered rooms; resources belong to that room, exits to the next.
 		int room = gathering ? Math.max(1, step) : step + 1;
-		return room > 5 ? "Return home" : "Opening loop " + room + "/5";
+		return room > LOOP_ROOMS ? "Return home" : "Opening loop " + room + "/" + LOOP_ROOMS;
 	}
 }

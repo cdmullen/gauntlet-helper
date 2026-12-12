@@ -43,7 +43,6 @@ import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.widgets.*;
 import net.runelite.client.ui.overlay.*;
-import net.runelite.client.util.*;
 
 /**
  * Read-only teal/gray states over the singing bowl recipe buttons; a wanted recipe that isn't crafted this visit is
@@ -77,7 +76,8 @@ public class CraftOverlay extends Overlay
 		Widget root = client.getWidget(InterfaceID.Skillmulti.UNIVERSE);
 		if (root == null || root.isHidden())
 			return null;
-		learnKeys();
+		List<Map.Entry<Widget, Widget>> buttons = findRecipeButtons();
+		learnKeys(buttons);
 		Requirements plan = plugin.getPlan();
 		if (!config.highlightSingingBowlCrafting() || plan == null)
 			return null;
@@ -99,15 +99,10 @@ public class CraftOverlay extends Overlay
 			counts.replaceAll((item, count) -> count - Math.max(0, countMade(live, plan.getInventory().getHeldItems(), item)));
 		// Teal: craft now. Plain: wanted, not now. Gray: never made or finished.
 		Color color = config.currentActionColor();
-		for (int id = InterfaceID.Skillmulti.A; id <= InterfaceID.Skillmulti.R; id++)
+		for (Map.Entry<Widget, Widget> button : buttons)
 		{
-			Widget slot = client.getWidget(id);
-			if (slot == null || slot.isHidden())
-				continue;
-			Widget icon = findItem(slot, Collections.newSetFromMap(new IdentityHashMap<>()));
-			Rectangle bounds = slot.getBounds();
-			if (icon == null || bounds == null || bounds.isEmpty())
-				continue;
+			Widget icon = button.getValue();
+			Rectangle bounds = button.getKey().getBounds();
 			// Armor upgrades share the basic piece's recipe slots: the slot stands for that piece's next goal step.
 			int itemId = plan.getArmorRecipe(getRecipe(icon.getItemId()));
 			int count = counts.getOrDefault(itemId, 0);
@@ -121,11 +116,7 @@ public class CraftOverlay extends Overlay
 				graphics.fill(bounds);
 				continue;
 			}
-			graphics.setColor(ColorUtil.colorWithAlpha(color, 45));
-			graphics.fill(bounds);
-			graphics.setColor(color);
-			graphics.setStroke(OverlayStrokes.MEDIUM);
-			graphics.draw(bounds);
+			OverlayStrokes.fillAndOutline(graphics, bounds, color, 45, OverlayStrokes.MEDIUM);
 			// How many times to click the recipe in this visit, under its icon.
 			Rectangle iconBounds = icon.getBounds();
 			if (home != null && iconBounds != null && !iconBounds.isEmpty())
@@ -159,27 +150,32 @@ public class CraftOverlay extends Overlay
 		return made;
 	}
 
-	/** Learns each recipe button's key from its position in the open menu, for the bowl key line (BowlKeys). */
-	private void learnKeys()
+	/** The open menu's visible recipe buttons with bounds and an item icon, in widget order: each button and its icon. */
+	private List<Map.Entry<Widget, Widget>> findRecipeButtons()
 	{
-		List<Widget> slots = new ArrayList<>();
-		Map<Widget, Widget> icons = new IdentityHashMap<>();
+		List<Map.Entry<Widget, Widget>> buttons = new ArrayList<>();
 		for (int id = InterfaceID.Skillmulti.A; id <= InterfaceID.Skillmulti.R; id++)
 		{
 			Widget slot = client.getWidget(id);
 			if (slot == null || slot.isHidden() || slot.getBounds() == null || slot.getBounds().isEmpty())
 				continue;
 			Widget icon = findItem(slot, Collections.newSetFromMap(new IdentityHashMap<>()));
-			if (icon == null)
-				continue;
-			slots.add(slot);
-			icons.put(slot, icon);
+			if (icon != null)
+				buttons.add(new AbstractMap.SimpleImmutableEntry<>(slot, icon));
 		}
+		return buttons;
+	}
+
+	/** Learns each recipe button's key from its position in the open menu, for the bowl key line (BowlKeys). */
+	private void learnKeys(List<Map.Entry<Widget, Widget>> buttons)
+	{
+		List<Map.Entry<Widget, Widget>> ordered = new ArrayList<>(buttons);
 		// Number keys follow the buttons' reading order on screen.
-		slots.sort(Comparator.comparingInt((Widget slot) -> slot.getBounds().y).thenComparingInt(slot -> slot.getBounds().x));
+		ordered.sort(Comparator.comparingInt((Map.Entry<Widget, Widget> button) -> button.getKey().getBounds().y)
+				.thenComparingInt(button -> button.getKey().getBounds().x));
 		List<Integer> items = new ArrayList<>();
-		for (Widget slot : slots)
-			items.add(getRecipe(icons.get(slot).getItemId()));
+		for (Map.Entry<Widget, Widget> button : ordered)
+			items.add(getRecipe(button.getValue().getItemId()));
 		plugin.getBowlKeys().learn(items);
 	}
 
@@ -212,10 +208,7 @@ public class CraftOverlay extends Overlay
 	}
 
 	/** The recipe's output icon: the first visible descendant showing an item. */
-	static Widget findItem(Widget widget, Set<Widget> visited)
-	{
-		return findItem(widget, -1, visited);
-	}
+	static Widget findItem(Widget widget, Set<Widget> visited) { return findItem(widget, -1, visited); }
 
 	/** The first visible descendant showing this item, or any item when itemId is -1. */
 	static Widget findItem(Widget widget, int itemId, Set<Widget> visited)

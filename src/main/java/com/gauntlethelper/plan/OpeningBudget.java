@@ -39,6 +39,10 @@ import static net.runelite.api.gameval.ItemID.GAUNTLET_RAW_FOOD;
 public final class OpeningBudget
 {
 	private OpeningBudget() { }
+
+	/** What the loop's rooms supply from nodes, besides fish: the materials, then Grym leaves. */
+	private static final Requirement[] LOOP_RESOURCES = {Requirement.ORE, Requirement.BARK, Requirement.LINUM_TIRINUM, Requirement.GRYM_LEAVES};
+
 	/**
 	 * Shards the loop's kills gather for the first home visit. With the T1 and T2 Armor goals none: the loop's only kill
 	 * is the staff frame and gathering funds the first home visit. With T3 and None, the attuned staff and the T1 armor
@@ -48,19 +52,21 @@ public final class OpeningBudget
 	{
 		if (PotionShardBudget.isVialsBeforeArmor(plan.getArmorGoal()))
 			return 0;
-		int[] have = {plan.getRow(Requirement.ORE).have, plan.getRow(Requirement.BARK).have, plan.getRow(Requirement.LINUM_TIRINUM).have};
-		Requirement[] materials = {Requirement.ORE, Requirement.BARK, Requirement.LINUM_TIRINUM};
-		for (Point at : opening.getRemainingRooms())
+		// The fewest of any material held and forecast (observed node yield is a forecast) in the loop's rooms left.
+		int armorMaterials = Integer.MAX_VALUE;
+		List<Point> remaining = opening.getRemainingRooms();
+		for (Requirement material : Requirement.MATERIALS)
 		{
-			GauntletRoom room = map.getRoom(at);
-			if (room == null)
-				continue;
-			// Observed node yield is a forecast.
-			for (int i = 0; i < 3; i++)
-				have[i] += room.countResourceNodes(materials[i]) * ObjectKind.ORE.getNominalYield();
+			int have = plan.getRow(material).have;
+			for (Point at : remaining)
+			{
+				GauntletRoom room = map.getRoom(at);
+				if (room != null)
+					have += room.countResourceNodes(material) * ObjectKind.ORE.getNominalYield();
+			}
+			armorMaterials = Math.min(armorMaterials, have);
 		}
-		// The T1 armor crafts, cheapest first, that the held and forecast materials cover; upgrades are never funded.
-		int armorMaterials = Math.min(have[0], Math.min(have[1], have[2]));
+		// The T1 armor crafts, cheapest first, that those materials cover; upgrades are never funded.
 		int armorShards = 0;
 		for (ArmorUpgrades.Step step : plan.findBaseArmorSteps())
 		{
@@ -123,7 +129,7 @@ public final class OpeningBudget
 			reserved++;
 		if (plan.getRow(Requirement.FRAMES).getMissing() > 0)
 			reserved++;
-		for (Requirement stack : new Requirement[]{Requirement.ORE, Requirement.BARK, Requirement.LINUM_TIRINUM, Requirement.SHARDS})
+		for (Requirement stack : Requirement.ARMOR_INPUTS)
 			if (plan.getRow(stack).getMissing() > 0 && inv.getHeld(stack.getItemId()) == 0)
 				reserved++;
 		return Math.max(0, free - reserved);
@@ -147,7 +153,7 @@ public final class OpeningBudget
 	private static int findFishCapacity(Requirements plan, int firstHomeShards, GauntletMap map, OpeningRoute opening)
 	{
 		List<Object> key = new ArrayList<>(List.of(plan, firstHomeShards));
-		for (Requirement resource : new Requirement[]{Requirement.ORE, Requirement.BARK, Requirement.LINUM_TIRINUM, Requirement.GRYM_LEAVES})
+		for (Requirement resource : LOOP_RESOURCES)
 			key.add(countOpeningSupply(resource, map, opening));
 		Integer capacity = FISH_CAPACITIES.get(key);
 		if (capacity == null)
@@ -164,24 +170,24 @@ public final class OpeningBudget
 		for (int extra = missing; extra >= 0; extra--)
 		{
 			Simulation sim = new Simulation(plan, plan.getInventory(), plan.getStoredFood(), 0).withGrindAtHomeOnly();
-			sim.forecastAcquire(GAUNTLET_RAW_FOOD, extra);
+			sim.put(GAUNTLET_RAW_FOOD, extra);
 			int gathering = 0;
 			// Reserve actual remaining opening ingredients even before their rooms have been seen.
-			for (Requirement resource : new Requirement[]{Requirement.ORE, Requirement.BARK, Requirement.LINUM_TIRINUM, Requirement.GRYM_LEAVES})
+			for (Requirement resource : LOOP_RESOURCES)
 			{
 				int quantity = Math.min(plan.getRow(resource).getMissing(), countOpeningSupply(resource, map, opening));
-				sim.forecastAcquire(resource.getItemId(), quantity);
+				sim.put(resource.getItemId(), quantity);
 				gathering += quantity;
 			}
-			if (plan.needsOpeningStaff() && !plan.hasStaff() && plan.getInventory().getHeld(GAUNTLET_GENERIC_COMPONENT_HM) == 0)
+			if (plan.needsOpeningStaff() && !plan.isStaffInHand())
 			{
-				sim.forecastAcquire(GAUNTLET_GENERIC_COMPONENT_HM, 1);
+				sim.put(GAUNTLET_GENERIC_COMPONENT_HM, 1);
 				gathering++;
 			}
 			// Gathering brings shards whatever the target, so their stack keeps its slot.
 			int held = plan.getInventory().getHeld(GAUNTLET_CRYSTAL_SHARD_HM);
 			int shards = Math.max(held == 0 && gathering > 0 ? 1 : 0, firstHomeShards - held);
-			sim.forecastAcquire(GAUNTLET_CRYSTAL_SHARD_HM, shards);
+			sim.put(GAUNTLET_CRYSTAL_SHARD_HM, shards);
 			gathering += shards;
 			int limit = gathering > 0 ? Inventory.SIZE - 1 : Inventory.SIZE;
 			sim.normalize(false, false, false);
@@ -203,7 +209,7 @@ public final class OpeningBudget
 
 	private static boolean hasLoopRoomAhead(OpeningRoute opening)
 	{
-		return opening != null && opening.isActive() && opening.getStep() < 5;
+		return opening != null && opening.isActive() && opening.getStep() < OpeningRoute.LOOP_ROOMS;
 	}
 
 	/**
@@ -213,7 +219,7 @@ public final class OpeningBudget
 	 */
 	public static boolean isOnlyFishLeftInLoop(Requirements plan, GauntletMap map, OpeningRoute opening)
 	{
-		for (Requirement resource : new Requirement[]{Requirement.ORE, Requirement.BARK, Requirement.LINUM_TIRINUM, Requirement.GRYM_LEAVES})
+		for (Requirement resource : LOOP_RESOURCES)
 			if (plan.getRow(resource).getMissing() > 0 && countOpeningSupply(resource, map, opening) > 0)
 				return false;
 		return !needsOpeningKills(plan, computeShardTarget(plan, map, opening)) || !hasOpeningEnemy(map, opening);
@@ -233,7 +239,7 @@ public final class OpeningBudget
 	private static boolean needsOpeningKills(Requirements plan, int firstHomeShards)
 	{
 		Inventory inv = plan.getInventory();
-		boolean needsFrame = plan.needsOpeningStaff() && !plan.hasStaff() && inv.getHeld(GAUNTLET_GENERIC_COMPONENT_HM) == 0 && plan.canReceiveFrameDrop();
+		boolean needsFrame = plan.needsOpeningStaff() && !plan.isStaffInHand() && plan.canReceiveFrameDrop();
 		return needsFrame || inv.getHeld(GAUNTLET_CRYSTAL_SHARD_HM) < firstHomeShards;
 	}
 

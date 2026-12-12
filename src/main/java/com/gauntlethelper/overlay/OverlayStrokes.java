@@ -29,6 +29,7 @@
 package com.gauntlethelper.overlay;
 
 import java.awt.*;
+import net.runelite.client.util.*;
 
 /** The fixed outline widths the overlays share; a stroke whose width is a setting is built where it is drawn. */
 final class OverlayStrokes
@@ -37,4 +38,24 @@ final class OverlayStrokes
 	static final Stroke MEDIUM = new BasicStroke(2);
 
 	private OverlayStrokes() { }
+
+	/**
+	 * Fills a shape with the color at fillAlpha (no fill at 0), then outlines it in the color with the stroke, and
+	 * restores the color and stroke. The fill goes first, unlike OverlayUtil.renderPolygon, so the outline stays on top.
+	 */
+	static void fillAndOutline(Graphics2D graphics, Shape shape, Color color, int fillAlpha, Stroke stroke)
+	{
+		Color oldColor = graphics.getColor();
+		Stroke oldStroke = graphics.getStroke();
+		if (fillAlpha > 0)
+		{
+			graphics.setColor(ColorUtil.colorWithAlpha(color, fillAlpha));
+			graphics.fill(shape);
+		}
+		graphics.setColor(color);
+		graphics.setStroke(stroke);
+		graphics.draw(shape);
+		graphics.setStroke(oldStroke);
+		graphics.setColor(oldColor);
+	}
 }
