@@ -186,9 +186,9 @@ Copy report path writes the full report of the Gauntlet chosen in the panel and 
 
 - **Summary:** total runs, successes, deaths, your success rate (successes out of all runs, as a whole percentage), the average efficiency and DPS given, and your average and best prep, kill and total times.
 - **Wins and deaths compared,** once there is at least one of each: tornado hits, floor tile hits, wrong offensive prayers, wrong defensive prayers and damage taken per minute of fighting. Each is the total over all your wins or all your deaths, divided by the time they took.
-- **Charts:** prep time, kill time, tick efficiency, wrong offensive prayers, wrong attack styles, wrong defensive prayers, tornado hits, floor tile hits, DPS given and DPS taken, each with a moving average over a tenth of the charted runs (at least 5, at most 20). A run without a prep time is a gap in the prep time chart. Tick efficiency is drawn up to 100% from your lowest run, or from 98% if none was lower. The other charts start at zero.
-- **Show deaths,** a button above the charts, shown once you have died. It adds each death as a red dot in its place between your successful runs, in every chart but kill time. The lines, the moving averages and the run numbers stay successful runs only.
-- **Every run,** newest first, deaths included. Point at a kill time to see the fight's exact ticks. Lost is the number of lost ticks and Used % the tick efficiency. Deaths never count in the summary's averages and best times.
+- **Charts:** prep time, kill time, tick efficiency, wrong offensive prayers, wrong attack styles, wrong defensive prayers, tornado hits, floor tile hits, DPS given and DPS taken, each with a line of your successful runs (Win) and one of their average over the latest runs, such as 5-run average: a tenth of your successful runs, at least 5 and at most 20. Along the bottom is each fight's number, the same as in the table. Point at a chart to see a fight's number, date and value. The lines run straight past a death, and a run without a prep time is a gap in the prep time chart. Tick efficiency is drawn up to 100% from your lowest run, or from 98% if none was lower. The other charts start at zero.
+- **Show deaths,** a button above the charts, shown once you have died. It adds each death as a red dot at its own number, in every chart but kill time. The lines and the averages stay successful runs only.
+- **Every run,** newest first, deaths included. The first column, #, numbers the fights in the order they were saved, from 1. Point at a column heading to see what it counts, and at a kill time to see the fight's exact ticks. Deaths never count in the summary's averages and best times.
 
 The report is dark. The button at its top right switches it to light and back, and it always prints light. Your browser remembers that choice and Show deaths if it keeps data for local files.
 
@@ -196,14 +196,15 @@ How it counts:
 
 | Stat | Counted as |
 | --- | --- |
-| Prep time (Prep) | From entering the Gauntlet to the fight's first tick, the same as Preparation in the Gauntlet timer, whether or not Timers overlay is on. Runs saved before version 1.3.1 don't have it, nor does a run whose Time Left was never read. They show "-" for prep and total time and are left out of those averages and bests |
-| Kill time (Kill) | The fight's length, so in a run that ended in your death, the time until you died |
-| Total time (Total) | Prep time plus kill time. All times are minutes and seconds, at 0.6 seconds a tick, rounded down |
+| Prep time | From entering the Gauntlet to the fight's first tick, the same as Preparation in the Gauntlet timer, whether or not Timers overlay is on. Runs saved before version 1.3.1 don't have it, nor does a run whose Time Left was never read. They show "-" for prep and total time and are left out of those averages and bests |
+| Kill time | The fight's length, so in a run that ended in your death, the time until you died |
+| Total time | Prep time plus kill time. All times are minutes and seconds, at 0.6 seconds a tick, rounded down |
 | Lost ticks | Ticks past the time your next attack was ready: 4 ticks after an attack, 5 after the sceptre, and 4 after the fight starts. Eating adds 3 ticks for a paddlefish and 2 for a crystal or corrupted paddlefish. With Report wrong attacks as lost ticks on, each attack with the wrong style also loses its weapon's 4 ticks, or 5 for the sceptre, up to the length of the fight |
-| Tick efficiency (Used %, Used ticks, the panel's percentages) | Ticks that weren't lost, out of all ticks |
-| Wrong offensive prayer (Off Pray) | An attack with none of its style's prayers on, however weak. The sceptre, punches and kicks never count |
-| Wrong attack style (Att Style) | An attack with the style Hunllef is protecting against. It adds lost ticks only with Report wrong attacks as lost ticks on |
-| Wrong defensive prayer (Def Pray) | A magic or ranged attack from Hunllef without the matching protection prayer on |
+| Tick efficiency (the report's Efficiency, the overlay's Used ticks, the panel's percentages) | Ticks that weren't lost, out of all ticks |
+| Wrong offensive prayer | An attack with none of its style's prayers on, however weak. The sceptre, punches and kicks never count |
+| Wrong attack style | An attack with the style Hunllef is protecting against. It adds lost ticks only with Report wrong attacks as lost ticks on |
+| Wrong defensive prayer | A magic or ranged attack from Hunllef without the matching protection prayer on |
+| Stomps | Hunllef's melee attacks |
 | Tornado and floor tile hits | Ticks spent on a tornado's tile or on a damaging floor tile |
 | DPS | Damage over the fight's length, at 0.6 seconds a tick |
 

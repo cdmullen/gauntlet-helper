@@ -37,8 +37,8 @@ saved runs and Chart.js into this page.
 <title>{title}</title>
 <style>
 /* Dark unless the button has chosen light. */
-:root { color-scheme: dark; --page: #121212; --card: #1e1e1e; --box: #282828; --line: #3c3c3c; --text: #e0e0e0; --muted: #a8a8a8; }
-:root.light { color-scheme: light; --page: #f5f5f5; --card: #fff; --box: #f9f9f9; --line: #ddd; --text: #333; --muted: #666; }
+:root { color-scheme: dark; --page: #121212; --card: #1e1e1e; --box: #282828; --line: #3c3c3c; --text: #e0e0e0; --muted: #a8a8a8; --good: #4CAF50; --bad: #ff6659; }
+:root.light { color-scheme: light; --page: #f5f5f5; --card: #fff; --box: #f9f9f9; --line: #ddd; --text: #333; --muted: #666; --good: #2e7d32; --bad: #c62828; }
 body { font-family: Arial, sans-serif; margin: 20px; background: var(--page); color: var(--text); }
 .container { max-width: 1200px; margin: 0 auto; background: var(--card); padding: 30px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
 button { padding: 8px 14px; background: var(--box); color: var(--text); border: 1px solid var(--line); border-radius: 6px; font: 14px Arial, sans-serif; cursor: pointer; }
@@ -57,14 +57,15 @@ h2 { margin-top: 30px; }
 .chart-container h3 { margin-top: 0; font-size: 16px; }
 .chart-area { position: relative; height: 260px; }
 table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 14px; }
-th { background: #4CAF50; color: white; padding: 12px 6px; text-align: left; font-weight: 600; }
+th { background: #2e7d32; color: white; padding: 12px 6px; text-align: left; vertical-align: bottom; font-weight: 600; }
+th[title] { cursor: help; }
 td { padding: 10px 6px; border-bottom: 1px solid var(--line); }
 #comparison { max-width: 600px; }
 #runs td { white-space: nowrap; }
-@media (max-width: 1150px) { #runs { font-size: 12px; } #runs th, #runs td { padding-left: 4px; padding-right: 4px; } }
+@media (max-width: 1250px) { body { margin: 10px; } .container { padding: 15px; } #runs { font-size: 12px; } #runs th, #runs td { padding-left: 4px; padding-right: 4px; } }
 tr:hover { background: var(--box); }
-.success { color: #4CAF50; font-weight: bold; }
-.failed { color: #f44336; font-weight: bold; }
+.success { color: var(--good); font-weight: bold; }
+.failed { color: var(--bad); font-weight: bold; }
 @media print { body { background: white; } .container { box-shadow: none; } button { display: none; } }
 </style>
 <script>
@@ -184,6 +185,8 @@ function movingAverage(values, window)
 const pageStyle = getComputedStyle(document.documentElement);
 Chart.defaults.color = () => pageStyle.getPropertyValue('--muted').trim();
 Chart.defaults.borderColor = () => pageStyle.getPropertyValue('--line').trim();
+// The same for every value axis, so that longer numbers on it don't move the runs when the deaths are added.
+Chart.defaults.scales.linear.afterFit = axis => { axis.width = 45; };
 
 function showTheme(light)
 {
@@ -204,8 +207,8 @@ function showSummary()
 {
 	const boxes = [
 		['Total Runs', runs.length],
-		['Success', successes.length, '#4CAF50'],
-		['Deaths', deaths.length, '#f44336'],
+		['Success', successes.length, 'success'],
+		['Deaths', deaths.length, 'failed'],
 		['Success Rate', runs.length === 0 ? '-' : (successes.length / runs.length * 100).toFixed(0) + '%'],
 		['Avg Efficiency', average(efficiency, 1, '%')],
 		['Avg DPS Given', average(dpsGiven, 2)],
@@ -216,11 +219,11 @@ function showSummary()
 		['Best Kill Time', bestTime(killTime)],
 		['Best Total Time', bestTime(totalTime)],
 	];
-	for (const [label, value, color] of boxes)
+	for (const [label, value, className = ''] of boxes)
 	{
 		const box = add(document.getElementById('summary'), 'div', undefined, 'stat-box');
 		add(box, 'div', label, 'stat-label');
-		add(box, 'div', value, 'stat-value').style.color = color || '';
+		add(box, 'div', value, `stat-value ${className}`);
 	}
 }
 
@@ -253,38 +256,35 @@ const charts = [
 	['Prep Time', '0, 150, 136', prepTime, formatTime],
 	['Kill Time', '121, 134, 203', killTime, formatTime],
 	['Tick Efficiency (%)', '75, 192, 192', efficiency],
-	['Wrong Offensive Prayers', '255, 99, 132', run => run.wrongOffensivePrayer],
+	['Wrong Offensive Prayers', '224, 64, 208', run => run.wrongOffensivePrayer],
 	['Wrong Attack Styles', '255, 159, 64', run => run.wrongAttackStyle],
 	['Wrong Defensive Prayers', '153, 102, 255', run => run.wrongDefensivePrayer],
 	['Tornado Hits', '255, 205, 86', run => run.tornadoHits],
 	['Floor Tile Hits', '54, 162, 235', run => run.floorTileHits],
 	['DPS Given', '76, 175, 80', dpsGiven],
-	['DPS Taken', '244, 67, 54', dpsTaken],
+	['DPS Taken', '120, 144, 156', dpsTaken],
 ];
 let showDeaths = recall('gauntlet-helper-deaths') === 'show';
 
-// A point's x is its fight's place among those shown, so the lines run straight past a death and only an unknown prep is a gap.
+// A point's x is its fight's place among all saved, so the lines run straight past a death and only an unknown prep is a gap.
 function createChartData(color, value)
 {
-	const shown = showDeaths ? runs : successes;
 	const window = Math.max(5, Math.min(20, Math.floor(successes.length / 10)));
 	const pointRadius = successes.length > 50 ? 2 : 3;
+	const toPoints = (group, values) => group.map((run, i) => ({ x: runs.indexOf(run), y: values[i] }));
 	const values = successes.map(value);
-	const places = [...shown.keys()].filter(x => shown[x].success);
-	const toPoints = values => values.map((y, i) => ({ x: places[i], y }));
-	let number = 0;
 	const data = {
-		labels: shown.map(run => run.success ? ++number : ''),
+		labels: runs.map((run, i) => i + 1),
 		datasets: [
-			{ label: 'Actual', data: toPoints(values), borderColor: `rgba(${color}, 0.5)`, backgroundColor: `rgba(${color}, 0.1)`,
+			{ label: 'Win', data: toPoints(successes, values), borderColor: `rgba(${color}, 0.5)`, backgroundColor: `rgba(${color}, 0.1)`,
 				borderWidth: 2, pointRadius, fill: true },
-			{ label: `${window}-Run MA`, data: toPoints(movingAverage(values, window)), borderColor: `rgba(${color}, 1)`,
+			{ label: `${window}-run average`, data: toPoints(successes, movingAverage(values, window)), borderColor: `rgba(${color}, 1)`,
 				backgroundColor: `rgba(${color}, 1)`, borderWidth: 3, pointRadius: 0, fill: false },
 		],
 	};
 	// An early death would look like a fast kill.
 	if (showDeaths && value !== killTime)
-		data.datasets.push({ label: 'Death', data: shown.map((run, x) => ({ x, y: run.success ? null : value(run) })).filter(point => isKnown(point.y)),
+		data.datasets.push({ label: 'Death', data: toPoints(deaths, deaths.map(value)).filter(point => isKnown(point.y)),
 			borderColor: '#f44336', backgroundColor: '#f44336', pointRadius: pointRadius + 1, showLine: false, order: -1, clip: false });
 	return data;
 }
@@ -305,15 +305,13 @@ function createChart(canvas, value, format)
 					// Halfway between two fights both are nearest.
 					filter: (item, i, items) => item.parsed.x === items[0].parsed.x,
 					callbacks: {
-						title: items => items[0].label ? `Run ${items[0].label}` : [],
+						title: items => `Run ${items[0].label}, ${formatDate(new Date(runs[items[0].parsed.x].date))}`,
 						label: item => `${item.dataset.label}: ${format ? format(item.parsed.y) : Number(item.parsed.y.toFixed(2))}`,
 					},
 				},
 			},
 			scales: {
-				x: { title: { display: true, text: 'Run #' }, ticks: { maxTicksLimit: 10 },
-					// Deaths have no number to show.
-					afterBuildTicks: axis => { axis.ticks = axis.ticks.filter(tick => axis.getLabelForValue(tick.value)); } },
+				x: { title: { display: true, text: 'Run #' }, ticks: { maxTicksLimit: 10 } },
 				// Efficiency from 98% at most, so that steady runs don't look like wild swings.
 				y: value === efficiency ? { suggestedMin: 98, max: 100, ticks: { precision: 0 } }
 					: { beginAtZero: true, suggestedMax: format ? 100 : undefined,
@@ -360,38 +358,43 @@ function switchDeaths()
 
 function showTable()
 {
+	// Heading, what it counts, value and what the value shows when pointed at.
 	const columns = [
-		['Date', run => formatDate(new Date(run.date))],
-		['Prep', run => formatTime(prepTime(run))],
-		['Kill', run => formatTime(killTime(run)), run => `${run.totalTicks} ticks`],
-		['Total', run => formatTime(totalTime(run))],
-		['Lost', lostTicks],
-		['Used %', run => efficiency(run).toFixed(1) + '%'],
-		['Attacks', run => run.playerAttacks],
-		['Off Pray', run => run.wrongOffensivePrayer],
-		['Att Style', run => run.wrongAttackStyle],
-		['Def Pray', run => run.wrongDefensivePrayer],
-		['Stomps', run => run.hunllefStomps],
-		['Tornado', run => run.tornadoHits],
-		['Floor', run => run.floorTileHits],
-		['Damage', run => run.damageTaken],
-		['DPS (T/G)', run => `${dpsTaken(run).toFixed(2)} / ${dpsGiven(run).toFixed(2)}`],
+		['#', 'The order the fights were saved in, the same number as in the charts.', run => runs.indexOf(run) + 1],
+		['Date', 'When the fight ended.', run => formatDate(new Date(run.date))],
+		['Prep time', 'From entering the Gauntlet to the start of the fight.', run => formatTime(prepTime(run))],
+		['Kill time', 'The length of the fight, up to your death if you died.', run => formatTime(killTime(run)), run => `${run.totalTicks} ticks`],
+		['Total time', 'Prep time plus kill time.', run => formatTime(totalTime(run))],
+		['Lost ticks', 'Ticks you could have attacked on but didn\'t'
+			+ (reportWrongAttacksAsLostTicks ? ', plus the ticks of attacks with the wrong style.' : '.'), lostTicks],
+		['Efficiency', 'The share of the fight\'s ticks that weren\'t lost.', run => efficiency(run).toFixed(1) + '%'],
+		['Attacks', 'Your attacks in the fight.', run => run.playerAttacks],
+		['Wrong offensive prayers', 'Your staff, bow and halberd attacks without a prayer on for that style.', run => run.wrongOffensivePrayer],
+		['Wrong attack styles', 'Your attacks with the style Hunllef was protecting against.', run => run.wrongAttackStyle],
+		['Wrong defensive prayers', 'Hunllef\'s magic and ranged attacks without the matching protection prayer on.', run => run.wrongDefensivePrayer],
+		['Stomps', 'Hunllef\'s melee attacks.', run => run.hunllefStomps],
+		['Tornado hits', 'Ticks you spent on a tornado\'s tile.', run => run.tornadoHits],
+		['Floor tile hits', 'Ticks you spent on a damaging floor tile.', run => run.floorTileHits],
+		['Damage taken', 'All the damage you took in the fight.', run => run.damageTaken],
+		['DPS taken / given', 'Damage per second over the fight: what you took, then what you dealt.',
+			run => `${dpsTaken(run).toFixed(2)} / ${dpsGiven(run).toFixed(2)}`],
+		['Outcome', 'Success if Hunllef died, death if you did.', run => run.success ? '\u2713 SUCCESS' : '\u2717 DEATH'],
 	];
 	const table = document.getElementById('runs');
 	document.getElementById('noRuns').hidden = runs.length > 0;
 	table.hidden = runs.length === 0;
-	for (const [label] of [...columns, ['Outcome']])
-		add(table.tHead.rows[0], 'th', label);
+	for (const [label, meaning] of columns)
+		add(table.tHead.rows[0], 'th', label).title = meaning;
 	for (const run of [...runs].reverse())
 	{
 		const row = add(table.tBodies[0], 'tr');
-		for (const [, value, hover] of columns)
+		for (const [, , value, hover] of columns)
 		{
 			const cell = add(row, 'td', value(run));
 			if (hover)
 				cell.title = hover(run);
 		}
-		add(row, 'td', run.success ? '\u2713 SUCCESS' : '\u2717 DEATH', run.success ? 'success' : 'failed');
+		row.lastChild.className = run.success ? 'success' : 'failed';
 	}
 }
 

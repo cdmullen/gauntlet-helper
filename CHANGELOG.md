@@ -7,12 +7,16 @@
 - The performance report shows your prep, kill and total times: a column for each in the table, your average and best in the summary, and charts of your prep and kill times. Kill times cover every fight you've saved. Prep and total times start with fights saved from this version on.
 - Show deaths, a button above the performance report's charts (off at first), adds each death as a red dot between your successful runs.
 - Once you have both a win and a death, the performance report compares them: tornado and floor tile hits, wrong prayers and damage taken per minute of fighting.
-- The performance report's table has a Lost column with the ticks you lost in each fight.
+- The performance report's table has a Lost ticks column with the ticks you lost in each fight.
+- Every fight in the performance report has a number, deaths included: the first column of the table, and the same number in the charts. Point at a chart to see a fight's number and date.
+- Point at a column heading in the report's table to see what it counts.
 
 ### Changes
 
 - The report's Tick Efficiency chart ends at 100% and starts near your lowest fight instead of at zero, so you can see the differences between your runs.
 - The report's summary shows your success rate instead of your average ticks, and its table no longer has a Ticks column. Point at a kill time to see the fight's exact ticks.
+- The report's column headings and chart labels are in plain words, such as Damage taken instead of Damage and 5-run average instead of 5-Run MA.
+- The report's small text is easier to read, most of all in light mode, and no chart's line looks like the red dots of your deaths.
 
 ## 1.3.0
 
