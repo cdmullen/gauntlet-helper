@@ -206,7 +206,7 @@ function showSummary()
 		['Total Runs', runs.length],
 		['Success', successes.length, '#4CAF50'],
 		['Deaths', deaths.length, '#f44336'],
-		['Avg Ticks', average(run => run.totalTicks, 0)],
+		['Success Rate', runs.length === 0 ? '-' : (successes.length / runs.length * 100).toFixed(0) + '%'],
 		['Avg Efficiency', average(efficiency, 1, '%')],
 		['Avg DPS Given', average(dpsGiven, 2)],
 		['Avg Prep Time', averageTime(prepTime)],
@@ -363,9 +363,8 @@ function showTable()
 	const columns = [
 		['Date', run => formatDate(new Date(run.date))],
 		['Prep', run => formatTime(prepTime(run))],
-		['Kill', run => formatTime(killTime(run))],
+		['Kill', run => formatTime(killTime(run)), run => `${run.totalTicks} ticks`],
 		['Total', run => formatTime(totalTime(run))],
-		['Ticks', run => run.totalTicks],
 		['Lost', lostTicks],
 		['Used %', run => efficiency(run).toFixed(1) + '%'],
 		['Attacks', run => run.playerAttacks],
@@ -386,8 +385,12 @@ function showTable()
 	for (const run of [...runs].reverse())
 	{
 		const row = add(table.tBodies[0], 'tr');
-		for (const [, value] of columns)
-			add(row, 'td', value(run));
+		for (const [, value, hover] of columns)
+		{
+			const cell = add(row, 'td', value(run));
+			if (hover)
+				cell.title = hover(run);
+		}
 		add(row, 'td', run.success ? '\u2713 SUCCESS' : '\u2717 DEATH', run.success ? 'success' : 'failed');
 	}
 }

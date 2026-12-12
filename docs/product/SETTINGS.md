@@ -184,11 +184,11 @@ Click the plugin's icon (Youngllef) in RuneLite's sidebar for the panel. It open
 
 Copy report path writes the full report of the Gauntlet chosen in the panel and copies the path of its file. Paste the path into your browser's address bar to open the report. Refresh an open report to see fights finished since. The report has:
 
-- **Summary:** total runs, successes, deaths, the average ticks, efficiency and DPS given, and your average and best prep, kill and total times.
+- **Summary:** total runs, successes, deaths, your success rate (successes out of all runs, as a whole percentage), the average efficiency and DPS given, and your average and best prep, kill and total times.
 - **Wins and deaths compared,** once there is at least one of each: tornado hits, floor tile hits, wrong offensive prayers, wrong defensive prayers and damage taken per minute of fighting. Each is the total over all your wins or all your deaths, divided by the time they took.
 - **Charts:** prep time, kill time, tick efficiency, wrong offensive prayers, wrong attack styles, wrong defensive prayers, tornado hits, floor tile hits, DPS given and DPS taken, each with a moving average over a tenth of the charted runs (at least 5, at most 20). A run without a prep time is a gap in the prep time chart. Tick efficiency is drawn up to 100% from your lowest run, or from 98% if none was lower. The other charts start at zero.
 - **Show deaths,** a button above the charts, shown once you have died. It adds each death as a red dot in its place between your successful runs, in every chart but kill time. The lines, the moving averages and the run numbers stay successful runs only.
-- **Every run,** newest first, deaths included. Lost is the number of lost ticks and Used % the tick efficiency. Deaths never count in the summary's averages and best times.
+- **Every run,** newest first, deaths included. Point at a kill time to see the fight's exact ticks. Lost is the number of lost ticks and Used % the tick efficiency. Deaths never count in the summary's averages and best times.
 
 The report is dark. The button at its top right switches it to light and back, and it always prints light. Your browser remembers that choice and Show deaths if it keeps data for local files.
 

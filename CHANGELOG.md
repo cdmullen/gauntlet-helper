@@ -12,6 +12,7 @@
 ### Changes
 
 - The report's Tick Efficiency chart ends at 100% and starts near your lowest fight instead of at zero, so you can see the differences between your runs.
+- The report's summary shows your success rate instead of your average ticks, and its table no longer has a Ticks column. Point at a kill time to see the fight's exact ticks.
 
 ## 1.3.0
 
