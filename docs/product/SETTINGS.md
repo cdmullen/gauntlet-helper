@@ -184,8 +184,8 @@ Click the plugin's icon (Youngllef) in RuneLite's sidebar for the panel. It open
 
 Copy report path writes the full report of the Gauntlet chosen in the panel and copies the path of its file. Paste the path into your browser's address bar to open the report. Refresh an open report to see fights finished since. The report has:
 
-- **Summary:** total runs, successes, deaths, and the average ticks, efficiency and DPS given.
-- **Charts:** tick efficiency, wrong offensive prayers, wrong attack styles, wrong defensive prayers, tornado hits, floor tile hits, DPS given and DPS taken, each with a moving average over a tenth of the charted runs (at least 5, at most 20).
+- **Summary:** total runs, successes, deaths, the average ticks, efficiency and DPS given, and your average and best prep, kill and total times.
+- **Charts:** prep time, kill time, tick efficiency, wrong offensive prayers, wrong attack styles, wrong defensive prayers, tornado hits, floor tile hits, DPS given and DPS taken, each with a moving average over a tenth of the charted runs (at least 5, at most 20). A run without a prep time is a gap in the prep time chart.
 - **Every run,** newest first. Deaths count in the summary and are listed here, but not in the averages and charts.
 
 The report is dark. The button at its top right switches it to light and back, and your browser remembers the choice if it keeps data for local files. It always prints light.
@@ -194,6 +194,9 @@ How it counts:
 
 | Stat | Counted as |
 | --- | --- |
+| Prep time (Prep) | From entering the Gauntlet to the fight's first tick, the same as Preparation in the Gauntlet timer, whether or not Timers overlay is on. Runs saved before version 1.3.1 don't have it, nor does a run whose Time Left was never read. They show "-" for prep and total time and are left out of those averages and bests |
+| Kill time (Kill) | The fight's length, so in a run that ended in your death, the time until you died |
+| Total time (Total) | Prep time plus kill time. All times are minutes and seconds, at 0.6 seconds a tick, rounded down |
 | Lost ticks | Ticks past the time your next attack was ready: 4 ticks after an attack, 5 after the sceptre, and 4 after the fight starts. Eating adds 3 ticks for a paddlefish and 2 for a crystal or corrupted paddlefish. With Report wrong attacks as lost ticks on, each attack with the wrong style also loses its weapon's 4 ticks, or 5 for the sceptre, up to the length of the fight |
 | Tick efficiency (Used %, Used ticks, the panel's percentages) | Ticks that weren't lost, out of all ticks |
 | Wrong offensive prayer (Off Pray) | An attack with none of its style's prayers on, however weak. The sceptre, punches and kicks never count |

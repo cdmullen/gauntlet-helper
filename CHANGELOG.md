@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.1
+
+### New
+
+- The performance report shows your prep, kill and total times: a column for each in the table, your average and best in the summary, and charts of your prep and kill times. Kill times cover every fight you've saved. Prep and total times start with fights saved from this version on.
+
 ## 1.3.0
 
 ### New

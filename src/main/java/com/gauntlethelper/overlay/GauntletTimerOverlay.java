@@ -57,6 +57,8 @@ public class GauntletTimerOverlay extends OverlayPanel
 	// Game ticks: the entry tick and the tick Hunllef's fight started (-1 until then).
 	long gauntletStart = -1;
 	long hunllefStart = -1;
+	/** The entry tick comes from Time left; until that is read it is only the first prep tick seen. */
+	private boolean entryKnown;
 	private GauntletMode mode = GauntletMode.CORRUPTED;
 
 	@Inject
@@ -88,16 +90,23 @@ public class GauntletTimerOverlay extends OverlayPanel
 		{
 			gauntletStart = -1;
 			hunllefStart = -1;
+			entryKnown = false;
 			return;
 		}
 		if (gauntletStart == -1)
 			gauntletStart = tick;
 		// At 0 the count has stopped, so it no longer says when prep began.
 		if (!inBossFight && ticksLeft > 0)
+		{
 			gauntletStart = tick - (this.mode.getPrepTicks() - ticksLeft);
+			entryKnown = true;
+		}
 		if (inBossFight && hunllefStart == -1)
 			hunllefStart = tick;
 	}
+
+	/** The Preparation line in ticks once Hunllef's fight has started, 0 when the entry tick isn't known. */
+	public int getPrepTicks() { return entryKnown ? (int) Math.max(0, hunllefStart - gauntletStart) : 0; }
 
 	@Override
 	public Dimension render(Graphics2D graphics)

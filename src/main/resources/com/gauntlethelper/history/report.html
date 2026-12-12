@@ -53,9 +53,9 @@ h2 { margin-top: 30px; }
 .chart-container { background: var(--card); padding: 20px; border: 1px solid var(--line); border-radius: 8px; }
 .chart-container h3 { margin-top: 0; font-size: 16px; }
 .chart-area { position: relative; height: 260px; }
-table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-th { background: #4CAF50; color: white; padding: 12px 10px; text-align: left; font-weight: 600; }
-td { padding: 10px; border-bottom: 1px solid var(--line); }
+table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 14px; }
+th { background: #4CAF50; color: white; padding: 12px 6px; text-align: left; font-weight: 600; }
+td { padding: 10px 6px; border-bottom: 1px solid var(--line); }
 tr:hover { background: var(--box); }
 .success { color: #4CAF50; font-weight: bold; }
 .failed { color: #f44336; font-weight: bold; }
@@ -111,11 +111,24 @@ const lostTicks = run => Math.min(run.totalTicks, run.lostTicks + (reportWrongAt
 const efficiency = run => run.totalTicks > 0 ? (run.totalTicks - lostTicks(run)) / run.totalTicks * 100 : 0;
 const dpsGiven = run => perSecond(run.damageDealt, run);
 const dpsTaken = run => perSecond(run.damageTaken, run);
+// Times are in ticks, and null where the run's preparation time isn't known.
+const prepTime = run => run.prepTicks > 0 ? run.prepTicks : null;
+const killTime = run => run.totalTicks;
+const totalTime = run => run.prepTicks > 0 ? run.prepTicks + run.totalTicks : null;
 
 // Deaths count in the summary and the table only: the averages and charts are successful runs.
 const successes = runs.filter(run => run.success);
-const average = (value, digits, unit = '') => successes.length === 0 ? '-'
-	: (successes.reduce((sum, run) => sum + value(run), 0) / successes.length).toFixed(digits) + unit;
+const mean = values => values.reduce((a, b) => a + b, 0) / values.length;
+const average = (value, digits, unit = '') => successes.length === 0 ? '-' : mean(successes.map(value)).toFixed(digits) + unit;
+const isKnown = value => value !== null;
+const averageTime = time => formatTime(mean(successes.map(time).filter(isKnown)));
+const bestTime = time => formatTime(Math.min(...successes.map(time).filter(isKnown)));
+
+// m:ss, rounded down as the Gauntlet timer does: 100 ticks are a minute. No runs leave NaN or Infinity.
+function formatTime(ticks)
+{
+	return Number.isFinite(ticks) ? `${Math.floor(ticks / 100)}:${String(Math.floor(ticks % 100 * 3 / 5)).padStart(2, '0')}` : '-';
+}
 
 function add(parent, tag, text, className)
 {
@@ -136,11 +149,7 @@ function formatDate(date)
 
 function movingAverage(values, window)
 {
-	return values.map((value, i) =>
-	{
-		const recent = values.slice(Math.max(0, i - window + 1), i + 1);
-		return recent.reduce((a, b) => a + b, 0) / recent.length;
-	});
+	return values.map((value, i) => mean(values.slice(Math.max(0, i - window + 1), i + 1).filter(isKnown)));
 }
 
 // The charts take the page's colors. Functions, because a chart keeps a copy of a plain color when the theme changes.
@@ -179,6 +188,12 @@ function showSummary()
 		['Avg Ticks', average(run => run.totalTicks, 0)],
 		['Avg Efficiency', average(efficiency, 1, '%')],
 		['Avg DPS Given', average(dpsGiven, 2)],
+		['Avg Prep Time', averageTime(prepTime)],
+		['Avg Kill Time', averageTime(killTime)],
+		['Avg Total Time', averageTime(totalTime)],
+		['Best Prep Time', bestTime(prepTime)],
+		['Best Kill Time', bestTime(killTime)],
+		['Best Total Time', bestTime(totalTime)],
 	];
 	for (const [label, value, color] of boxes)
 	{
@@ -191,6 +206,8 @@ function showSummary()
 function showCharts()
 {
 	const charts = [
+		['Prep Time', '0, 150, 136', prepTime, formatTime],
+		['Kill Time', '121, 134, 203', killTime, formatTime],
 		['Tick Efficiency (%)', '75, 192, 192', efficiency],
 		['Wrong Offensive Prayers', '255, 99, 132', run => run.wrongOffensivePrayer],
 		['Wrong Attack Styles', '255, 159, 64', run => run.wrongAttackStyle],
@@ -205,11 +222,11 @@ function showCharts()
 		return;
 	const window = Math.max(5, Math.min(20, Math.floor(successes.length / 10)));
 	const pointRadius = successes.length > 50 ? 2 : 3;
-	for (const [title, color, value] of charts)
+	for (const [title, color, value, format] of charts)
 	{
 		const container = add(document.getElementById('charts'), 'div', undefined, 'chart-container');
-		add(container, 'h3', title);
 		const values = successes.map(value);
+		add(container, 'h3', values.some(isKnown) ? title : title + ' (none saved yet)');
 		new Chart(add(add(container, 'div', undefined, 'chart-area'), 'canvas'), {
 			type: 'line',
 			data: {
@@ -229,12 +246,12 @@ function showCharts()
 					legend: { position: 'top' },
 					tooltip: { callbacks: {
 						title: items => `Run ${items[0].label}`,
-						label: item => `${item.dataset.label}: ${Number(item.parsed.y.toFixed(2))}`,
+						label: item => `${item.dataset.label}: ${format ? format(item.parsed.y) : Number(item.parsed.y.toFixed(2))}`,
 					} },
 				},
 				scales: {
 					x: { title: { display: true, text: 'Run #' }, ticks: { maxTicksLimit: 10 } },
-					y: { beginAtZero: true, ticks: { precision: title.startsWith('DPS') ? undefined : 0 } },
+					y: { beginAtZero: true, suggestedMax: format ? 100 : undefined, ticks: format ? { stepSize: 100, callback: format } : { precision: title.startsWith('DPS') ? undefined : 0 } },
 				},
 				elements: { line: { tension: 0.1 } },
 			},
@@ -246,6 +263,9 @@ function showTable()
 {
 	const columns = [
 		['Date', run => formatDate(new Date(run.date))],
+		['Prep', run => formatTime(prepTime(run))],
+		['Kill', run => formatTime(killTime(run))],
+		['Total', run => formatTime(totalTime(run))],
 		['Ticks', run => run.totalTicks],
 		['Used %', run => efficiency(run).toFixed(1) + '%'],
 		['Attacks', run => run.playerAttacks],
