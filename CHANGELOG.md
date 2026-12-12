@@ -2,28 +2,27 @@
 
 ## 1.3.1
 
+Only the Performance section changed. Prep guidance, overlays, Hunllef visuals and settings work as in 1.3.0.
+
 ### New
 
-- The performance report has a new header, with the number of fights and the dates of the first and last, and a card with your success rate, wins, deaths and latest 25 fights. Beside it is your latest fight with its outcome and time.
-- The performance report shows your prep, kill and total times: a column for each in the table, your average and best of each in the summary, and charts of your prep and kill times. Kill times cover every fight you've saved. Prep and total times start with fights saved from this version on.
-- Show deaths, a button above the performance report's charts (off at first), adds each death between your successful runs, in red.
-- Hide averages, a button beside Show deaths, hides the average line, such as 5-run average, in every chart; Show averages brings it back.
-- The performance report's table has a Lost ticks column with the ticks you lost in each fight.
-- Every fight in the performance report has a number, deaths included: the first column of the table, and the same number in the charts. Point at a chart to see a fight's number and date.
-- Point at a column heading in the report's table to see what it counts.
+- Prep, kill and total times in the report: table columns, averages, bests and charts. Prep and total times start with fights saved from this version on.
+- A new report header: fight count, date range, success rate, wins, deaths and your latest fight.
+- Show deaths and Hide averages buttons for the charts.
+- A Lost ticks column in the report's table.
+- Numbered fights in the table and charts.
+- Point at a column heading to see what it counts.
 
 ### Changes
 
-- The report's Tick Efficiency chart ends at 100% and starts near your lowest fight instead of at zero, so you can see the differences between your runs.
-- The report shows your success rate instead of your average ticks, and its table no longer has a Ticks column. Point at a kill time to see the fight's exact ticks.
-- The report's table has faint lines between its columns, so each value is easy to match to its heading.
-- The report's column headings and chart labels are in plain words, such as Damage taken instead of Damage and 5-run average instead of 5-Run MA.
-- The report's small text is easier to read, most of all in light mode.
-- Dates in the report and the side panel are easier to read, such as Dec 4, 10:38 AM. Fights from earlier years show the year instead of the time, and the report uses your browser's language. Point at a date in the report's table for the full date and time.
+- The Tick Efficiency chart starts near your lowest fight instead of zero.
+- Success rate replaces average ticks; point at a kill time for exact ticks.
+- Faint column lines, plainer labels and easier-to-read small text.
+- Shorter, easier-to-read dates in the report and side panel.
 
 ### Fixes
 
-- Copy report path tries again when another program is using the clipboard, and its button now says when the path couldn't be copied or the report couldn't be written, instead of staying unchanged.
+- Copy report path retries a busy clipboard and says when it fails.
 
 ## 1.3.0
 
