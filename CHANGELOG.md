@@ -6,7 +6,6 @@
 
 - The performance report shows your prep, kill and total times: a column for each in the table, your average and best in the summary, and charts of your prep and kill times. Kill times cover every fight you've saved. Prep and total times start with fights saved from this version on.
 - Show deaths, a button above the performance report's charts (off at first), adds each death as a red dot between your successful runs.
-- Once you have both a win and a death, the performance report compares them: tornado and floor tile hits, wrong prayers and damage taken per minute of fighting.
 - The performance report's table has a Lost ticks column with the ticks you lost in each fight.
 - Every fight in the performance report has a number, deaths included: the first column of the table, and the same number in the charts. Point at a chart to see a fight's number and date.
 - Point at a column heading in the report's table to see what it counts.

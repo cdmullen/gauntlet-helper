@@ -60,7 +60,6 @@ table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 14p
 th { background: #2e7d32; color: white; padding: 12px 6px; text-align: left; vertical-align: bottom; font-weight: 600; }
 th[title] { cursor: help; }
 td { padding: 10px 6px; border-bottom: 1px solid var(--line); }
-#comparison { max-width: 600px; }
 #runs td { white-space: nowrap; }
 @media (max-width: 1250px) { body { margin: 10px; } .container { padding: 15px; } #runs { font-size: 12px; } #runs th, #runs td { padding-left: 4px; padding-right: 4px; } }
 tr:hover { background: var(--box); }
@@ -108,10 +107,6 @@ document.documentElement.classList.toggle('light', light);
 <p id="wrongAttacks" hidden>Attacks with the wrong style count as lost ticks.</p>
 <h2>Summary Statistics</h2>
 <div class="summary" id="summary"></div>
-<table id="comparison" hidden>
-<thead><tr></tr></thead>
-<tbody></tbody>
-</table>
 <h2>Performance Trends <button id="deaths" type="button"></button></h2>
 <p id="noCharts" hidden>No successful runs yet.</p>
 <div class="charts-grid" id="charts"></div>
@@ -224,31 +219,6 @@ function showSummary()
 		const box = add(document.getElementById('summary'), 'div', undefined, 'stat-box');
 		add(box, 'div', label, 'stat-label');
 		add(box, 'div', value, `stat-value ${className}`);
-	}
-}
-
-// Deaths are shorter fights, so both groups are counted per minute: 100 ticks.
-function showComparison()
-{
-	const table = document.getElementById('comparison');
-	table.hidden = successes.length === 0 || deaths.length === 0;
-	if (table.hidden)
-		return;
-	const total = (group, value) => group.reduce((sum, run) => sum + value(run), 0);
-	for (const heading of ['Per minute of fighting', `Wins (${successes.length})`, `Deaths (${deaths.length})`])
-		add(table.tHead.rows[0], 'th', heading);
-	for (const [label, value, digits] of [
-		['Tornado hits', run => run.tornadoHits, 2],
-		['Floor tile hits', run => run.floorTileHits, 2],
-		['Wrong offensive prayers', run => run.wrongOffensivePrayer, 2],
-		['Wrong defensive prayers', run => run.wrongDefensivePrayer, 2],
-		['Damage taken', run => run.damageTaken, 0],
-	])
-	{
-		const row = add(table.tBodies[0], 'tr');
-		add(row, 'td', label);
-		for (const group of [successes, deaths])
-			add(row, 'td', (total(group, value) / total(group, run => run.totalTicks) * 100).toFixed(digits));
 	}
 }
 
@@ -407,7 +377,6 @@ window.addEventListener('beforeprint', () => showTheme(true));
 window.addEventListener('afterprint', () => showTheme(light));
 showTheme(light);
 showSummary();
-showComparison();
 showTable();
 showCharts();
 </script>
