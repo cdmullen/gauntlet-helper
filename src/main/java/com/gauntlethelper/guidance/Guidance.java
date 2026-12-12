@@ -90,6 +90,8 @@ public class Guidance
 	final List<TileObject> barriers = new ArrayList<>();
 	/** Set each update: standing at home with a bowl craft available, so filling vials waits. */
 	private boolean craftBeforeWater;
+	/** The last update's route from the player, whose grid the next update reuses while the collision flags and loaded tiles match. */
+	private LocalPathfinder previousRoute;
 	/** Unlit doorways into a guaranteed demi room not discovered yet, while a selected demi upgrade is missing and the setting is on; set each tick. */
 	@Getter
 	private List<DemiDoorway> guaranteedDemiDoorways = Collections.emptyList();
@@ -122,6 +124,7 @@ public class Guidance
 		// objectObserver.clear() below clears the rest of the target state.
 		targeting.clearNext();
 		planningSeconds = -1;
+		previousRoute = null;
 		gauntletMap.reset();
 		opening.reset();
 		orientation.reset();
@@ -254,7 +257,8 @@ public class Guidance
 		LocalPoint origin = player.getLocalLocation();
 		if (origin == null)
 			return null;
-		return new LocalPathfinder(flags, loaded, origin.getSceneX(), origin.getSceneY());
+		previousRoute = LocalPathfinder.findRoute(previousRoute, flags, loaded, origin.getSceneX(), origin.getSceneY());
+		return previousRoute;
 	}
 
 	/** The first room, the opening loop's progress and the dungeon map, from this tick's position and scene. */

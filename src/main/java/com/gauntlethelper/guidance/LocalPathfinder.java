@@ -41,77 +41,166 @@ import static net.runelite.api.CollisionDataFlag.*;
  */
 public final class LocalPathfinder
 {
-	private final int[][] flags;
-	private final boolean[][] loaded;
+	/** Straight steps first, so a straight route wins ties against an equally short diagonal one. */
+	private static final int[] DX = {1, -1, 0, 0, 1, -1, 1, -1};
+	private static final int[] DY = {0, 0, 1, -1, 1, 1, -1, -1};
+	/** Set in a tile's step mask once its eight step bits have been worked out. */
+	private static final int STEPS_KNOWN = 1 << 8;
+	/** Searches kept per grid, by start tile, and restrictions of it kept; past either, the kept ones are dropped. */
+	private static final int KEPT_ROUTES = 48;
+	private static final int KEPT_RESTRICTIONS = 8;
+
+	private final Walkable walkable;
 	/** What routing reads, kept as a copy: each loaded tile's collision flags, -1 for a tile not loaded.
 	 * Never changed after construction; callers of getGrid must not change it either. */
 	@Getter(AccessLevel.PACKAGE)
 	private final int[][] grid;
-	private final int[][] parent;
-	private final int[][] distance;
+	/** Indexed by x * height + y, like the queue: tiles from the start, -1 when unreachable. */
+	private final short[] distance;
+	/** The step (an index into DX and DY) that reached each tile. */
+	private final byte[] parent;
 	private final int width;
 	private final int height;
 	private final int startX;
 	private final int startY;
-	private final Map<Integer, LocalPathfinder> fromRoutes = new HashMap<>();
+
+	/**
+	 * A copy of the collision grid shared by every route searched over it. Each tile's legal steps are worked out the
+	 * first time any of those routes reaches it, so a search from another start reads them instead of the flags. A
+	 * route of the next tick over the same flags and loaded tiles reuses the grid with its steps and recent searches.
+	 */
+	private static final class Walkable
+	{
+		final int[][] flags;
+		final boolean[][] loaded;
+		final int[][] grid;
+		final int width;
+		final int height;
+		/** Bit i: the step (DX[i], DY[i]) is legal; STEPS_KNOWN once worked out. */
+		final int[] steps;
+		/** The search queue, shared since searches over one grid run one at a time. */
+		final int[] queue;
+		/** Searches by start index. */
+		final Map<Integer, LocalPathfinder> routes = new HashMap<>();
+		/** This grid restricted to fewer tiles, by the key the caller gave for the tiles allowed. */
+		final Map<Object, Walkable> restrictions = new HashMap<>();
+
+		Walkable(int[][] flags, boolean[][] loaded)
+		{
+			this.flags = Arrays.stream(flags).map(int[]::clone).toArray(int[][]::new);
+			this.loaded = Arrays.stream(loaded).map(boolean[]::clone).toArray(boolean[][]::new);
+			grid = copyGrid(flags, loaded);
+			width = flags.length;
+			height = width == 0 ? 0 : flags[0].length;
+			steps = new int[width * height];
+			queue = new int[width * height];
+		}
+
+		LocalPathfinder routeFrom(int x, int y)
+		{
+			if (!isInside(x, y))
+				return new LocalPathfinder(this, x, y);
+			if (routes.size() >= KEPT_ROUTES)
+				routes.clear();
+			return routes.computeIfAbsent(x * height + y, key -> new LocalPathfinder(this, x, y));
+		}
+
+		int getSteps(int px, int py)
+		{
+			int index = px * height + py;
+			int mask = steps[index];
+			if (mask != 0)
+				return mask;
+			mask = STEPS_KNOWN;
+			for (int i = 0; i < 8; i++)
+				if (isLegal(px, py, DX[i], DY[i]))
+					mask |= 1 << i;
+			steps[index] = mask;
+			return mask;
+		}
+
+		/** A diagonal step is legal only when both straight two-step routes around its corner are open. */
+		private boolean isLegal(int px, int py, int dx, int dy)
+		{
+			int x = px + dx;
+			int y = py + dy;
+			if (!isInside(x, y))
+				return false;
+			if (dx == 0 || dy == 0)
+				return canStep(px, py, x, y);
+			return canStep(px, py, x, py) && canStep(x, py, x, y) && canStep(px, py, px, y) && canStep(px, y, x, y)
+					&& (flags[px][py] & getCorner(dx, dy)) == 0 && (flags[x][y] & getCorner(-dx, -dy)) == 0;
+		}
+
+		/** One straight step between neighboring tiles: the target loaded and not solid, no wall between them. */
+		private boolean canStep(int fromX, int fromY, int toX, int toY)
+		{
+			if (!isInside(toX, toY) || !loaded[toX][toY])
+				return false;
+			int out = toX > fromX ? BLOCK_MOVEMENT_EAST : toX < fromX ? BLOCK_MOVEMENT_WEST : toY > fromY ? BLOCK_MOVEMENT_NORTH : BLOCK_MOVEMENT_SOUTH;
+			int in = toX > fromX ? BLOCK_MOVEMENT_WEST : toX < fromX ? BLOCK_MOVEMENT_EAST : toY > fromY ? BLOCK_MOVEMENT_SOUTH : BLOCK_MOVEMENT_NORTH;
+			return (flags[fromX][fromY] & out) == 0 && (flags[toX][toY] & (in | BLOCK_MOVEMENT_FULL)) == 0;
+		}
+
+		boolean isInside(int x, int y) { return x >= 0 && y >= 0 && x < width && y < height; }
+	}
 
 	public LocalPathfinder(int[][] flags, boolean[][] loaded, int startX, int startY)
 	{
-		this(flags, loaded, copyGrid(flags, loaded), startX, startY);
+		this(new Walkable(flags, loaded), startX, startY);
 	}
 
-	/** The same walkable grid from another start: the grid copy is shared, not copied again. */
-	private LocalPathfinder(int[][] flags, boolean[][] loaded, int[][] grid, int startX, int startY)
+	/**
+	 * The route from the start tile over these flags and loaded tiles. When they are the ones previous searched, its
+	 * grid is reused with the steps and searches already worked out; the route found is the same either way.
+	 */
+	static LocalPathfinder findRoute(LocalPathfinder previous, int[][] flags, boolean[][] loaded, int startX, int startY)
 	{
-		this.flags = flags;
-		this.loaded = loaded;
-		this.grid = grid;
-		width = flags.length;
-		height = width == 0 ? 0 : flags[0].length;
+		Walkable walkable = previous != null && Arrays.deepEquals(previous.walkable.flags, flags) && Arrays.deepEquals(previous.walkable.loaded, loaded)
+				? previous.walkable : new Walkable(flags, loaded);
+		return walkable.routeFrom(startX, startY);
+	}
+
+	/** A search of the walkable grid from one start; the grid and its worked-out steps are shared, not built again. */
+	private LocalPathfinder(Walkable walkable, int startX, int startY)
+	{
+		this.walkable = walkable;
+		grid = walkable.grid;
+		width = walkable.width;
+		height = walkable.height;
 		this.startX = startX;
 		this.startY = startY;
-		parent = new int[width][height];
-		distance = new int[width][height];
-		for (int x = 0; x < width; x++)
-		{
-			Arrays.fill(distance[x], -1);
-		}
+		parent = new byte[width * height];
+		distance = new short[width * height];
+		Arrays.fill(distance, (short) -1);
 		if (!isInside(startX, startY))
 		{
 			return;
 		}
-		// Straight steps first, so a straight route wins ties against an equally short diagonal one.
-		int[] dx = {1, -1, 0, 0, 1, -1, 1, -1};
-		int[] dy = {0, 0, 1, -1, 1, 1, -1, -1};
 		// Tiles are queued as x * height + y; each tile enters the queue at most once.
-		int[] queue = new int[width * height];
+		int[] queue = walkable.queue;
 		int head = 0;
 		int tail = 0;
 		queue[tail++] = startX * height + startY;
-		distance[startX][startY] = 0;
+		distance[startX * height + startY] = 0;
 		while (head < tail)
 		{
-			int px = queue[head] / height;
-			int py = queue[head] % height;
-			head++;
+			int from = queue[head++];
+			int steps = walkable.getSteps(from / height, from % height);
 			for (int i = 0; i < 8; i++)
 			{
-				int x = px + dx[i];
-				int y = py + dy[i];
-				if (!isInside(x, y) || distance[x][y] >= 0)
+				if ((steps & 1 << i) == 0)
 				{
 					continue;
 				}
-				boolean canStep = dx[i] == 0 || dy[i] == 0 ? canStep(px, py, x, y)
-						: canStep(px, py, x, py) && canStep(x, py, x, y) && canStep(px, py, px, y) && canStep(px, y, x, y)
-						&& (flags[px][py] & getCorner(dx[i], dy[i])) == 0 && (flags[x][y] & getCorner(-dx[i], -dy[i])) == 0;
-				if (!canStep)
+				int to = from + DX[i] * height + DY[i];
+				if (distance[to] >= 0)
 				{
 					continue;
 				}
-				distance[x][y] = distance[px][py] + 1;
-				parent[x][y] = px * height + py;
-				queue[tail++] = x * height + y;
+				distance[to] = (short) (distance[from] + 1);
+				parent[to] = (byte) i;
+				queue[tail++] = to;
 			}
 		}
 	}
@@ -120,16 +209,6 @@ public final class LocalPathfinder
 	private static int getCorner(int dx, int dy)
 	{
 		return dx > 0 ? (dy > 0 ? BLOCK_MOVEMENT_NORTH_EAST : BLOCK_MOVEMENT_SOUTH_EAST) : dy > 0 ? BLOCK_MOVEMENT_NORTH_WEST : BLOCK_MOVEMENT_SOUTH_WEST;
-	}
-
-	/** One straight step between neighboring tiles: the target loaded and not solid, no wall between them. */
-	private boolean canStep(int fromX, int fromY, int toX, int toY)
-	{
-		if (!isInside(toX, toY) || !loaded[toX][toY])
-			return false;
-		int out = toX > fromX ? BLOCK_MOVEMENT_EAST : toX < fromX ? BLOCK_MOVEMENT_WEST : toY > fromY ? BLOCK_MOVEMENT_NORTH : BLOCK_MOVEMENT_SOUTH;
-		int in = toX > fromX ? BLOCK_MOVEMENT_WEST : toX < fromX ? BLOCK_MOVEMENT_EAST : toY > fromY ? BLOCK_MOVEMENT_SOUTH : BLOCK_MOVEMENT_NORTH;
-		return (flags[fromX][fromY] & out) == 0 && (flags[toX][toY] & (in | BLOCK_MOVEMENT_FULL)) == 0;
 	}
 
 	private static int[][] copyGrid(int[][] flags, boolean[][] loaded)
@@ -147,23 +226,29 @@ public final class LocalPathfinder
 	}
 
 	private boolean isInside(int x, int y) { return x >= 0 && y >= 0 && x < width && y < height; }
-	public int getDistance(int x, int y) { return isInside(x, y) ? distance[x][y] : -1; }
+	public int getDistance(int x, int y) { return isInside(x, y) ? distance[x * height + y] : -1; }
 
-	LocalPathfinder restrict(BiPredicate<Integer, Integer> allowed)
+	/**
+	 * The same flags over the loaded tiles allowed, from the same start. The tiles are worked out once per key for this
+	 * grid, so two calls with equal keys must allow the same tiles.
+	 */
+	LocalPathfinder restrict(Object key, BiPredicate<Integer, Integer> allowed)
 	{
-		boolean[][] mask = new boolean[width][height];
-		int sx = -1, sy = -1;
-		for (int x = 0; x < width; x++)
-			for (int y = 0; y < height; y++)
-			{
-				mask[x][y] = loaded[x][y] && allowed.test(x, y);
-				if (distance[x][y] == 0)
-				{
-					sx = x;
-					sy = y;
-				}
-			}
-		return new LocalPathfinder(flags, mask, sx, sy);
+		Walkable restricted = walkable.restrictions.get(key);
+		if (restricted == null)
+		{
+			boolean[][] mask = new boolean[width][height];
+			for (int x = 0; x < width; x++)
+				for (int y = 0; y < height; y++)
+					mask[x][y] = walkable.loaded[x][y] && allowed.test(x, y);
+			if (walkable.restrictions.size() >= KEPT_RESTRICTIONS)
+				walkable.restrictions.clear();
+			restricted = new Walkable(walkable.flags, mask);
+			walkable.restrictions.put(key, restricted);
+		}
+		// A start outside the grid was never searched, so the restricted route starts nowhere too.
+		boolean started = isInside(startX, startY);
+		return restricted.routeFrom(started ? startX : -1, started ? startY : -1);
 	}
 
 	/** The tile this route starts from. */
@@ -172,14 +257,12 @@ public final class LocalPathfinder
 	/** Whether this route searched the same walkable grid as one kept from an earlier route. */
 	boolean hasSameGrid(int[][] other) { return Arrays.deepEquals(grid, other); }
 	/**
-	 * The same grid searched from another tile. Routes never change after construction, so each start tile is
-	 * searched once for the life of this route (normally one guidance update).
+	 * The same grid searched from another tile. Routes never change after construction, so a start tile searched
+	 * recently over this grid is not searched again.
 	 */
 	LocalPathfinder routeFrom(Point point)
 	{
-		if (!isInside(point.getX(), point.getY()))
-			return new LocalPathfinder(flags, loaded, grid, point.getX(), point.getY());
-		return fromRoutes.computeIfAbsent(point.getX() * height + point.getY(), key -> new LocalPathfinder(flags, loaded, grid, point.getX(), point.getY()));
+		return walkable.routeFrom(point.getX(), point.getY());
 	}
 
 	/** Reachable interaction edges, or the precise passage waypoint. */
@@ -439,13 +522,14 @@ public final class LocalPathfinder
 		while (true)
 		{
 			result.add(new Point(x, y));
-			if (distance[x][y] == 0)
+			int index = x * height + y;
+			if (distance[index] == 0)
 			{
 				break;
 			}
-			int encoded = parent[x][y];
-			x = encoded / height;
-			y = encoded % height;
+			int step = parent[index];
+			x -= DX[step];
+			y -= DY[step];
 		}
 		Collections.reverse(result);
 		return Collections.unmodifiableList(result);

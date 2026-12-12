@@ -468,8 +468,10 @@ public final class Routing
 	 */
 	private LocalPathfinder buildDoorwayRoute(LocalPathfinder route, WorldView view, Point boundary)
 	{
-		return route.restrict((x, y) -> isKnownTile(view, x, y)
-				|| SceneGeometry.isNearBoundary(new WorldPoint(view.getBaseX() + x, view.getBaseY() + y, view.getPlane()), boundary));
+		KnownTiles known = new KnownTiles(view);
+		int baseX = view.getBaseX(), baseY = view.getBaseY();
+		return route.restrict(List.of(getKnownTilesKey(view), boundary), (x, y) -> known.isKnown(x, y)
+				|| Math.abs(baseX + x - boundary.getX()) <= 3 && Math.abs(baseY + y - boundary.getY()) <= 3);
 	}
 
 	/** A single collision route across discovered rooms; no artificial center waypoints. */
@@ -545,21 +547,55 @@ public final class Routing
 
 	private LocalPathfinder buildKnownRoute(LocalPathfinder route, WorldView view)
 	{
-		return route.restrict((x, y) -> isKnownTile(view, x, y));
+		KnownTiles known = new KnownTiles(view);
+		return route.restrict(getKnownTilesKey(view), known::isKnown);
 	}
 
-	/** A scene tile of a discovered room other than Hunllef's, leaving out its west and south edges until they open. */
-	private boolean isKnownTile(WorldView view, int x, int y)
+	/** Everything the known tiles follow: the scene's base, the room geometry and the map's rooms and doors (its revision). */
+	private List<Object> getKnownTilesKey(WorldView view)
 	{
-		Point relative = guidance.opening.getRoomAt(view.getBaseX() + x, view.getBaseY() + y);
-		GauntletRoom room = guidance.gauntletMap.getRoom(relative);
-		if (room == null || !room.isDiscovered() || room.isHunllefRoom())
-			return false;
-		Point center = guidance.opening.getRoomCenter(relative);
-		int half = guidance.opening.getRoomPitch() / 2;
-		if (view.getBaseX() + x == center.getX() - half && room.getConnection(GauntletRoom.Direction.WEST) != GauntletRoom.Connection.OPEN)
-			return false;
-		return view.getBaseY() + y != center.getY() - half || room.getConnection(GauntletRoom.Direction.SOUTH) == GauntletRoom.Connection.OPEN;
+		return List.of(view.getBaseX(), view.getBaseY(), view.getPlane(), guidance.opening.getRoomCenter(GauntletMap.HOME), guidance.opening.getRoomPitch(),
+				guidance.gauntletMap.getRouteRevision());
+	}
+
+	/**
+	 * A scene tile of a discovered room other than Hunllef's, leaving out its west and south edges until they open. The
+	 * restricted routes ask tile by tile along each column, so a room is looked up again only when the room changes.
+	 */
+	private final class KnownTiles
+	{
+		private final int baseX, baseY;
+		private Point room;
+		/** The room's closed west edge x and south edge y (MIN_VALUE when open); null for a room not known. */
+		private int[] edges;
+
+		KnownTiles(WorldView view)
+		{
+			baseX = view.getBaseX();
+			baseY = view.getBaseY();
+		}
+
+		boolean isKnown(int x, int y)
+		{
+			Point relative = guidance.opening.getRoomAt(baseX + x, baseY + y);
+			if (!relative.equals(room))
+			{
+				room = relative;
+				edges = findEdges(relative);
+			}
+			return edges != null && baseX + x != edges[0] && baseY + y != edges[1];
+		}
+
+		private int[] findEdges(Point relative)
+		{
+			GauntletRoom known = guidance.gauntletMap.getRoom(relative);
+			if (known == null || !known.isDiscovered() || known.isHunllefRoom())
+				return null;
+			Point center = guidance.opening.getRoomCenter(relative);
+			int half = guidance.opening.getRoomPitch() / 2;
+			return new int[]{known.getConnection(GauntletRoom.Direction.WEST) == GauntletRoom.Connection.OPEN ? Integer.MIN_VALUE : center.getX() - half,
+				known.getConnection(GauntletRoom.Direction.SOUTH) == GauntletRoom.Connection.OPEN ? Integer.MIN_VALUE : center.getY() - half};
+		}
 	}
 
 	boolean navigateRoom(Point destination, String instruction)

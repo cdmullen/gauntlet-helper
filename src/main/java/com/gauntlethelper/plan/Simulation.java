@@ -147,8 +147,35 @@ public final class Simulation
 	public Requirements plan()
 	{
 		if (cachedPlan == null)
-			cachedPlan = new Requirements(snapshot(), goals.withCraftedPotions(craftedPotions)).withStoredFood(storedRaw + storedCooked);
+		{
+			Goals planned = goals.withCraftedPotions(craftedPotions);
+			int stored = storedRaw + storedCooked;
+			List<Object> key = List.of(snapshot().getHeldItems(), snapshot().getEquippedItems(), used, planned, stored);
+			cachedPlan = PLANS.get(key);
+			if (cachedPlan == null)
+			{
+				cachedPlan = new Requirements(snapshot(), planned).withStoredFood(stored);
+				PLANS.put(key, cachedPlan);
+			}
+		}
 		return cachedPlan;
+	}
+
+	/**
+	 * Forecast plans and capacities, by everything each is worked out from (a new input joins its key). Neither changes
+	 * once built, and the trip search and the inventory advice reach the same holdings within a tick and tick after tick.
+	 */
+	private static final Map<List<Object>, Requirements> PLANS = keepRecent(2048);
+	private static final Map<List<Object>, Capacity> CAPACITIES = keepRecent(4096);
+
+	/** A thread-safe map that drops its least recently used entry past the limit. */
+	static <K, V> Map<K, V> keepRecent(int limit)
+	{
+		return Collections.synchronizedMap(new LinkedHashMap<>(limit * 2, 0.75f, true)
+		{
+			@Override
+			protected boolean removeEldestEntry(Map.Entry<K, V> eldest) { return size() > limit; }
+		});
 	}
 
 	public int getPeakSlots() { return peak; }
@@ -312,11 +339,52 @@ public final class Simulation
 		normalize(atHome, hasWater, hasRange, Integer.MAX_VALUE);
 	}
 
+	/** What normalize left: the state, the most slots it used and the operations it added. */
+	@RequiredArgsConstructor
+	private static final class Normalized
+	{
+		final Map<Integer, Integer> held, worn;
+		final int used, storedRaw, storedCooked, craftedPotions, peak;
+		final List<Operation> operations;
+	}
+
+	/** Recent normalize results, by the state and everything else a pass reads; most forecasts repeat an earlier one. */
+	private static final Map<List<Object>, Normalized> NORMALIZED = keepRecent(4096);
+
 	public void normalize(boolean atHome, boolean hasWater, boolean hasRange, int cookTarget)
+	{
+		List<Object> key = List.of(getState(), goals, atHome, hasWater, hasRange, cookTarget, grindAtHomeOnly);
+		Normalized done = NORMALIZED.get(key);
+		if (done == null)
+		{
+			int startPeak = peak, start = operations.size();
+			peak = used;
+			applyActions(atHome, hasWater, hasRange, cookTarget);
+			done = new Normalized(new HashMap<>(held), new HashMap<>(worn), used, storedRaw, storedCooked, craftedPotions, peak,
+				List.copyOf(operations.subList(start, operations.size())));
+			NORMALIZED.put(key, done);
+			peak = startPeak;
+			operations.subList(start, operations.size()).clear();
+		}
+		held.clear();
+		held.putAll(done.held);
+		worn.clear();
+		worn.putAll(done.worn);
+		used = done.used;
+		storedRaw = done.storedRaw;
+		storedCooked = done.storedCooked;
+		craftedPotions = done.craftedPotions;
+		// The peak never falls below the slots in use, so the pass's own peak from its starting slots is all it adds.
+		peak = Math.max(peak, done.peak);
+		operations.addAll(done.operations);
+		markDirty();
+	}
+
+	private void applyActions(boolean atHome, boolean hasWater, boolean hasRange, int cookTarget)
 	{
 		for (int pass = 0; pass < 80; pass++)
 		{
-			String before = getKey();
+			List<Object> before = getState();
 			Requirements plan = plan();
 			dropFinishedTools(plan);
 			equipArmor();
@@ -334,7 +402,7 @@ public final class Simulation
 			finishPotions();
 			if (hasRange && count(GAUNTLET_RAW_FOOD) > 0)
 				cookFish(cookTarget);
-			if (before.equals(getKey()))
+			if (before.equals(getState()))
 				break;
 		}
 	}
@@ -596,6 +664,20 @@ public final class Simulation
 	/** Forecast a collect-before-home trip, including conversion and subsequent recipe workspace. */
 	public static Capacity computeCapacity(Requirements goal, Inventory inv, boolean atHome, int storedRaw, int storedCooked)
 	{
+		// What a Simulation reads from its plan and inventory: the goals, the capped food target, holdings and free slots.
+		List<Object> key = List.of(goal.getGoals(), goal.getFoodTarget(), inv.getHeldItems(), inv.getEquippedItems(), inv.getFreeSlots(),
+				atHome, storedRaw, storedCooked);
+		Capacity capacity = CAPACITIES.get(key);
+		if (capacity == null)
+		{
+			capacity = forecastCapacity(goal, inv, atHome, storedRaw, storedCooked);
+			CAPACITIES.put(key, capacity);
+		}
+		return capacity;
+	}
+
+	private static Capacity forecastCapacity(Requirements goal, Inventory inv, boolean atHome, int storedRaw, int storedCooked)
+	{
 		Simulation sim = new Simulation(goal, inv, storedRaw, storedCooked);
 		sim.normalize(atHome, atHome, atHome);
 		int baseline = sim.used;
@@ -649,6 +731,12 @@ public final class Simulation
 				return count;
 		}
 		return most;
+	}
+
+	/** What getKey describes, to tell whether a normalize pass changed anything. */
+	private List<Object> getState()
+	{
+		return List.of(snapshot().getHeldItems(), snapshot().getEquippedItems(), used, storedRaw, storedCooked, craftedPotions);
 	}
 
 	public String getKey()

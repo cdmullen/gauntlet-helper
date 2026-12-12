@@ -140,8 +140,25 @@ public final class OpeningBudget
 		return true;
 	}
 
+	/** Recent fish capacities, by the plan, the first-home shards and the loop's supply of each opening resource. */
+	private static final Map<List<Object>, Integer> FISH_CAPACITIES = Simulation.keepRecent(64);
+
 	/** The largest extra fish that fits the projected opening and home-action peaks. */
 	private static int findFishCapacity(Requirements plan, int firstHomeShards, GauntletMap map, OpeningRoute opening)
+	{
+		List<Object> key = new ArrayList<>(List.of(plan, firstHomeShards));
+		for (Requirement resource : new Requirement[]{Requirement.ORE, Requirement.BARK, Requirement.LINUM_TIRINUM, Requirement.GRYM_LEAVES})
+			key.add(countOpeningSupply(resource, map, opening));
+		Integer capacity = FISH_CAPACITIES.get(key);
+		if (capacity == null)
+		{
+			capacity = forecastFishCapacity(plan, firstHomeShards, map, opening);
+			FISH_CAPACITIES.put(key, capacity);
+		}
+		return capacity;
+	}
+
+	private static int forecastFishCapacity(Requirements plan, int firstHomeShards, GauntletMap map, OpeningRoute opening)
 	{
 		int missing = plan.getRow(Requirement.FISH).getMissing();
 		for (int extra = missing; extra >= 0; extra--)

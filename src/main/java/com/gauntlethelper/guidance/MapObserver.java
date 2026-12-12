@@ -60,6 +60,7 @@ final class MapObserver
 			guidance.gauntletMap.visit(current);
 		Set<WorldPoint> observedNodes = new HashSet<>();
 		Set<WorldPoint> observedFacilities = new HashSet<>();
+		List<Boundary> boundaries = null;
 		for (Map.Entry<TileObject, ObjectKind> entry : guidance.objects.entrySet())
 		{
 			TileObject object = entry.getKey();
@@ -71,18 +72,12 @@ final class MapObserver
 			GauntletRoom room = guidance.gauntletMap.getRoom(relative);
 			if (kind.isDoorway())
 			{
-				for (GauntletRoom from : guidance.gauntletMap.getRooms())
-					for (GauntletRoom.Direction direction : new GauntletRoom.Direction[]{GauntletRoom.Direction.NORTH, GauntletRoom.Direction.EAST})
-					{
-						Point fromRoom = guidance.gauntletMap.getRelative(from);
-						Point toRoom = new Point(fromRoom.getX() + (direction == GauntletRoom.Direction.EAST ? 1 : 0),
-								fromRoom.getY() + (direction == GauntletRoom.Direction.NORTH ? 1 : 0));
-						if (guidance.gauntletMap.getRoom(toRoom) == null)
-							continue;
-						if (SceneGeometry.isNearBoundary(at, guidance.opening.getBoundary(fromRoom, toRoom)))
-							guidance.gauntletMap.connect(fromRoom, direction, guidance.isOpenPassage(object, kind) ?
-								GauntletRoom.Connection.OPEN : GauntletRoom.Connection.UNLIT);
-					}
+				if (boundaries == null)
+					boundaries = findBoundaries();
+				for (Boundary boundary : boundaries)
+					if (SceneGeometry.isNearBoundary(at, boundary.door))
+						guidance.gauntletMap.connect(boundary.from, boundary.direction, guidance.isOpenPassage(object, kind) ?
+							GauntletRoom.Connection.OPEN : GauntletRoom.Connection.UNLIT);
 			}
 			else if (room != null && room.isDiscovered())
 			{
@@ -116,6 +111,31 @@ final class MapObserver
 				if (room.isDiscovered() && isRoomFullyLoaded(view, tiles, guidance.gauntletMap.getRelative(room)))
 					guidance.gauntletMap.completeObservation(guidance.gauntletMap.getRelative(room), tick);
 		}
+	}
+
+	/** A wall between two rooms: the room on its south or west side, the direction across it and its door boundary. */
+	@RequiredArgsConstructor
+	private static final class Boundary
+	{
+		final Point from;
+		final GauntletRoom.Direction direction;
+		final Point door;
+	}
+
+	/** Every room's north and east walls that lead to another room, in room order, north first. */
+	private List<Boundary> findBoundaries()
+	{
+		List<Boundary> boundaries = new ArrayList<>();
+		for (GauntletRoom from : guidance.gauntletMap.getRooms())
+			for (GauntletRoom.Direction direction : new GauntletRoom.Direction[]{GauntletRoom.Direction.NORTH, GauntletRoom.Direction.EAST})
+			{
+				Point fromRoom = guidance.gauntletMap.getRelative(from);
+				Point toRoom = new Point(fromRoom.getX() + (direction == GauntletRoom.Direction.EAST ? 1 : 0),
+						fromRoom.getY() + (direction == GauntletRoom.Direction.NORTH ? 1 : 0));
+				if (guidance.gauntletMap.getRoom(toRoom) != null)
+					boundaries.add(new Boundary(fromRoom, direction, guidance.opening.getBoundary(fromRoom, toRoom)));
+			}
+		return boundaries;
 	}
 
 	private boolean isLoaded(WorldView view, Tile[][] tiles, WorldPoint at)
