@@ -252,6 +252,7 @@ final class FightTracker
 	private void start()
 	{
 		run = new RunStats();
+		run.prepTicks = plugin.getPrepTicks();
 		lastRun = null;
 		deathTick = NO_DEATH;
 		playerDied = false;

@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.3.1
+
+Only the Performance section changed. Prep guidance, overlays, Hunllef visuals and settings work as in 1.3.0.
+
+### New
+
+- Prep, kill and total times in the report: table columns, averages, bests and charts. Prep and total times start with fights saved from this version on.
+- A new report header: fight count, date range, success rate, wins, deaths and your latest fight.
+- Show deaths and Hide averages buttons for the charts.
+- A Lost ticks column in the report's table.
+- Numbered fights in the table and charts.
+- Point at a column heading to see what it counts.
+
+### Changes
+
+- The Tick Efficiency chart starts near your lowest fight instead of zero.
+- Success rate replaces average ticks; point at a kill time for exact ticks.
+- Faint column lines, plainer labels and easier-to-read small text.
+- Shorter, easier-to-read dates in the report and side panel.
+
+### Fixes
+
+- Copy report path retries a busy clipboard and says when it fails.
+
 ## 1.3.0
 
 ### New

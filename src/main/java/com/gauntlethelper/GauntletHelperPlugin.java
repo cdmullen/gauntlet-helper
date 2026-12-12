@@ -165,6 +165,7 @@ public class GauntletHelperPlugin extends Plugin
 	}
 
 	public int getSecondsRemaining() { return clock.getSeconds(); }
+	public int getPrepTicks() { return timerOverlay.getPrepTicks(); }
 	public int getGameTick() { return client == null ? 0 : client.getTickCount(); }
 	public int getStoredFood() { return loot.countHomeFood(); }
 

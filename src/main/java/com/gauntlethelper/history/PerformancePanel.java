@@ -85,10 +85,10 @@ final class PerformancePanel extends PluginPanel
 		rebuild();
 	}
 
-	/** Says on the button for a few seconds that the path is on the clipboard. */
-	void showCopied()
+	/** Says on the button for a few seconds whether the path is on the clipboard. */
+	void showResult(String text)
 	{
-		report.setText("Copied, paste in browser");
+		report.setText(text);
 		Timer timer = new Timer(4000, event -> report.setText(COPY_REPORT));
 		timer.setRepeats(false);
 		timer.start();
@@ -107,17 +107,23 @@ final class PerformancePanel extends PluginPanel
 		double average = successes.stream().mapToDouble(run -> run.getUsedPercent(countWrongAttacks)).average().orElse(0);
 		addRow(summary, "Average efficiency", successes.isEmpty() ? "-" : formatPercent(average), ColorScheme.TEXT_COLOR);
 		fights.add(new JLabel(runs.isEmpty() ? "No fights yet" : "Recent fights"));
-		DateFormat dates = new SimpleDateFormat("yyyy-MM-dd HH:mm");
 		for (int i = runs.size() - 1; i >= Math.max(0, runs.size() - RECENT_FIGHTS); i--)
 		{
 			RunStats run = runs.get(i);
 			JPanel card = addCard();
-			addRow(card, dates.format(run.date), run.success ? "Success" : "Death",
+			addRow(card, formatDate(run.date, System.currentTimeMillis()), run.success ? "Success" : "Death",
 					run.success ? ColorScheme.PROGRESS_COMPLETE_COLOR : ColorScheme.PROGRESS_ERROR_COLOR);
 			addRow(card, run.totalTicks + " ticks", formatPercent(run.getUsedPercent(countWrongAttacks)), ColorScheme.TEXT_COLOR);
 		}
 		fights.revalidate();
 		fights.repaint();
+	}
+
+	/** With the time for a fight in the year of {@code now}, and the year for any other. */
+	static String formatDate(long date, long now)
+	{
+		DateFormat year = new SimpleDateFormat("yyyy");
+		return new SimpleDateFormat(year.format(date).equals(year.format(now)) ? "MMM d, h:mm a" : "MMM d, yyyy").format(date);
 	}
 
 	private static String formatPercent(double percent) { return String.format("%.1f%%", percent); }

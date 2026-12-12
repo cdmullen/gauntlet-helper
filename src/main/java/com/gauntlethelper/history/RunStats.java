@@ -41,6 +41,9 @@ final class RunStats
 	long date;
 	/** Hunllef died; otherwise the player did. */
 	boolean success;
+	/** From entering the Gauntlet to the fight's first tick; 0 when unknown, as in runs saved without it. */
+	int prepTicks;
+	/** The fight alone. */
 	int totalTicks;
 	int lostTicks;
 	int playerAttacks;

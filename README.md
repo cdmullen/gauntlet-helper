@@ -36,7 +36,7 @@ Full Gauntlet prep guidance for resources, weapons, armor, food and potions, all
   (the Tile Packs plugin's Hunllef pack), Hunllef's prayer-disable orb redrawn as another boss's projectile (as in
   Hunllef Projectiles) and hiding the game's Time Left box.
 - **Performance stats.** See how well you fought Hunllef once the fight is over: ticks lost, prayer and attack style
-  mistakes, tornado and floor tile hits, and DPS.
+  mistakes, tornado and floor tile hits, DPS, and your prep and kill times.
   - **Performance panel** (on by default): a side panel with your recent fights and a button that copies the path of a
     report of all of them, with charts of how you improve over time. Paste the path into your browser to open the
     report. The Corrupted and regular Gauntlet are kept separate.
@@ -67,8 +67,8 @@ setting is listed in [docs/product/SETTINGS.md](docs/product/SETTINGS.md).
 
 The plugin saves two things, both only on your computer:
 
-- **Your Hunllef fight stats** (**Track performance**, on by default): one line per fight with its date, the outcome and
-  the counts, in `~/.runelite/plugin-data/gauntlet-helper/history`. Turn the setting off to stop, or delete the files
+- **Your Hunllef fight stats** (**Track performance**, on by default): one line per fight with its date, the outcome, the
+  prep time and the counts, in `~/.runelite/plugin-data/gauntlet-helper/history`. Turn the setting off to stop, or delete the files
   there to start over.
 - **Attempt recordings** (**Log attempts**, off by default), for attaching to bug reports, in
   `~/.runelite/plugin-data/gauntlet-helper/attempts`. The newest 50 are kept (**Keep recordings**; 0 keeps all).
