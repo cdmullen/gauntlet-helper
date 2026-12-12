@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.2
+
+### Changes
+
+- The guide does about 60% less work every game tick; nothing it shows has changed.
+
 ## 1.3.1
 
 Only the Performance section changed. Prep guidance, overlays, Hunllef visuals and settings work as in 1.3.0.
