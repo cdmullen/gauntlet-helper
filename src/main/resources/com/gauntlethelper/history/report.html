@@ -41,8 +41,10 @@ saved runs and Chart.js into this page.
 :root.light { color-scheme: light; --page: #f5f5f5; --card: #fff; --box: #f9f9f9; --line: #ddd; --text: #333; --muted: #666; }
 body { font-family: Arial, sans-serif; margin: 20px; background: var(--page); color: var(--text); }
 .container { max-width: 1200px; margin: 0 auto; background: var(--card); padding: 30px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
-#theme { float: right; padding: 8px 14px; background: var(--box); color: var(--text); border: 1px solid var(--line); border-radius: 6px; font: inherit; font-size: 14px; cursor: pointer; }
-#theme:hover { border-color: #4CAF50; }
+button { padding: 8px 14px; background: var(--box); color: var(--text); border: 1px solid var(--line); border-radius: 6px; font: 14px Arial, sans-serif; cursor: pointer; }
+button:hover { border-color: #4CAF50; }
+#theme { float: right; }
+#deaths { margin-left: 12px; vertical-align: middle; }
 h1 { border-bottom: 3px solid #4CAF50; padding-bottom: 10px; }
 h2 { margin-top: 30px; }
 .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin: 20px 0; }
@@ -50,29 +52,50 @@ h2 { margin-top: 30px; }
 .stat-label { font-size: 12px; color: var(--muted); text-transform: uppercase; }
 .stat-value { font-size: 24px; font-weight: bold; margin-top: 5px; }
 .charts-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px; margin: 30px 0; }
+.charts-grid[hidden] { display: none; }
 .chart-container { background: var(--card); padding: 20px; border: 1px solid var(--line); border-radius: 8px; }
 .chart-container h3 { margin-top: 0; font-size: 16px; }
 .chart-area { position: relative; height: 260px; }
 table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 14px; }
 th { background: #4CAF50; color: white; padding: 12px 6px; text-align: left; font-weight: 600; }
 td { padding: 10px 6px; border-bottom: 1px solid var(--line); }
+#comparison { max-width: 600px; }
+#runs td { white-space: nowrap; }
+@media (max-width: 1150px) { #runs { font-size: 12px; } #runs th, #runs td { padding-left: 4px; padding-right: 4px; } }
 tr:hover { background: var(--box); }
 .success { color: #4CAF50; font-weight: bold; }
 .failed { color: #f44336; font-weight: bold; }
-@media print { body { background: white; } .container { box-shadow: none; } #theme { display: none; } }
+@media print { body { background: white; } .container { box-shadow: none; } button { display: none; } }
 </style>
 <script>
 'use strict';
-// Set before the page is drawn, so light doesn't flash dark first. A browser may refuse storage to a page opened from a file.
-let light = false;
-try
+// A browser may refuse storage to a page opened from a file: the buttons still work, and the next page opens as by default.
+function recall(key)
 {
-	light = localStorage.getItem('gauntlet-helper-theme') === 'light';
+	try
+	{
+		return localStorage.getItem(key);
+	}
+	catch (e)
+	{
+		return null;
+	}
 }
-catch (e)
+
+function remember(key, value)
 {
-	// Dark, then.
+	try
+	{
+		localStorage.setItem(key, value);
+	}
+	catch (e)
+	{
+		// Forgotten, then.
+	}
 }
+
+// Set before the page is drawn, so light doesn't flash dark first.
+let light = recall('gauntlet-helper-theme') === 'light';
 document.documentElement.classList.toggle('light', light);
 </script>
 </head>
@@ -84,7 +107,11 @@ document.documentElement.classList.toggle('light', light);
 <p id="wrongAttacks" hidden>Attacks with the wrong style count as lost ticks.</p>
 <h2>Summary Statistics</h2>
 <div class="summary" id="summary"></div>
-<h2>Performance Trends</h2>
+<table id="comparison" hidden>
+<thead><tr></tr></thead>
+<tbody></tbody>
+</table>
+<h2>Performance Trends <button id="deaths" type="button"></button></h2>
 <p id="noCharts" hidden>No successful runs yet.</p>
 <div class="charts-grid" id="charts"></div>
 <h2>All Runs</h2>
@@ -116,8 +143,9 @@ const prepTime = run => run.prepTicks > 0 ? run.prepTicks : null;
 const killTime = run => run.totalTicks;
 const totalTime = run => run.prepTicks > 0 ? run.prepTicks + run.totalTicks : null;
 
-// Deaths count in the summary and the table only: the averages and charts are successful runs.
+// The averages and the charts' lines are successful runs only.
 const successes = runs.filter(run => run.success);
+const deaths = runs.filter(run => !run.success);
 const mean = values => values.reduce((a, b) => a + b, 0) / values.length;
 const average = (value, digits, unit = '') => successes.length === 0 ? '-' : mean(successes.map(value)).toFixed(digits) + unit;
 const isKnown = value => value !== null;
@@ -169,14 +197,7 @@ function switchTheme()
 {
 	light = !light;
 	showTheme(light);
-	try
-	{
-		localStorage.setItem('gauntlet-helper-theme', light ? 'light' : 'dark');
-	}
-	catch (e)
-	{
-		// The page still switches; it opens dark next time.
-	}
+	remember('gauntlet-helper-theme', light ? 'light' : 'dark');
 }
 
 function showSummary()
@@ -184,7 +205,7 @@ function showSummary()
 	const boxes = [
 		['Total Runs', runs.length],
 		['Success', successes.length, '#4CAF50'],
-		['Deaths', runs.length - successes.length, '#f44336'],
+		['Deaths', deaths.length, '#f44336'],
 		['Avg Ticks', average(run => run.totalTicks, 0)],
 		['Avg Efficiency', average(efficiency, 1, '%')],
 		['Avg DPS Given', average(dpsGiven, 2)],
@@ -203,60 +224,138 @@ function showSummary()
 	}
 }
 
-function showCharts()
+// Deaths are shorter fights, so both groups are counted per minute: 100 ticks.
+function showComparison()
 {
-	const charts = [
-		['Prep Time', '0, 150, 136', prepTime, formatTime],
-		['Kill Time', '121, 134, 203', killTime, formatTime],
-		['Tick Efficiency (%)', '75, 192, 192', efficiency],
-		['Wrong Offensive Prayers', '255, 99, 132', run => run.wrongOffensivePrayer],
-		['Wrong Attack Styles', '255, 159, 64', run => run.wrongAttackStyle],
-		['Wrong Defensive Prayers', '153, 102, 255', run => run.wrongDefensivePrayer],
-		['Tornado Hits', '255, 205, 86', run => run.tornadoHits],
-		['Floor Tile Hits', '54, 162, 235', run => run.floorTileHits],
-		['DPS Given', '76, 175, 80', dpsGiven],
-		['DPS Taken', '244, 67, 54', dpsTaken],
-	];
-	document.getElementById('noCharts').hidden = successes.length > 0;
-	if (successes.length === 0)
+	const table = document.getElementById('comparison');
+	table.hidden = successes.length === 0 || deaths.length === 0;
+	if (table.hidden)
 		return;
+	const total = (group, value) => group.reduce((sum, run) => sum + value(run), 0);
+	for (const heading of ['Per minute of fighting', `Wins (${successes.length})`, `Deaths (${deaths.length})`])
+		add(table.tHead.rows[0], 'th', heading);
+	for (const [label, value, digits] of [
+		['Tornado hits', run => run.tornadoHits, 2],
+		['Floor tile hits', run => run.floorTileHits, 2],
+		['Wrong offensive prayers', run => run.wrongOffensivePrayer, 2],
+		['Wrong defensive prayers', run => run.wrongDefensivePrayer, 2],
+		['Damage taken', run => run.damageTaken, 0],
+	])
+	{
+		const row = add(table.tBodies[0], 'tr');
+		add(row, 'td', label);
+		for (const group of [successes, deaths])
+			add(row, 'td', (total(group, value) / total(group, run => run.totalTicks) * 100).toFixed(digits));
+	}
+}
+
+const charts = [
+	['Prep Time', '0, 150, 136', prepTime, formatTime],
+	['Kill Time', '121, 134, 203', killTime, formatTime],
+	['Tick Efficiency (%)', '75, 192, 192', efficiency],
+	['Wrong Offensive Prayers', '255, 99, 132', run => run.wrongOffensivePrayer],
+	['Wrong Attack Styles', '255, 159, 64', run => run.wrongAttackStyle],
+	['Wrong Defensive Prayers', '153, 102, 255', run => run.wrongDefensivePrayer],
+	['Tornado Hits', '255, 205, 86', run => run.tornadoHits],
+	['Floor Tile Hits', '54, 162, 235', run => run.floorTileHits],
+	['DPS Given', '76, 175, 80', dpsGiven],
+	['DPS Taken', '244, 67, 54', dpsTaken],
+];
+let showDeaths = recall('gauntlet-helper-deaths') === 'show';
+
+// A point's x is its fight's place among those shown, so the lines run straight past a death and only an unknown prep is a gap.
+function createChartData(color, value)
+{
+	const shown = showDeaths ? runs : successes;
 	const window = Math.max(5, Math.min(20, Math.floor(successes.length / 10)));
 	const pointRadius = successes.length > 50 ? 2 : 3;
-	for (const [title, color, value, format] of charts)
-	{
-		const container = add(document.getElementById('charts'), 'div', undefined, 'chart-container');
-		const values = successes.map(value);
-		add(container, 'h3', values.some(isKnown) ? title : title + ' (none saved yet)');
-		new Chart(add(add(container, 'div', undefined, 'chart-area'), 'canvas'), {
-			type: 'line',
-			data: {
-				labels: values.map((_, i) => i + 1),
-				datasets: [
-					{ label: 'Actual', data: values, borderColor: `rgba(${color}, 0.5)`, backgroundColor: `rgba(${color}, 0.1)`,
-						borderWidth: 2, pointRadius, fill: true },
-					{ label: `${window}-Run MA`, data: movingAverage(values, window), borderColor: `rgba(${color}, 1)`,
-						backgroundColor: `rgba(${color}, 1)`, borderWidth: 3, pointRadius: 0, fill: false },
-				],
-			},
-			options: {
-				animation: false,
-				maintainAspectRatio: false,
-				interaction: { mode: 'index', intersect: false },
-				plugins: {
-					legend: { position: 'top' },
-					tooltip: { callbacks: {
-						title: items => `Run ${items[0].label}`,
+	const values = successes.map(value);
+	const places = [...shown.keys()].filter(x => shown[x].success);
+	const toPoints = values => values.map((y, i) => ({ x: places[i], y }));
+	let number = 0;
+	const data = {
+		labels: shown.map(run => run.success ? ++number : ''),
+		datasets: [
+			{ label: 'Actual', data: toPoints(values), borderColor: `rgba(${color}, 0.5)`, backgroundColor: `rgba(${color}, 0.1)`,
+				borderWidth: 2, pointRadius, fill: true },
+			{ label: `${window}-Run MA`, data: toPoints(movingAverage(values, window)), borderColor: `rgba(${color}, 1)`,
+				backgroundColor: `rgba(${color}, 1)`, borderWidth: 3, pointRadius: 0, fill: false },
+		],
+	};
+	// An early death would look like a fast kill.
+	if (showDeaths && value !== killTime)
+		data.datasets.push({ label: 'Death', data: shown.map((run, x) => ({ x, y: run.success ? null : value(run) })).filter(point => isKnown(point.y)),
+			borderColor: '#f44336', backgroundColor: '#f44336', pointRadius: pointRadius + 1, showLine: false, order: -1, clip: false });
+	return data;
+}
+
+function createChart(canvas, value, format)
+{
+	return new Chart(canvas, {
+		type: 'line',
+		options: {
+			parsing: false,
+			animation: false,
+			maintainAspectRatio: false,
+			// By place, because the same index in two datasets can be two fights.
+			interaction: { mode: 'nearest', axis: 'x', intersect: false },
+			plugins: {
+				legend: { position: 'top' },
+				tooltip: {
+					// Halfway between two fights both are nearest.
+					filter: (item, i, items) => item.parsed.x === items[0].parsed.x,
+					callbacks: {
+						title: items => items[0].label ? `Run ${items[0].label}` : [],
 						label: item => `${item.dataset.label}: ${format ? format(item.parsed.y) : Number(item.parsed.y.toFixed(2))}`,
-					} },
+					},
 				},
-				scales: {
-					x: { title: { display: true, text: 'Run #' }, ticks: { maxTicksLimit: 10 } },
-					y: { beginAtZero: true, suggestedMax: format ? 100 : undefined, ticks: format ? { stepSize: 100, callback: format } : { precision: title.startsWith('DPS') ? undefined : 0 } },
-				},
-				elements: { line: { tension: 0.1 } },
 			},
-		});
-	}
+			scales: {
+				x: { title: { display: true, text: 'Run #' }, ticks: { maxTicksLimit: 10 },
+					// Deaths have no number to show.
+					afterBuildTicks: axis => { axis.ticks = axis.ticks.filter(tick => axis.getLabelForValue(tick.value)); } },
+				// Efficiency from 98% at most, so that steady runs don't look like wild swings.
+				y: value === efficiency ? { suggestedMin: 98, max: 100, ticks: { precision: 0 } }
+					: { beginAtZero: true, suggestedMax: format ? 100 : undefined,
+						ticks: format ? { stepSize: 100, callback: format } : { precision: value === dpsGiven || value === dpsTaken ? undefined : 0 } },
+			},
+			elements: { line: { tension: 0.1 } },
+		},
+	});
+}
+
+function showCharts()
+{
+	const grid = document.getElementById('charts');
+	const button = document.getElementById('deaths');
+	button.hidden = deaths.length === 0;
+	button.textContent = showDeaths ? 'Hide deaths' : 'Show deaths';
+	grid.hidden = successes.length === 0 && !(showDeaths && deaths.length > 0);
+	document.getElementById('noCharts').hidden = !grid.hidden;
+	if (grid.hidden)
+		return;
+	charts.forEach(([title, color, value, format], i) =>
+	{
+		if (!grid.children[i])
+		{
+			const container = add(grid, 'div', undefined, 'chart-container');
+			add(container, 'h3');
+			createChart(add(add(container, 'div', undefined, 'chart-area'), 'canvas'), value, format);
+		}
+		const container = grid.children[i];
+		const chart = Chart.getChart(container.querySelector('canvas'));
+		chart.data = createChartData(color, value);
+		chart.update();
+		const isEmpty = chart.data.datasets.every(dataset => !dataset.data.some(point => Number.isFinite(point.y)));
+		container.firstChild.textContent = isEmpty ? title + ' (none saved yet)' : title;
+	});
+}
+
+function switchDeaths()
+{
+	showDeaths = !showDeaths;
+	showCharts();
+	remember('gauntlet-helper-deaths', showDeaths ? 'show' : 'hide');
 }
 
 function showTable()
@@ -267,6 +366,7 @@ function showTable()
 		['Kill', run => formatTime(killTime(run))],
 		['Total', run => formatTime(totalTime(run))],
 		['Ticks', run => run.totalTicks],
+		['Lost', lostTicks],
 		['Used %', run => efficiency(run).toFixed(1) + '%'],
 		['Attacks', run => run.playerAttacks],
 		['Off Pray', run => run.wrongOffensivePrayer],
@@ -295,11 +395,13 @@ function showTable()
 document.getElementById('generated').textContent = `Generated: ${formatDate(new Date(document.lastModified))}`;
 document.getElementById('wrongAttacks').hidden = !reportWrongAttacksAsLostTicks;
 document.getElementById('theme').addEventListener('click', switchTheme);
+document.getElementById('deaths').addEventListener('click', switchDeaths);
 // Paper is always light.
 window.addEventListener('beforeprint', () => showTheme(true));
 window.addEventListener('afterprint', () => showTheme(light));
 showTheme(light);
 showSummary();
+showComparison();
 showTable();
 showCharts();
 </script>
