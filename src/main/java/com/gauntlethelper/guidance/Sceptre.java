@@ -46,7 +46,10 @@ final class Sceptre
 {
 	private static final String RETURN_FOR_SCEPTRE = "Return to spawn for a sceptre (needed to light rooms)";
 	private static final ObjectKind[] GATHERED = {ObjectKind.ORE, ObjectKind.BARK, ObjectKind.LINUM_TIRINUM, ObjectKind.GRYM_LEAVES, ObjectKind.FISH};
-	private final SceptreState state = new SceptreState();
+	/** This tick's task is a recovery. */
+	private boolean recovery;
+	/** The drop cue, latched between ticks until a Light door is the task again (isSceptreDone). */
+	private boolean cued;
 
 	/** What the inventory advice does with a held sceptre. */
 	enum Cue
@@ -55,44 +58,21 @@ final class Sceptre
 		KEEP
 	}
 
-	/** Whether this tick's task is a recovery, and the drop cue's latch between ticks. */
-	@Getter(AccessLevel.PACKAGE)
-	private static final class SceptreState
-	{
-		private boolean recovery;
-		/** The drop cue, latched until a Light door is the task again (isSceptreDone). */
-		private boolean cued;
-
-		void startRecovery() { recovery = true; }
-		void clearRecovery() { recovery = false; }
-		void latchCue() { cued = true; }
-		void clearCue() { cued = false; }
-	}
-
-	boolean isSceptreRecovery() { return state.isRecovery(); }
+	boolean isSceptreRecovery() { return recovery; }
 
 	/**
 	 * The drop cue is latched: shown since no room was left to light. A sceptre dropped on it is not one the way home
 	 * lights a door with (Routing.canLightDoor).
 	 */
-	boolean isDropCued() { return state.isCued(); }
+	boolean isDropCued() { return cued; }
 
 	/** A recovery Decision is published: the overlay draws the task in the recovery blue. */
-	void startRecovery()
-	{
-		state.startRecovery();
-	}
+	void startRecovery() { recovery = true; }
 
 	/** No sceptre recovery until a published Decision says so: at each update and before each recovery check. */
-	void clearRecovery()
-	{
-		state.clearRecovery();
-	}
+	void clearRecovery() { recovery = false; }
 
-	void reset()
-	{
-		state.clearCue();
-	}
+	void reset() { cued = false; }
 
 	/**
 	 * Lighting a room needs a sceptre. When the published task is "Light room" and none is held or worn, pick up a
@@ -204,19 +184,19 @@ final class Sceptre
 		// Time low at home with the upgrades deferred: the barrier is next (TaskPriorities.goToBarrierWhenTimeLowAtHome).
 		if (context.urgent && plan.isUpgradesDeferred() && context.isAtHome() && !isSceptreNeeded(context))
 		{
-			state.latchCue();
+			cued = true;
 			return true;
 		}
 		if (!context.opening.isInitialized() || context.opening.isActive() || !plan.getRow(Requirement.UPGRADES).isComplete()
 				|| !plan.getRow(Requirement.SHARDS).isComplete() || !plan.getRow(Requirement.FRAMES).isComplete() || isSceptreNeeded(context)
 				|| isGatheringTripAhead(context))
 		{
-			state.clearCue();
+			cued = false;
 			return false;
 		}
-		if (!state.isCued() && hasNoRoomToLight(context))
-			state.latchCue();
-		return state.isCued();
+		if (!cued && hasNoRoomToLight(context))
+			cued = true;
+		return cued;
 	}
 
 	/**

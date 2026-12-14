@@ -43,14 +43,9 @@ import static net.runelite.api.gameval.ItemID.GAUNTLET_MAGIC_T3_HM;
 public final class PotionShardBudget
 {
 	private PotionShardBudget() { }
-	public static boolean needsStaff(Requirements plan)
-	{ return plan.needsOpeningStaff(); }
 
 	/** The Armor goals whose vials and dust come before the T1 armor: T1 and T2. */
-	public static boolean isVialsBeforeArmor(int armorGoal)
-	{
-		return armorGoal == ArmorUpgrades.T1 || armorGoal == ArmorUpgrades.T2;
-	}
+	public static boolean isVialsBeforeArmor(int armorGoal) { return armorGoal == ArmorUpgrades.T1 || armorGoal == ArmorUpgrades.T2; }
 
 	/**
 	 * The attuned staff while it is still needed; with the T3 and None goals also the missing T1 armor.
@@ -89,14 +84,11 @@ public final class PotionShardBudget
 
 	public static boolean canBuyVial(Requirements plan, Inventory inventory)
 	{
-		return canBuyVial(inventory, needsStaff(plan), plan.getArmorGoal(), plan.getDesiredWeaponTypes());
+		return canBuyVial(inventory, plan.needsOpeningStaff(), plan.getArmorGoal(), plan.getDesiredWeaponTypes());
 	}
 
 	/** The shards for the dust the potions still to craft need, in whole grind batches; none with no potion left to craft. */
-	public static int computeDustReserve(Requirements plan)
-	{
-		return getShardsForDust(plan.getRow(Requirement.DUST).getMissing());
-	}
+	public static int computeDustReserve(Requirements plan) { return getShardsForDust(plan.getRow(Requirement.DUST).getMissing()); }
 
 	/**
 	 * Shards the T1 armor leaves untouched: with the T1 and T2 goals the attuned staff while still needed, the missing
@@ -111,17 +103,14 @@ public final class PotionShardBudget
 
 	public static int computeArmorHoldback(Requirements plan, Inventory inventory)
 	{
-		return computeArmorHoldback(plan.getArmorGoal(), computeGearReserve(inventory, needsStaff(plan), plan.getArmorGoal()) > 0,
+		return computeArmorHoldback(plan.getArmorGoal(), computeGearReserve(inventory, plan.needsOpeningStaff(), plan.getArmorGoal()) > 0,
 				plan.getRow(Requirement.VIALS).getMissing(), computeDustReserve(plan));
 	}
 
-	public static int getShardsForDust(int missing)
-	{
-		return ((Math.max(0, missing) + Recipes.GRIND_BATCH - 1) / Recipes.GRIND_BATCH) * Recipes.GRIND_BATCH;
-	}
+	public static int getShardsForDust(int missing) { return ((Math.max(0, missing) + Recipes.GRIND_BATCH - 1) / Recipes.GRIND_BATCH) * Recipes.GRIND_BATCH; }
 	public static int computeGrindQuantity(Requirements plan, Inventory inventory)
 	{
-		int reserve = computeGearReserve(inventory, needsStaff(plan), plan.getArmorGoal())
+		int reserve = computeGearReserve(inventory, plan.needsOpeningStaff(), plan.getArmorGoal())
 				+ plan.getRow(Requirement.VIALS).getMissing() * Recipes.SHARDS_PER_VIAL;
 		int shards = inventory.getHeld(GAUNTLET_CRYSTAL_SHARD_HM);
 		int quantity = Math.min(getShardsForDust(plan.getRow(Requirement.DUST).getMissing()),

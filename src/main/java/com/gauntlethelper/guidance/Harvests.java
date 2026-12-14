@@ -116,16 +116,10 @@ final class Harvests
 	}
 
 	/** Items gathered so far from node (see trackHarvest). */
-	private int getHarvested(TileObject node)
-	{
-		return getHarvested(node.getWorldLocation());
-	}
+	private int getHarvested(TileObject node) { return getHarvested(node.getWorldLocation()); }
 
 	/** Items gathered so far from the node at point, for map nodes that aren't loaded (see trackHarvest). */
-	int getHarvested(WorldPoint point)
-	{
-		return harvests.getOrDefault(point, 0);
-	}
+	int getHarvested(WorldPoint point) { return harvests.getOrDefault(point, 0); }
 
 	/**
 	 * Credits each item a multi-yield resource gains to the node of that kind the player stands next to (the routed one on
@@ -184,16 +178,10 @@ final class Harvests
 	}
 
 	/**
-	 * Items of kind still to gather from node: what the plan still lacks (fish within the fish allowance), capped by
-	 * what the node is forecast to give and what fits in the inventory. 0 for a one-item node (grym leaf) and when
-	 * nothing is needed.
+	 * Items of kind still to gather from node, once earlier stops have given before items toward the need: what the plan
+	 * still lacks (fish within the fish allowance), capped by what the node is forecast to give and what fits in the
+	 * inventory. 0 for a one-item node (grym leaf) and when nothing is needed.
 	 */
-	int getGatherCount(ObjectKind kind, TileObject node)
-	{
-		return getGatherCount(kind, node, 0);
-	}
-
-	/** As getGatherCount, once earlier stops have given before items toward the need. */
 	int getGatherCount(ObjectKind kind, TileObject node, int before)
 	{
 		return getGatherCount(kind, node, before, guidance.attempt.getNavigationPlan(), guidance.attempt.getFishAllowance());

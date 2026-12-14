@@ -34,7 +34,6 @@ import java.util.*;
 import lombok.*;
 import net.runelite.api.*;
 import net.runelite.api.coords.*;
-import net.runelite.api.gameval.*;
 
 /**
  * Observes the loaded scene, map varbits and NPCs into Guidance's persistent per-attempt dungeon map. Writes only
@@ -52,7 +51,7 @@ final class MapObserver
 		int tick = guidance.client.getTickCount();
 		for (int row = 0; row < GauntletMap.SIZE; row++)
 			for (int col = 0; col < GauntletMap.SIZE; col++)
-				if (guidance.client.getVarbitValue(VarbitID.GAUNTLET_ROOM_0_FOUND + row * GauntletMap.SIZE + col) == 1)
+				if (guidance.orientation.isMapSquareFound(col, row))
 					guidance.gauntletMap.discover(guidance.orientation.getWorldRoomOfMapSquare(col, row));
 		WorldPoint here = player.getWorldLocation();
 		Point current = guidance.opening.getRoomAt(here);
@@ -60,6 +59,7 @@ final class MapObserver
 			guidance.gauntletMap.visit(current);
 		Set<WorldPoint> observedNodes = new HashSet<>();
 		Set<WorldPoint> observedFacilities = new HashSet<>();
+		List<Boundary> boundaries = null;
 		for (Map.Entry<TileObject, ObjectKind> entry : guidance.objects.entrySet())
 		{
 			TileObject object = entry.getKey();
@@ -71,18 +71,12 @@ final class MapObserver
 			GauntletRoom room = guidance.gauntletMap.getRoom(relative);
 			if (kind.isDoorway())
 			{
-				for (GauntletRoom from : guidance.gauntletMap.getRooms())
-					for (GauntletRoom.Direction direction : new GauntletRoom.Direction[]{GauntletRoom.Direction.NORTH, GauntletRoom.Direction.EAST})
-					{
-						Point fromRoom = guidance.gauntletMap.getRelative(from);
-						Point toRoom = new Point(fromRoom.getX() + (direction == GauntletRoom.Direction.EAST ? 1 : 0),
-								fromRoom.getY() + (direction == GauntletRoom.Direction.NORTH ? 1 : 0));
-						if (guidance.gauntletMap.getRoom(toRoom) == null)
-							continue;
-						if (SceneGeometry.isNearBoundary(at, guidance.opening.getBoundary(fromRoom, toRoom)))
-							guidance.gauntletMap.connect(fromRoom, direction, guidance.isOpenPassage(object, kind) ?
-								GauntletRoom.Connection.OPEN : GauntletRoom.Connection.UNLIT);
-					}
+				if (boundaries == null)
+					boundaries = findBoundaries();
+				for (Boundary boundary : boundaries)
+					if (SceneGeometry.isNearBoundary(at, boundary.door))
+						guidance.gauntletMap.connect(boundary.from, boundary.direction, guidance.isOpenPassage(object, kind) ?
+							GauntletRoom.Connection.OPEN : GauntletRoom.Connection.UNLIT);
 			}
 			else if (room != null && room.isDiscovered())
 			{
@@ -118,12 +112,39 @@ final class MapObserver
 		}
 	}
 
+	/** A wall between two rooms: the room on its south or west side, the direction across it and its door boundary. */
+	@RequiredArgsConstructor
+	private static final class Boundary
+	{
+		final Point from;
+		final GauntletRoom.Direction direction;
+		final Point door;
+	}
+
+	/** Every room's north and east walls that lead to another room, in room order, north first. */
+	private List<Boundary> findBoundaries()
+	{
+		List<Boundary> boundaries = new ArrayList<>();
+		for (GauntletRoom from : guidance.gauntletMap.getRooms())
+			for (GauntletRoom.Direction direction : new GauntletRoom.Direction[]{GauntletRoom.Direction.NORTH, GauntletRoom.Direction.EAST})
+			{
+				Point fromRoom = guidance.gauntletMap.getRelative(from);
+				Point toRoom = new Point(fromRoom.getX() + (direction == GauntletRoom.Direction.EAST ? 1 : 0),
+						fromRoom.getY() + (direction == GauntletRoom.Direction.NORTH ? 1 : 0));
+				if (guidance.gauntletMap.getRoom(toRoom) != null)
+					boundaries.add(new Boundary(fromRoom, direction, guidance.opening.getBoundary(fromRoom, toRoom)));
+			}
+		return boundaries;
+	}
+
 	private boolean isLoaded(WorldView view, Tile[][] tiles, WorldPoint at)
 	{
 		LocalPoint local = LocalPoint.fromWorld(view, at);
-		if (local == null)
-			return false;
-		int x = local.getSceneX(), y = local.getSceneY();
+		return local != null && isTileLoaded(tiles, local.getSceneX(), local.getSceneY());
+	}
+
+	private static boolean isTileLoaded(Tile[][] tiles, int x, int y)
+	{
 		return x >= 0 && y >= 0 && x < tiles.length && y < tiles[x].length && tiles[x][y] != null;
 	}
 
@@ -144,7 +165,7 @@ final class MapObserver
 		int radius = pitch / 2 - 3;
 		for (int x = centerX - radius; x <= centerX + radius; x++)
 			for (int y = centerY - radius; y <= centerY + radius; y++)
-				if (x < 0 || y < 0 || x >= tiles.length || y >= tiles[x].length || tiles[x][y] == null)
+				if (!isTileLoaded(tiles, x, y))
 					return false;
 		return true;
 	}
@@ -182,10 +203,7 @@ final class MapObserver
 	}
 
 	/** The map half of Guidance.recordNpcUnloaded: an unload is not a death. */
-	void recordNpcUnloaded(NPC npc)
-	{
-		guidance.gauntletMap.markEnemyUnloaded(npc);
-	}
+	void recordNpcUnloaded(NPC npc) { guidance.gauntletMap.markEnemyUnloaded(npc); }
 
 	GauntletRoom getCurrentMapRoom()
 	{

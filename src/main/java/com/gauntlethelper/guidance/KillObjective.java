@@ -111,10 +111,7 @@ final class KillObjective
 		}
 	}
 
-	void reset()
-	{
-		state.clear();
-	}
+	void reset() { state.clear(); }
 
 	/**
 	 * While a needed resource node is the routed task, the enemy the kill objective would choose in this room, else null.
@@ -155,7 +152,7 @@ final class KillObjective
 		if (holding)
 			return Decision.CLAIM_ONLY.withGuidancePaused().withInstruction(state.getHeldInstruction());
 		state.choose(choice.npc);
-		String instruction = describeKill(context, choice);
+		String instruction = describeKill(context, choice.npc, choice.reason);
 		state.publish(instruction);
 		return Decision.fight(choice.npc, choice.path).withGuidancePaused().withInstruction(instruction);
 	}
@@ -164,10 +161,7 @@ final class KillObjective
 	 * Missing shards/frames with no eligible enemy here: go back to a room already seen with one, rather than opening
 	 * new rooms.
 	 */
-	Decision goToKnownEnemyRoom(TickContext context)
-	{
-		return context.urgent ? null : returnToKnownEnemyRoom(context);
-	}
+	Decision goToKnownEnemyRoom(TickContext context) { return context.urgent ? null : returnToKnownEnemyRoom(context); }
 
 	/**
 	 * Low time ends the steps, but with armor upgrades left a large enemy already in a fight stays the task, ahead of the
@@ -188,7 +182,7 @@ final class KillObjective
 			LocalPathfinder.Choice choice = goal == null ? null : context.route.chooseNearest(Collections.singletonList(goal));
 			state.choose(npc);
 			return Decision.fight(npc, choice == null ? Collections.emptyList() : choice.path).withGuidancePaused()
-					.withInstruction("Defeat " + context.mode.getEnemyPrefix() + " " + EnemyType.fromNpcId(npc.getId()).getLabel() + " for shards");
+					.withInstruction(describeKill(context, npc, "shards"));
 		}
 		return null;
 	}
@@ -268,13 +262,18 @@ final class KillObjective
 		if (context.mode != GauntletMode.REGULAR || !context.opening.isInitialized() || context.opening.isActive()
 				|| !plan.needsOpeningStaff() || plan.isStaffInHand() || context.map.hasRingWeakMonsterRoom())
 			return null;
-		if (!context.shouldHighlightEnemies() || context.isOrdinarySuppressed() || context.isStaffReturn()
-				|| context.isAtHome() && context.canCraft() || context.getEnemyReason() == null)
+		if (areKillsOff(context) || context.isAtHome() && context.canCraft() || context.getEnemyReason() == null)
 			return null;
 		Point current = context.opening.getRoomAt(context.getHere());
 		List<Point> path = context.map.findRingPath(current, context.findReachableRoomSteps(current)::contains,
 				neighbor -> context.countDoorSteps(context.route, current, neighbor));
 		return path.size() < 2 ? null : context.map.findFrontier(path);
+	}
+
+	/** Kill guidance is off, kills are covered by forecast demi shards, or a staff return leads. */
+	private static boolean areKillsOff(TickContext context)
+	{
+		return !context.shouldHighlightEnemies() || context.isOrdinarySuppressed() || context.isStaffReturn();
 	}
 
 	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
@@ -287,7 +286,7 @@ final class KillObjective
 	/** The room returnToKnownEnemyRoom heads for, with its instruction; changes no state. Null when there is none. */
 	KnownEnemyRoom findKnownEnemyRoom(TickContext context)
 	{
-		if (!context.shouldHighlightEnemies() || context.isOrdinarySuppressed() || context.isStaffReturn() || context.isAtHome() && context.canCraft())
+		if (areKillsOff(context) || context.isAtHome() && context.canCraft())
 			return null;
 		String reason = context.getEnemyReason();
 		if (reason == null || isWaitingOnDrop(context))
@@ -350,9 +349,7 @@ final class KillObjective
 		List<Point> route = context.map.findPath(current, at, context.findReachableRoomSteps(current)::contains);
 		if (route.isEmpty())
 			return Integer.MAX_VALUE;
-		boolean largeOnly = largeAllowed && room.countLivingEnemies(EnemyType.RAT)
-				+ room.countLivingEnemies(EnemyType.BAT)
-				+ room.countLivingEnemies(EnemyType.SPIDER) == 0;
+		boolean largeOnly = largeAllowed && findLivingType(room, EnemyType.RAT, EnemyType.BAT, EnemyType.SPIDER) == null;
 		return route.size() - (largeOnly ? 2 : 0);
 	}
 
@@ -371,7 +368,7 @@ final class KillObjective
 	 */
 	EnemyChoice chooseOrdinaryEnemy(TickContext context, boolean side)
 	{
-		if (!context.shouldHighlightEnemies() || context.isOrdinarySuppressed() || context.isStaffReturn())
+		if (areKillsOff(context))
 			return null;
 		String reason = context.getEnemyReason();
 		if (reason == null || context.route == null)
@@ -443,12 +440,13 @@ final class KillObjective
 				|| EnemyRules.isCoveredByDemis(after.plan, after.plan.hasStaff() && !after.opening.isActive()))
 			return null;
 		EnemyChoice choice = chooseEligibleEnemy(after, view, room, null, reason);
-		return choice == null ? null : describeKill(after, choice);
+		return choice == null ? null : describeKill(after, choice.npc, choice.reason);
 	}
 
-	private static String describeKill(TickContext context, EnemyChoice choice)
+	/** The Defeat instruction for an enemy, with what the kill is for. */
+	static String describeKill(TickContext context, NPC npc, String reason)
 	{
-		return "Defeat " + context.mode.getEnemyPrefix() + " " + EnemyType.fromNpcId(choice.npc.getId()).getLabel() + " for " + choice.reason;
+		return "Defeat " + context.mode.getEnemyPrefix() + " " + EnemyType.fromNpcId(npc.getId()).getLabel() + " for " + reason;
 	}
 
 	/**
@@ -460,14 +458,11 @@ final class KillObjective
 		NPC target = state.getTarget();
 		if (target == null)
 			return;
-		for (NPC npc : view.npcs())
-			if (npc.getIndex() == target.getIndex() && npc.getId() == target.getId())
-			{
-				if (npc.isDead())
-					state.died(context.getTickCount());
-				return;
-			}
-		state.offer(null, false);
+		NPC loaded = findLoaded(target, view);
+		if (loaded == null)
+			state.offer(null, false);
+		else if (loaded.isDead())
+			state.died(context.getTickCount());
 	}
 
 	/** Within DROP_GRACE_TICKS of the kill objective's death, before its drop is seen; never longer, so a lost drop can't hold it. */
@@ -493,17 +488,14 @@ final class KillObjective
 			if (entry.id != ItemID.GAUNTLET_GENERIC_COMPONENT_HM && entry.id != ItemID.GAUNTLET_CRYSTAL_SHARD_HM)
 				continue;
 			if (after == null)
-				after = new Simulation(context.plan, context.inv, context.loot.countHomeFood(), 0);
+				after = context.buildSimulation();
 			after.acquire(entry.id, context.loot.computePickupQuantity(entry, context.plan, context.inv, context.retrieveFood()));
 		}
 		return after != null && context.getEnemyReason(after.plan(), after.snapshot()) == null;
 	}
 
 	/** The kill objective waits on its drop: due after the death, or lying on the ground to cover what kills are for. */
-	private boolean isWaitingOnDrop(TickContext context)
-	{
-		return isDropDue(context.getTickCount()) || isReasonOnGround(context);
-	}
+	private boolean isWaitingOnDrop(TickContext context) { return isDropDue(context.getTickCount()) || isReasonOnGround(context); }
 
 	private void noteAttack(TickContext context)
 	{
@@ -607,16 +599,19 @@ final class KillObjective
 	/** The loaded NPC for a remembered enemy, when it is still a living, eligible kill on this plane. */
 	private static NPC findUsable(NPC remembered, WorldView view, Requirements plan)
 	{
-		NPC found = null;
-		for (NPC npc : remembered == null ? Collections.<NPC>emptyList() : view.npcs())
-			if (npc.getIndex() == remembered.getIndex() && npc.getId() == remembered.getId())
-			{
-				found = npc;
-				break;
-			}
+		if (remembered == null)
+			return null;
+		NPC found = findLoaded(remembered, view);
 		WorldPoint at = found == null ? null : found.getWorldLocation();
-		if (at == null || at.getPlane() != view.getPlane() || found.isDead() || !EnemyRules.isEligible(found.getId(), plan))
-			found = null;
-		return found;
+		return at == null || at.getPlane() != view.getPlane() || found.isDead() || !EnemyRules.isEligible(found.getId(), plan) ? null : found;
+	}
+
+	/** The loaded NPC that is a remembered enemy (same index and id); null when it isn't in the scene. */
+	private static NPC findLoaded(NPC remembered, WorldView view)
+	{
+		for (NPC npc : view.npcs())
+			if (npc.getIndex() == remembered.getIndex() && npc.getId() == remembered.getId())
+				return npc;
+		return null;
 	}
 }

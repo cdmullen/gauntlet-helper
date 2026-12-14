@@ -153,7 +153,9 @@ final class TaskPriorities
 
 	private void applyTaskSteps(Requirements plan, Inventory inv, GroundLoot loot, boolean urgent)
 	{
-		if (guidance.isAtHome() || plan.isReady() || isSpaceReturnReleased(plan, inv, canReleaseSpaceReturn()))
+		// The opening is over and the crystal hasn't been used for the return: the slot it leaves while teleporting releases nothing.
+		boolean releasable = guidance.opening.isInitialized() && !guidance.opening.isActive() && !guidance.attempt.isSpaceReturnTeleported();
+		if (guidance.isAtHome() || plan.isReady() || isSpaceReturnReleased(plan, inv, releasable))
 			guidance.attempt.clearInventorySpaceReturn();
 		guidance.syncLoot(loot);
 		// Before the steps, from update's target, so they see this tick's demi room (TickContext.isInDemiObjective, the drops).
@@ -169,10 +171,7 @@ final class TaskPriorities
 	}
 
 	/** The side objective beside a routed resource task: decided after the steps, because it reads the task they published. */
-	void publishSideEnemy(TickContext context)
-	{
-		targeting.sideEnemyTarget = kills.updateSideEnemy(context);
-	}
+	void publishSideEnemy(TickContext context) { targeting.sideEnemyTarget = kills.updateSideEnemy(context); }
 
 	/** The sceptre recovery, over the task and Next already published, whichever step or home work chose them. */
 	void publishSceptreRecovery(TickContext context)
@@ -245,10 +244,7 @@ final class TaskPriorities
 	}
 
 	/** No route or opening yet: nothing more this update. */
-	static Decision awaitRoute(TickContext context)
-	{
-		return context.route == null || !context.opening.isInitialized() ? Decision.CLAIM_ONLY : null;
-	}
+	static Decision awaitRoute(TickContext context) { return context.route == null || !context.opening.isInitialized() ? Decision.CLAIM_ONLY : null; }
 
 	/**
 	 * Ready for Hunllef: the barrier, except at home with raw fish held, where the range comes first and every raw fish
@@ -270,12 +266,6 @@ final class TaskPriorities
 	static boolean isSpaceReturnReleased(Requirements plan, Inventory inv, boolean releasable)
 	{
 		return releasable && inv.getFreeSlots() > 0 && !plan.getRow(Requirement.UPGRADES).isComplete();
-	}
-
-	/** The opening is over and the crystal hasn't been used for the return: the slot it leaves while teleporting releases nothing. */
-	private boolean canReleaseSpaceReturn()
-	{
-		return guidance.opening.isInitialized() && !guidance.opening.isActive() && !guidance.attempt.isSpaceReturnTeleported();
 	}
 
 	/**
@@ -346,10 +336,7 @@ final class TaskPriorities
 	}
 
 	/** "Cook paddlefish ×n" while more than one raw fish is held. */
-	static String formatCookLabel(int raw)
-	{
-		return raw > 1 ? ObjectKind.RANGE.label + " ×" + raw : ObjectKind.RANGE.label;
-	}
+	static String formatCookLabel(int raw) { return raw > 1 ? ObjectKind.RANGE.label + " ×" + raw : ObjectKind.RANGE.label; }
 
 	private static boolean isHomeStationTask(TickContext context)
 	{
@@ -410,10 +397,7 @@ final class TaskPriorities
 		return water == null ? null : water.withInstruction("Fill empty vials");
 	}
 
-	static Decision showInventoryActionAfterLoot(TickContext context)
-	{
-		return context.plan.isInventoryAction() ? Decision.CLAIM_ONLY : null;
-	}
+	static Decision showInventoryActionAfterLoot(TickContext context) { return context.plan.isInventoryAction() ? Decision.CLAIM_ONLY : null; }
 
 	/**
 	 * Opening work is authoritative: only local loot/required enemies may interrupt it, not another room plan. With five

@@ -95,28 +95,15 @@ public final class Instructions
 		Requirements.Supplies supplies = plan.supplies;
 		Inventory inventory = plan.getInventory();
 		List<String> actions = new ArrayList<>();
-		if (isShort(plan, Requirement.ORE))
-		{
-			actions.add("Gather " + plan.getHeldRow(Requirement.ORE).getMissing() + " ore");
-		}
-		if (isShort(plan, Requirement.BARK))
-		{
-			actions.add("Gather " + plan.getHeldRow(Requirement.BARK).getMissing() + " bark");
-		}
-		if (isShort(plan, Requirement.LINUM_TIRINUM))
-		{
-			actions.add("Gather " + plan.getHeldRow(Requirement.LINUM_TIRINUM).getMissing() + " linum tirinum");
-		}
+		for (Requirement material : Requirement.MATERIALS)
+			addGatherAction(plan, actions, material);
 		if (isShort(plan, Requirement.FRAMES))
 		{
-			actions.add(gear.craftedWeapons + inventory.getHeld(GAUNTLET_GENERIC_COMPONENT_HM) >= 3
+			actions.add(!plan.canReceiveFrameDrop()
 					? "Dismantle a spare weapon to allow frame drops"
 					: "Find a weapon frame");
 		}
-		if (isShort(plan, Requirement.SHARDS))
-		{
-			actions.add("Gather " + plan.getHeldRow(Requirement.SHARDS).getMissing() + " shards");
-		}
+		addGatherAction(plan, actions, Requirement.SHARDS);
 		if (!gear.armorSteps.isEmpty() && !isShort(plan, Requirement.ORE) && !isShort(plan, Requirement.BARK)
 				&& !isShort(plan, Requirement.LINUM_TIRINUM)
 				&& inventory.getHeld(GAUNTLET_CRYSTAL_SHARD_HM) >= gear.armorSteps.get(0).shards)
@@ -124,38 +111,23 @@ public final class Instructions
 			actions.add(ArmorUpgrades.isUpgrade(gear.armorSteps.get(0)) ? UPGRADE_ACTION : "Craft T1 armor at home");
 		}
 		if (gear.perfected < 2)
-		{
 			actions.add(gear.upgrades < 2 ? "Find weapon upgrades from demi-bosses" : "Craft your perfected weapons at home");
-		}
-		if (isShort(plan, Requirement.GRYM_LEAVES))
-		{
-			actions.add("Gather " + plan.getHeldRow(Requirement.GRYM_LEAVES).getMissing() + " grym leaves");
-		}
+		addGatherAction(plan, actions, Requirement.GRYM_LEAVES);
 		if (supplies.batches > 0 && !isShort(plan, Requirement.GRYM_LEAVES))
-		{
 			actions.add("Finish potions (fill vials, grym leaf, dust)");
-		}
 		if (isShort(plan, Requirement.FISH))
-		{
 			actions.add("Catch " + plan.getHeldRow(Requirement.FISH).getMissing() + " paddlefish");
-		}
 		if (!isShort(plan, Requirement.FISH) && isShort(plan, Requirement.COOKED))
-		{
 			actions.add("Cook your paddlefish at home");
-		}
 		if (supplies.batches > 0 && inventory.getHeld(GAUNTLET_VIAL_WATER) + supplies.unfinished >= supplies.batches
 				&& !isShort(plan, Requirement.GRYM_LEAVES) && !isShort(plan, Requirement.DUST))
 		{
 			actions.add("Mix Egniol potions while moving");
 		}
 		if (gear.armorToEquip)
-		{
 			actions.add(0, "Equip your prepared armor");
-		}
 		if (gear.perfected >= 1 && !gear.wieldedPerfected)
-		{
 			actions.add(0, "Equip a perfected weapon");
-		}
 		if (plan.isUpgradesDeferred())
 			moveUpgradesLast(plan, actions);
 		return actions;
@@ -165,11 +137,24 @@ public final class Instructions
 	private static void moveUpgradesLast(Requirements plan, List<String> actions)
 	{
 		List<String> later = new ArrayList<>(Collections.singletonList(UPGRADE_ACTION));
-		for (Requirement resource : new Requirement[]{Requirement.ORE, Requirement.BARK, Requirement.LINUM_TIRINUM, Requirement.SHARDS})
+		for (Requirement resource : Requirement.ARMOR_INPUTS)
 			if (plan.isShortOnlyForUpgrades(resource))
-				later.add("Gather " + plan.getRow(resource).getMissing() + " " + resource.getLabel().toLowerCase(Locale.ROOT));
+				later.add(getGatherAction(plan.getRow(resource).getMissing(), resource));
 		later.removeIf(action -> !actions.remove(action));
 		actions.addAll(later);
+	}
+
+	/** The gather line for a resource the inventory is short of. */
+	private static void addGatherAction(Requirements plan, List<String> actions, Requirement resource)
+	{
+		if (isShort(plan, resource))
+			actions.add(getGatherAction(plan.getHeldRow(resource).getMissing(), resource));
+	}
+
+	/** "Gather 20 ore": the resource's label in lower case. */
+	private static String getGatherAction(int missing, Requirement resource)
+	{
+		return "Gather " + missing + " " + resource.getLabel().toLowerCase(Locale.ROOT);
 	}
 
 	/** The action lines count the inventory alone: food left at home and ground armor credits don't change their wording. */
@@ -209,10 +194,9 @@ public final class Instructions
 			return "Crystal vial (" + (plan.supplies.batches - plan.supplies.vials) + " needed)";
 		if (ArmorUpgrades.getSlot(itemId) != null)
 			return ArmorUpgrades.findStep(itemId, plan.getArmorGoal()).label;
-		for (WeaponType type : WeaponType.values())
-			for (Tier tier : Tier.values())
-				if (type.getItem(tier) == itemId)
-					return tier.getLabel() + " " + type.getLabel();
-		throw new IllegalArgumentException("Not a bowl craft: " + itemId);
+		WeaponType type = WeaponType.ofItem(itemId);
+		if (type == null)
+			throw new IllegalArgumentException("Not a bowl craft: " + itemId);
+		return type.getTier(itemId).getLabel() + " " + type.getLabel();
 	}
 }

@@ -70,9 +70,7 @@ public class ResourceOverlay extends Overlay
 	public Dimension render(Graphics2D graphics)
 	{
 		if (!plugin.arePrepCuesAllowed() || !config.highlightResourceNodes() || guidance.isInventorySpaceReturn())
-		{
 			return null;
-		}
 		Requirements plan = plugin.getPlan();
 		for (Map.Entry<TileObject, ObjectKind> entry : guidance.getObjects().entrySet())
 		{
@@ -86,7 +84,7 @@ public class ResourceOverlay extends Overlay
 			}
 			GameObject node = (GameObject) object;
 			Color outline = ResourceSettings.getResourceOutlineColor(config, resource);
-			if (MODEL_OUTLINE_WIDTH > 0 && node.getRenderable() != null)
+			if (node.getRenderable() != null)
 			{
 				// The client's getModel can throw for an animated object, mostly right after a zone rebuild, and repeat for
 				// a few frames. Only this node's model outline is lost; its tile and the other nodes still draw.
@@ -99,15 +97,9 @@ public class ResourceOverlay extends Overlay
 					// Skipped for this frame.
 				}
 			}
-			if (TILE_OUTLINE_WIDTH > 0)
-			{
-				Polygon tile = node.getCanvasTilePoly();
-				if (tile != null)
-				{
-					Color fill = ColorUtil.colorWithAlpha(outline, TILE_FILL_ALPHA);
-					OverlayUtil.renderPolygon(graphics, tile, outline, fill, new BasicStroke(TILE_OUTLINE_WIDTH));
-				}
-			}
+			Polygon tile = node.getCanvasTilePoly();
+			if (tile != null)
+				OverlayUtil.renderPolygon(graphics, tile, outline, ColorUtil.colorWithAlpha(outline, TILE_FILL_ALPHA), new BasicStroke(TILE_OUTLINE_WIDTH));
 		}
 		return null;
 	}

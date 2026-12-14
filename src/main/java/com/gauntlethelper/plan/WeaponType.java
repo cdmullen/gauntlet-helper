@@ -76,4 +76,40 @@ public enum WeaponType
 	public int getItem(Tier tier) { return items[tier.ordinal()]; }
 
 	public int getPerfected() { return items[Tier.PERFECTED.ordinal()]; }
+
+	/** The tier of this type's crafted item, or null for any other item. */
+	public Tier getTier(int itemId)
+	{
+		for (Tier tier : Tier.values())
+			if (getItem(tier) == itemId)
+				return tier;
+		return null;
+	}
+
+	/** Whether the inventory owns this type at the tier or above it. */
+	public boolean isOwnedAtOrAbove(Tier tier, Inventory inventory)
+	{
+		for (Tier owned = tier; owned != null; owned = owned.getNext())
+			if (inventory.getOwned(getItem(owned)) > 0)
+				return true;
+		return false;
+	}
+
+	/** The type of a crafted weapon of any tier, or null for any other item. */
+	public static WeaponType ofItem(int itemId)
+	{
+		for (WeaponType type : values())
+			if (type.getTier(itemId) != null)
+				return type;
+		return null;
+	}
+
+	/** The type whose upgrade component this is, or null for any other item. */
+	public static WeaponType ofComponent(int itemId)
+	{
+		for (WeaponType type : values())
+			if (type.component == itemId)
+				return type;
+		return null;
+	}
 }

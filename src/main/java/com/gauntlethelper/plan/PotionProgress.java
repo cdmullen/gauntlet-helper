@@ -40,10 +40,7 @@ public final class PotionProgress
 	private int crafted;
 
 	/** Full potions the held bottles add up to: decanted bottles count by their contents, three doses a potion. */
-	public static int countHeldPotions(Inventory inv)
-	{
-		return countPotionContents(inv) / 3;
-	}
+	public static int countHeldPotions(Inventory inv) { return countPotionContents(inv) / 3; }
 
 	/** Doses held, used only to tell a finished craft from decanting, which leaves this total unchanged. */
 	private static int countPotionContents(Inventory inv)

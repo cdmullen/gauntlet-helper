@@ -30,30 +30,18 @@ package com.gauntlethelper.overlay;
 
 import com.gauntlethelper.config.*;
 import com.gauntlethelper.plan.*;
+import java.util.*;
 
 /** Resource visibility is independent of panel/infobox settings and route choice. */
 public final class ResourceVisibility
 {
+	/** The resources gathered from nodes (Requirement.GATHERED). */
+	private static final Set<Requirement> NODE_RESOURCES = EnumSet.copyOf(Arrays.asList(Requirement.GATHERED));
+
 	private ResourceVisibility() { }
 
-	public static boolean isNodeResource(Requirement resource)
-	{
-		if (resource == null)
-		{
-			return false;
-		}
-		switch (resource)
-		{
-			case ORE:
-			case BARK:
-			case LINUM_TIRINUM:
-			case GRYM_LEAVES:
-			case FISH:
-				return true;
-			default:
-				return false;
-		}
-	}
+	/** Whether the resource is gathered from a node; false for null. */
+	public static boolean isNodeResource(Requirement resource) { return NODE_RESOURCES.contains(resource); }
 
 	public static boolean isVisible(Requirement resource, Requirements plan, GauntletHelperConfig config)
 	{

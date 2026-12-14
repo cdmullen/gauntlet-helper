@@ -65,9 +65,9 @@ public final class DemiBossTracker
 	 */
 	public void observeGroundItem(int itemId)
 	{
-		for (WeaponType type : WeaponType.values())
-			if (type.getComponent() == itemId)
-				droppedComponents.add(type);
+		WeaponType type = WeaponType.ofComponent(itemId);
+		if (type != null)
+			droppedComponents.add(type);
 	}
 
 	/** Whether this weapon's component has been seen on the ground this attempt; it may since be held, left or gone. */

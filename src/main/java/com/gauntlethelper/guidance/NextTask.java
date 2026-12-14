@@ -72,10 +72,7 @@ final class NextTask
 			publish(decision, context);
 	}
 
-	private TickContext buildContext(Requirements plan)
-	{
-		return TickContext.forPreview(guidance, plan, plan.getInventory());
-	}
+	private TickContext buildContext(Requirements plan) { return TickContext.forPreview(guidance, plan, plan.getInventory()); }
 
 	/** The first step's NextDecision that isn't null; null when none decides or Next isn't shown this tick. */
 	static NextDecision chooseDecision(TickContext context)
@@ -378,10 +375,7 @@ final class NextTask
 	}
 
 	/** Shows object as Next, with its path from where the current path ends. */
-	void previewNext(Requirements plan, TileObject object, ObjectKind kind)
-	{
-		publish(NextDecision.object(object, kind), buildContext(plan));
-	}
+	void previewNext(Requirements plan, TileObject object, ObjectKind kind) { publish(NextDecision.object(object, kind), buildContext(plan)); }
 
 	/**
 	 * Cooking and dropping fish at the range is the last home task before the hunt leaves: Next is the first door to light
@@ -465,8 +459,5 @@ final class NextTask
 		return context.getTaskTarget() != null && isHomeTile(context, context.getTaskTarget().getWorldLocation());
 	}
 
-	private static boolean isHomeTile(TickContext context, WorldPoint point)
-	{
-		return context.opening.getRoomAt(point).equals(GauntletMap.HOME);
-	}
+	private static boolean isHomeTile(TickContext context, WorldPoint point) { return context.opening.getRoomAt(point).equals(GauntletMap.HOME); }
 }

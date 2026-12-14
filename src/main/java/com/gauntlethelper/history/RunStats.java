@@ -60,16 +60,10 @@ final class RunStats
 	int damageDealt;
 
 	/** The ticks shown as lost, never more than the fight had; report.html works it out the same way. */
-	int getLostTicks(boolean countWrongAttacks)
-	{
-		return Math.min(totalTicks, lostTicks + (countWrongAttacks ? wrongStyleTicks : 0));
-	}
+	int getLostTicks(boolean countWrongAttacks) { return Math.min(totalTicks, lostTicks + (countWrongAttacks ? wrongStyleTicks : 0)); }
 
 	/** The percentage of the fight's ticks that weren't lost. */
-	double getUsedPercent(boolean countWrongAttacks)
-	{
-		return 100.0 * (totalTicks - getLostTicks(countWrongAttacks)) / Math.max(1, totalTicks);
-	}
+	double getUsedPercent(boolean countWrongAttacks) { return 100.0 * (totalTicks - getLostTicks(countWrongAttacks)) / Math.max(1, totalTicks); }
 
 	double getDps(int damage) { return damage / (totalTicks * SECONDS_PER_TICK); }
 }

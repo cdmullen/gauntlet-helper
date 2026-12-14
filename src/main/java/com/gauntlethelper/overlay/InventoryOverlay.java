@@ -96,10 +96,7 @@ public class InventoryOverlay extends WidgetItemOverlay
 	}
 
 	/** Pestle uses for a "Grind n" cue, n shards in ten-shard batches; 0 for any other cue. */
-	static int countGrinds(String cue)
-	{
-		return (InventoryCue.getGrindShards(cue) + Recipes.GRIND_BATCH - 1) / Recipes.GRIND_BATCH;
-	}
+	static int countGrinds(String cue) { return (InventoryCue.getGrindShards(cue) + Recipes.GRIND_BATCH - 1) / Recipes.GRIND_BATCH; }
 
 	/** One color per action; every drop is red, fish dropped at home too. Null cue: crystal,
 	 *  in the current action color. */

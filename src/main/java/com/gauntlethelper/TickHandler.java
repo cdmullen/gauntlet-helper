@@ -92,8 +92,7 @@ final class TickHandler
 		if (idle == Idle.NONE)
 			return false;
 		Client client = plugin.client;
-		GameState state = client.getGameState();
-		if (state == GameState.LOADING || state == GameState.CONNECTION_LOST)
+		if (isPaused(client.getGameState()))
 			return false;
 		if (isLoggedOutOrDead())
 			return idle == Idle.CLEARED;
@@ -101,6 +100,9 @@ final class TickHandler
 		boolean started = isBossStarted();
 		return !GauntletHelperPlugin.isPrep(true, inside, started) && !isBossFight(started, inside);
 	}
+
+	/** Loading or reconnecting: the guidance pauses and the attempt stays, since the same instance normally comes back. */
+	static boolean isPaused(GameState state) { return state == GameState.LOADING || state == GameState.CONNECTION_LOST; }
 
 	private boolean isLoggedOutOrDead()
 	{
@@ -115,8 +117,7 @@ final class TickHandler
 		idle = Idle.NONE;
 		plugin.inPrep = false;
 		plugin.inBossFight = false;
-		plugin.mode = GauntletMode.CORRUPTED;
-		plugin.guidance.setMode(GauntletMode.CORRUPTED);
+		setMode(GauntletMode.CORRUPTED);
 		clearPrepGuidance();
 		resetAttemptLedgers();
 		if (plugin.recorder != null)
@@ -165,7 +166,7 @@ final class TickHandler
 	{
 		Client client = plugin.client;
 		Player player = client.getLocalPlayer();
-		if (client.getGameState() == GameState.LOADING || client.getGameState() == GameState.CONNECTION_LOST)
+		if (isPaused(client.getGameState()))
 		{
 			plugin.scanRequired = true;
 			plugin.guidance.pauseGuidance();
@@ -232,10 +233,7 @@ final class TickHandler
 		return plugin.client.getVarbitValue(VarbitID.PLAYER_IN_GAUNTLET) == 1 && (view == null || view.isInstance());
 	}
 
-	private boolean isBossStarted()
-	{
-		return plugin.client.getVarbitValue(VarbitID.GAUNTLET_BOSS_STARTED) == 1;
-	}
+	private boolean isBossStarted() { return plugin.client.getVarbitValue(VarbitID.GAUNTLET_BOSS_STARTED) == 1; }
 
 	private boolean isBossFight(boolean started, boolean inside)
 	{
@@ -298,9 +296,7 @@ final class TickHandler
 		for (Item item : inventory.getItems())
 		{
 			if (item.getId() >= 0 && item.getQuantity() > 0)
-			{
 				slots++;
-			}
 		}
 		return slots;
 	}
@@ -367,10 +363,7 @@ final class TickHandler
 	}
 
 	/** Time low (setting Time guidance), or fish left at home expiring once only their pickup is left. */
-	private boolean isUrgent()
-	{
-		return isTimeLow() || (plugin.loot.hasExpiringHomeFood(plugin.client.getTickCount()) && plugin.plan.isReadyForStoredFood());
-	}
+	private boolean isUrgent() { return isTimeLow() || (plugin.loot.hasExpiringHomeFood(plugin.client.getTickCount()) && plugin.plan.isReadyForStoredFood()); }
 
 	private boolean isTimeLow()
 	{
@@ -390,10 +383,7 @@ final class TickHandler
 	}
 
 	/** Home space first, else the task steps, the demi-room cue and Next; then the sceptre and the door shown (Guidance). */
-	private void applyGuidance(boolean urgent)
-	{
-		plugin.guidance.applyGuidance(plugin.plan, plugin.snapshot, plugin.loot, plugin.inventoryAdvice, urgent);
-	}
+	private void applyGuidance(boolean urgent) { plugin.guidance.applyGuidance(plugin.plan, plugin.snapshot, plugin.loot, plugin.inventoryAdvice, urgent); }
 
 	/** Inventory action cues by item, and drop cues by slot (finished tools anywhere, home drops when shown). */
 	private void setInventoryCues(ItemContainer inventory)
@@ -444,9 +434,7 @@ final class TickHandler
 			}
 		}
 		for (TrackerInfoBox box : boxes)
-		{
 			box.refresh();
-		}
 	}
 
 	/**
@@ -530,15 +518,11 @@ final class TickHandler
 	{
 		Map<Integer, Integer> result = new HashMap<>();
 		if (container == null)
-		{
 			return result;
-		}
 		for (Item item : container.getItems())
 		{
 			if (item.getId() >= 0 && item.getQuantity() > 0)
-			{
 				result.merge(GauntletIds.item(item.getId()), item.getQuantity(), Integer::sum);
-			}
 		}
 		return result;
 	}

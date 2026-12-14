@@ -126,10 +126,7 @@ final class RoomMapGuide
 	}
 
 	/** Whether the plan's parts are drawn at all: never with the player in Hunllef's room. */
-	static boolean isRouteShownWith(GauntletRoom playerRoom)
-	{
-		return playerRoom == null || !playerRoom.isHunllefRoom();
-	}
+	static boolean isRouteShownWith(GauntletRoom playerRoom) { return playerRoom == null || !playerRoom.isHunllefRoom(); }
 
 	/**
 	 * Whether a task's room may be outlined: a lit room, a guaranteed demi room (fixed public layout), or an unlit room
@@ -274,10 +271,7 @@ final class RoomMapGuide
 	}
 
 	/** The current route's arrowhead length for a Map tile size. */
-	static double getHeadLength(int tile)
-	{
-		return Math.max(4, tile * HEAD_LENGTH_SHARE);
-	}
+	static double getHeadLength(int tile) { return Math.max(4, tile * HEAD_LENGTH_SHARE); }
 
 	/** Whether a task's room gets an outline: one the map may outline, other than the player's own room. */
 	static boolean isOutlined(GauntletMap map, GauntletRoom room, GauntletRoom playerRoom)

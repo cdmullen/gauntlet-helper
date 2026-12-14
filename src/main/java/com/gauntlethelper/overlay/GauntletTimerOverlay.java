@@ -77,10 +77,7 @@ public class GauntletTimerOverlay extends OverlayPanel
 	 * Called every game tick with the plugin's inPrep and inBossFight state and AttemptClock's prep ticks left (-1 when
 	 * unknown).
 	 */
-	public void update(boolean inPrep, boolean inBossFight, long tick, int ticksLeft)
-	{
-		update(inPrep, inBossFight, tick, ticksLeft, GauntletMode.CORRUPTED);
-	}
+	public void update(boolean inPrep, boolean inBossFight, long tick, int ticksLeft) { update(inPrep, inBossFight, tick, ticksLeft, GauntletMode.CORRUPTED); }
 
 	/** As above in a given Gauntlet, whose prep length (GauntletMode.getPrepTicks) anchors the entry tick. */
 	public void update(boolean inPrep, boolean inBossFight, long tick, int ticksLeft, GauntletMode mode)
@@ -148,10 +145,7 @@ public class GauntletTimerOverlay extends OverlayPanel
 	}
 
 	/** Whole seconds in a tick count, 0.6 s per tick, rounded down. */
-	static long toSeconds(long ticks)
-	{
-		return Math.max(0, ticks) * 3 / 5;
-	}
+	static long toSeconds(long ticks) { return Math.max(0, ticks) * 3 / 5; }
 
 	/** True while the game's Time Left box should be hidden: its setting is on and the player is in the Gauntlet. */
 	public static boolean shouldHideTimeLeft(GauntletHelperConfig config, boolean inPrep, boolean inBossFight)

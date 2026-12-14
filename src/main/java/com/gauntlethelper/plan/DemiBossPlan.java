@@ -42,18 +42,14 @@ public final class DemiBossPlan
 
 	/**
 	 * Whether this weapon's component has already dropped: it is owned, it was seen on the ground (held, left there or
-	 * gone since), or its demi type has an observed kill (a first kill drops it unless it had already dropped).
+	 * gone since), or its demi type has an observed kill (a first kill drops it unless it had already dropped). A demi
+	 * whose own component has dropped drops an alternate one: a dark beast killed after a second bear's bowstring, picked
+	 * up or not, drops the orb.
 	 */
 	private boolean hasReceivedUpgrade(WeaponType type)
 	{
 		return plan.hasUpgrade(type) || history != null && (history.hasDropped(type) || history.count(EnemyType.ofDrop(type)) > 0);
 	}
-
-	/**
-	 * Whether this demi drops an alternate component rather than its own: its own has already dropped, so a dark beast
-	 * killed after a second bear's bowstring, picked up or not, drops the orb.
-	 */
-	private boolean dropsAlternateUpgrade(WeaponType type) { return hasReceivedUpgrade(type); }
 
 	/** Components already dropped or owned. A repeat or alternate drop is a component not among these. */
 	private Set<WeaponType> computeReceivedUpgrades()
@@ -85,15 +81,10 @@ public final class DemiBossPlan
 			return EnumSet.noneOf(WeaponType.class);
 		Set<WeaponType> missing = EnumSet.allOf(WeaponType.class);
 		missing.removeIf(plan::hasUpgrade);
-		Inventory inv = plan.getInventory();
 		Set<WeaponType> committed = EnumSet.noneOf(WeaponType.class);
 		for (WeaponType type : plan.getDesiredWeaponTypes())
-			for (Tier tier : Tier.values())
-				if (inv.getOwned(type.getItem(tier)) > 0)
-				{
-					committed.add(type);
-					break;
-				}
+			if (plan.gear.getOwnedTier(type) != null)
+				committed.add(type);
 		if (plan.getWeaponPair().isFixed())
 			return plan.getMissingUpgrades();
 		if (plan.isStaffRequired())
@@ -127,7 +118,7 @@ public final class DemiBossPlan
 		if (type == null || wanted.isEmpty())
 			return Integer.MAX_VALUE;
 		int kills = history == null ? 0 : history.count(EnemyType.ofDrop(type));
-		boolean alternate = dropsAlternateUpgrade(type);
+		boolean alternate = hasReceivedUpgrade(type);
 		boolean nativeNeeded = wanted.contains(type);
 		// Staff + either: dark beast (bowstring) before bear (spike), which stays a fallback.
 		if (nativeNeeded && !alternate)
@@ -206,10 +197,7 @@ public final class DemiBossPlan
 	}
 
 	/** The chosen demi's possible drops (computeDrops) that are still wanted; empty for a fallback kill. */
-	public Set<WeaponType> computeWantedDrops(GauntletRoom room)
-	{
-		return findCommon(computeDrops(room), computeMissingUpgrades());
-	}
+	public Set<WeaponType> computeWantedDrops(GauntletRoom room) { return findCommon(computeDrops(room), computeMissingUpgrades()); }
 
 	/** The components of these weapon types, e.g. "orb/bowstring". */
 	private static String describeComponents(Set<WeaponType> drops)
@@ -249,21 +237,15 @@ public final class DemiBossPlan
 	/** Components a kill of this demi type can drop (see computeDrops). */
 	private Set<WeaponType> computeDropsFor(WeaponType type)
 	{
-		if (!dropsAlternateUpgrade(type))
+		if (!hasReceivedUpgrade(type))
 			return EnumSet.of(type);
 		return computeAlternates(type);
 	}
 
-	public boolean isUseful(GauntletRoom room)
-	{
-		return room != null && room.hasLivingDemiBoss() && rank(room) < Integer.MAX_VALUE;
-	}
+	public boolean isUseful(GauntletRoom room) { return room != null && room.hasLivingDemiBoss() && rank(room) < Integer.MAX_VALUE; }
 
 	/** Useful and not outranked (see isOutranked) by a living demi already spotted in another room. */
-	public boolean isUseful(GauntletMap map, GauntletRoom room)
-	{
-		return isUseful(room) && !isOutranked(map, chooseEnemyType(room), room);
-	}
+	public boolean isUseful(GauntletMap map, GauntletRoom room) { return isUseful(room) && !isOutranked(map, chooseEnemyType(room), room); }
 
 	/**
 	 * Whether a better-ranked living demi spotted in another room drops every wanted component this demi could: a

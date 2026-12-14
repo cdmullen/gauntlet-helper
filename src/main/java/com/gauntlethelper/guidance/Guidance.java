@@ -90,6 +90,8 @@ public class Guidance
 	final List<TileObject> barriers = new ArrayList<>();
 	/** Set each update: standing at home with a bowl craft available, so filling vials waits. */
 	private boolean craftBeforeWater;
+	/** The last update's route from the player, whose grid the next update reuses while the collision flags and loaded tiles match. */
+	private LocalPathfinder previousRoute;
 	/** Unlit doorways into a guaranteed demi room not discovered yet, while a selected demi upgrade is missing and the setting is on; set each tick. */
 	@Getter
 	private List<DemiDoorway> guaranteedDemiDoorways = Collections.emptyList();
@@ -122,6 +124,7 @@ public class Guidance
 		// objectObserver.clear() below clears the rest of the target state.
 		targeting.clearNext();
 		planningSeconds = -1;
+		previousRoute = null;
 		gauntletMap.reset();
 		opening.reset();
 		orientation.reset();
@@ -247,14 +250,13 @@ public class Guidance
 		for (int x = 0; x < loaded.length; x++)
 		{
 			for (int y = 0; y < loaded[x].length; y++)
-			{
 				loaded[x][y] = x < tiles.length && y < tiles[x].length && tiles[x][y] != null;
-			}
 		}
 		LocalPoint origin = player.getLocalLocation();
 		if (origin == null)
 			return null;
-		return new LocalPathfinder(flags, loaded, origin.getSceneX(), origin.getSceneY());
+		previousRoute = LocalPathfinder.findRoute(previousRoute, flags, loaded, origin.getSceneX(), origin.getSceneY());
+		return previousRoute;
 	}
 
 	/** The first room, the opening loop's progress and the dungeon map, from this tick's position and scene. */
@@ -354,10 +356,7 @@ public class Guidance
 	 * ends at before a room is lit for a resource no known spot covers. Once the room's work is done the nearest-door
 	 * choice then keeps that door instead of one a tile nearer (the tour costs whole ticks, so it can tie them).
 	 */
-	public void holdShownDoor()
-	{
-		targeting.heldDoor = getShownDoor();
-	}
+	public void holdShownDoor() { targeting.heldDoor = getShownDoor(); }
 
 	private TileObject getShownDoor()
 	{
@@ -368,45 +367,21 @@ public class Guidance
 		return null;
 	}
 
-	public void add(TileObject object)
-	{
-		objectObserver.add(object);
-	}
+	public void add(TileObject object) { objectObserver.add(object); }
 
-	public void remove(TileObject object)
-	{
-		objectObserver.remove(object);
-	}
+	public void remove(TileObject object) { objectObserver.remove(object); }
 
-	public void scan()
-	{
-		objectObserver.scan();
-	}
+	public void scan() { objectObserver.scan(); }
 
-	public void observeGlobalMapOnly()
-	{
-		mapObserver.observeGlobalMapOnly();
-	}
+	public void observeGlobalMapOnly() { mapObserver.observeGlobalMapOnly(); }
 
-	public void observeNpc(NPC npc)
-	{
-		mapObserver.observeNpc(npc);
-	}
+	public void observeNpc(NPC npc) { mapObserver.observeNpc(npc); }
 
-	public void recordNpcDeath(NPC npc)
-	{
-		objectObserver.recordNpcDeath(npc);
-	}
+	public void recordNpcDeath(NPC npc) { objectObserver.recordNpcDeath(npc); }
 
-	public void recordNpcUnloaded(NPC npc)
-	{
-		objectObserver.recordNpcUnloaded(npc);
-	}
+	public void recordNpcUnloaded(NPC npc) { objectObserver.recordNpcUnloaded(npc); }
 
-	public void observePosition(Player player)
-	{
-		orientation.observePosition(player);
-	}
+	public void observePosition(Player player) { orientation.observePosition(player); }
 
 	public void syncLoot(GroundLoot loot)
 	{
@@ -415,35 +390,15 @@ public class Guidance
 			gauntletMap.updateLoot(loot.getEntries(), opening::getRoomAt);
 	}
 
-	public boolean prepareHomeSpace(Requirements plan, InventoryAdvice advice)
-	{
-		return priorities.homeSpace.prepareHomeSpace(plan, advice);
-	}
+	public boolean prepareHomeSpace(Requirements plan, InventoryAdvice advice) { return priorities.homeSpace.prepareHomeSpace(plan, advice); }
 
-	public void holdForHomeStorage(String instruction)
-	{
-		priorities.homeSpace.holdForHomeStorage(instruction);
-	}
+	public void applyPriorities(Requirements plan, Inventory inv, GroundLoot loot, boolean urgent) { priorities.applyPriorities(plan, inv, loot, urgent); }
 
-	public void applyPriorities(Requirements plan, Inventory inv, GroundLoot loot, boolean urgent)
-	{
-		priorities.applyPriorities(plan, inv, loot, urgent);
-	}
+	public void updateDemiRoomCue(Requirements plan) { demiCue.update(plan); }
 
-	public void updateDemiRoomCue(Requirements plan)
-	{
-		demiCue.update(plan);
-	}
+	public void updateNextTask(Requirements plan) { next.update(plan); }
 
-	public void updateNextTask(Requirements plan)
-	{
-		next.update(plan);
-	}
-
-	public boolean isTeleportWorthwhile()
-	{
-		return priorities.homeSpace.isTeleportWorthwhile();
-	}
+	public boolean isTeleportWorthwhile() { return priorities.homeSpace.isTeleportWorthwhile(); }
 
 	public void observeCrystalUsed(Requirements plan)
 	{
@@ -452,10 +407,7 @@ public class Guidance
 	}
 
 	/** Target, path end, next target and loop state for the attempt recorder (GuidanceLog). */
-	public void describeGuidance(AttemptFrame frame)
-	{
-		guidanceLog.describe(frame);
-	}
+	public void describeGuidance(AttemptFrame frame) { guidanceLog.describe(frame); }
 
 	/** Whether a classified object is an open doorway or a lit door (its kind from objects). */
 	public boolean isOpenPassage(TileObject object) { return isOpenPassage(object, objects.get(object)); }
@@ -480,13 +432,9 @@ public class Guidance
 	{
 		ObjectComposition composition = client.getObjectDefinition(object.getId());
 		if (composition == null)
-		{
 			return false;
-		}
 		if (composition.getImpostorIds() != null)
-		{
 			composition = composition.getImpostor();
-		}
 		return composition != null && RoomUnlock.canLight(composition.getId(), composition.getActions());
 	}
 
@@ -494,40 +442,23 @@ public class Guidance
 	{
 		ObjectComposition composition = client.getObjectDefinition(object.getId());
 		if (composition == null)
-		{
 			return false;
-		}
 		if (composition.getImpostorIds() == null)
-		{
 			return true;
-		}
 		ObjectComposition effective = composition.getImpostor();
 		if (effective == null)
-		{
 			return false;
-		}
 		if (kind.resource == null)
-		{
 			return true;
-		}
 		// An exhausted resource may morph without replacing its scene object.
 		return effective.getId() == object.getId();
 	}
 
-	public boolean isHomeTile(WorldPoint p)
-	{
-		return opening.isInitialized() && opening.getRoomAt(p).equals(GauntletMap.HOME);
-	}
+	public boolean isHomeTile(WorldPoint p) { return opening.isInitialized() && opening.getRoomAt(p).equals(GauntletMap.HOME); }
 
-	public boolean isDiscoveredTile(WorldPoint p)
-	{
-		return orientation.isDiscoveredTile(p);
-	}
+	public boolean isDiscoveredTile(WorldPoint p) { return orientation.isDiscoveredTile(p); }
 
-	public boolean isResourceEligible(Requirement resource)
-	{
-		return resource != Requirement.FISH || attempt.getFishAllowance() > 0;
-	}
+	public boolean isResourceEligible(Requirement resource) { return resource != Requirement.FISH || attempt.getFishAllowance() > 0; }
 
 	/** Enemy-dropped fish follow the same fish allowance as fishing spots; fish left at home keep their own gate. */
 	public boolean isLootAllowed(GroundLoot loot, GroundLoot.Entry entry)
@@ -605,10 +536,7 @@ public class Guidance
 	public boolean isFullReturnStorageFirst() { return priorities.homeReturns.isFullReturnStorageFirst(); }
 
 	/** Client-thread inspection accessors. */
-	public GauntletRoom getCurrentMapRoom()
-	{
-		return mapObserver.getCurrentMapRoom();
-	}
+	public GauntletRoom getCurrentMapRoom() { return mapObserver.getCurrentMapRoom(); }
 
 	public GauntletRoom getDestinationMapRoom()
 	{
@@ -635,10 +563,9 @@ public class Guidance
 			return gauntletMap.getRoom(orientation.isFirstRoomFocus() ? orientation.getFirstRoom() : opening.getNextRoom());
 		if (targeting.targetKind == ObjectKind.PASSAGE && !targeting.path.isEmpty())
 		{
-			Point end = targeting.path.get(targeting.path.size() - 1);
-			WorldView view = client.getTopLevelWorldView();
-			if (view != null)
-				return gauntletMap.getRoom(opening.getRoomAt(view.getBaseX() + end.getX(), view.getBaseY() + end.getY()));
+			GauntletRoom end = findPathEndRoom(targeting.path);
+			if (end != null)
+				return end;
 		}
 		if (targeting.targetKind == ObjectKind.DOOR && targeting.target != null)
 			return findRoomAcross(current, targeting.target.getWorldLocation());
@@ -699,23 +626,22 @@ public class Guidance
 			if (targeting.nextKind == null || !targeting.nextKind.isDoorway())
 				return room;
 		}
-		if (targeting.nextPath.isEmpty())
-			return null;
-		Point end = targeting.nextPath.get(targeting.nextPath.size() - 1);
+		return targeting.nextPath.isEmpty() ? null : findPathEndRoom(targeting.nextPath);
+	}
+
+	/** The map room where a scene path ends; null with no view. */
+	private GauntletRoom findPathEndRoom(List<Point> path)
+	{
+		Point end = path.get(path.size() - 1);
 		WorldView view = client.getTopLevelWorldView();
-		if (view == null)
-			return null;
-		return gauntletMap.getRoom(opening.getRoomAt(view.getBaseX() + end.getX(), view.getBaseY() + end.getY()));
+		return view == null ? null : gauntletMap.getRoom(opening.getRoomAt(view.getBaseX() + end.getX(), view.getBaseY() + end.getY()));
 	}
 
 	/**
 	 * Living, loaded demi-bosses whose drop is still needed for the selected loadout (same ranking as the demi search).
 	 * Rendering reads this on the client thread.
 	 */
-	public List<NPC> getNeededDemis()
-	{
-		return demiCue.findNeededDemis();
-	}
+	public List<NPC> getNeededDemis() { return demiCue.findNeededDemis(); }
 
 	public TileObject getTarget() { return targeting.target; }
 	/** What the current target object is (null for a walk, loot or enemy target). */
@@ -731,15 +657,9 @@ public class Guidance
 	/** Next's path from the current path's end; drawn thinner, in the Next color. */
 	public List<Point> getNextPath() { return targeting.nextPath; }
 
-	public Requirement getTargetResource()
-	{
-		return targeting.targetKind == null ? null : targeting.targetKind.resource;
-	}
+	public Requirement getTargetResource() { return targeting.targetKind == null ? null : targeting.targetKind.resource; }
 
-	public Requirement getNextResource()
-	{
-		return targeting.nextKind == null ? null : targeting.nextKind.resource;
-	}
+	public Requirement getNextResource() { return targeting.nextKind == null ? null : targeting.nextKind.resource; }
 
 	/** Open passages are walking waypoints, never another node interaction. */
 	public boolean isEnteringOpeningRoom()
@@ -797,7 +717,7 @@ public class Guidance
 		ObjectKind kind = targeting.nextKind;
 		if (label == null || kind == null || kind.resource == null || targeting.nextTarget == null || !label.equals(kind.label))
 			return label;
-		int before = kind == targeting.targetKind ? harvests.getGatherCount(kind, targeting.target) : 0;
+		int before = kind == targeting.targetKind ? harvests.getGatherCount(kind, targeting.target, 0) : 0;
 		int count = harvests.getGatherCount(kind, targeting.nextTarget, before);
 		return count > 0 ? kind.label + " ×" + count : kind.label;
 	}
@@ -811,9 +731,7 @@ public class Guidance
 	boolean isUseful(ObjectKind kind, Requirements plan)
 	{
 		if (kind.resource != null)
-		{
 			return isResourceEligible(kind.resource) && plan.getRow(kind.resource).getMissing() > 0;
-		}
 		switch (kind)
 		{
 			case BOWL:
@@ -912,19 +830,13 @@ public class Guidance
 	 */
 	String getGatherLabel(ObjectKind kind, TileObject node)
 	{
-		int count = harvests.getGatherCount(kind, node);
+		int count = harvests.getGatherCount(kind, node, 0);
 		return count > 0 ? kind.label + " ×" + count : kind.label;
 	}
 
 	boolean isReturningHome() { return attempt.isReturningHome(); }
 
-	static boolean hasSceptre(Inventory inv)
-	{
-		return inv.getOwned(ItemID.GAUNTLET_SCEPTRE_HM) + inv.getOwned(ItemID.GAUNTLET_SCEPTRE) > 0;
-	}
+	static boolean hasSceptre(Inventory inv) { return inv.getOwned(ItemID.GAUNTLET_SCEPTRE_HM) + inv.getOwned(ItemID.GAUNTLET_SCEPTRE) > 0; }
 
-	static boolean isSceptre(int id)
-	{
-		return id == ItemID.GAUNTLET_SCEPTRE_HM || id == ItemID.GAUNTLET_SCEPTRE;
-	}
+	static boolean isSceptre(int id) { return id == ItemID.GAUNTLET_SCEPTRE_HM || id == ItemID.GAUNTLET_SCEPTRE; }
 }

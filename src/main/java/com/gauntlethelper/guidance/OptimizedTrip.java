@@ -71,10 +71,7 @@ final class OptimizedTrip
 	private final TripPlanner tripPlanner = new TripPlanner();
 	private final KillObjective kills;
 
-	void reset()
-	{
-		tripPlanner.reset();
-	}
+	void reset() { tripPlanner.reset(); }
 
 	/**
 	 * After the outer room is checked: plan the trip, decide where this room's tour ends, do this room's work (its
@@ -253,10 +250,7 @@ final class OptimizedTrip
 			: Decision.CLAIM_ONLY.withInstruction(first.label + Routing.describeWaiting(ObjectKind.BOWL));
 	}
 
-	private static Decision useServiceOrNull(Decision service, String instruction)
-	{
-		return service == null ? null : service.withInstruction(instruction);
-	}
+	private static Decision useServiceOrNull(Decision service, String instruction) { return service == null ? null : service.withInstruction(instruction); }
 
 	/** Rooms an optimized tour may cross before the return-home reserve of prep time runs out. */
 	static int computeTourBudget(int planningSeconds, int returnWarningSeconds)
@@ -288,23 +282,26 @@ final class OptimizedTrip
 	/** The nearest other room, by the room path, with a known useful node; edge rooms are left out while skipEdge. Null when none. */
 	private static Point findNearestNodeRoom(TickContext context, Point current, boolean skipEdge)
 	{
-		Point chosen = null;
-		int distance = Integer.MAX_VALUE;
+		List<Point> route = findNearestNodeRoute(context, current, room -> !room.equals(current) && !(skipEdge && context.map.getRoom(room).isPerimeter()));
+		return route.isEmpty() ? null : route.get(route.size() - 1);
+	}
+
+	/** The room path from at to the nearest room with a known useful node that rooms accepts, the first found on a tie; empty when none. */
+	private static List<Point> findNearestNodeRoute(TickContext context, Point at, Predicate<Point> rooms)
+	{
+		List<Point> nearest = Collections.emptyList();
 		for (Map.Entry<Point, ObjectKind> e : context.map.findActiveNodes().entrySet())
 		{
 			if (!context.isUseful(e.getValue()))
 				continue;
 			Point room = context.opening.getRoomAt(e.getKey().getX(), e.getKey().getY());
-			if (room.equals(current) || skipEdge && context.map.getRoom(room).isPerimeter())
+			if (!rooms.test(room))
 				continue;
-			List<Point> route = context.map.findPath(current, room);
-			if (!route.isEmpty() && route.size() < distance)
-			{
-				distance = route.size();
-				chosen = room;
-			}
+			List<Point> route = context.map.findPath(at, room);
+			if (!route.isEmpty() && (nearest.isEmpty() || route.size() < nearest.size()))
+				nearest = route;
 		}
-		return chosen;
+		return nearest;
 	}
 
 	/**
@@ -429,7 +426,7 @@ final class OptimizedTrip
 		for (GauntletRoom.ResourceNode node : room.getResources())
 		{
 			Requirement resource = node.getKind().resource;
-			if (!node.isActive() || resource == null || context.plan.getRow(resource).getMissing() <= gathered.getOrDefault(resource.getItemId(), 0))
+			if (!node.isActive() || resource == null || !isShort(context.plan, gathered, resource))
 				continue;
 			int nominal = node.getKind().getNominalYield();
 			int quantity = nominal <= 1 ? nominal : nominal - context.getHarvested(node.getLocation()) - 1;
@@ -506,7 +503,7 @@ final class OptimizedTrip
 	static boolean isGuaranteedMaterialShort(Requirements plan, Map<Integer, Integer> gathered, GauntletMap map)
 	{
 		for (Requirement resource : Requirement.MATERIALS)
-			if (plan.getRow(resource).getMissing() > gathered.getOrDefault(resource.getItemId(), 0) && !map.hasRingGuaranteeRoom(resource))
+			if (isShort(plan, gathered, resource) && !map.hasRingGuaranteeRoom(resource))
 				return true;
 		return false;
 	}
@@ -514,19 +511,8 @@ final class OptimizedTrip
 	/** Rooms from at to the nearest known useful node in an edge room outside worked, through open rooms; MAX_VALUE / 2 when none. */
 	private static int findNearestEdgeNodeRooms(TickContext context, Point at, Set<Point> worked)
 	{
-		int nearest = Integer.MAX_VALUE / 2;
-		for (Map.Entry<Point, ObjectKind> e : context.map.findActiveNodes().entrySet())
-		{
-			if (!context.isUseful(e.getValue()))
-				continue;
-			Point room = context.opening.getRoomAt(e.getKey().getX(), e.getKey().getY());
-			if (worked.contains(room) || !context.map.getRoom(room).isPerimeter())
-				continue;
-			List<Point> route = context.map.findPath(at, room);
-			if (!route.isEmpty())
-				nearest = Math.min(nearest, route.size() - 1);
-		}
-		return nearest;
+		List<Point> route = findNearestNodeRoute(context, at, room -> !worked.contains(room) && context.map.getRoom(room).isPerimeter());
+		return route.isEmpty() ? Integer.MAX_VALUE / 2 : route.size() - 1;
 	}
 
 	/** Resources are being looked for in the ring or middle layer (findRingFrontier): other edge rooms' nodes are not Next. */
@@ -542,12 +528,7 @@ final class OptimizedTrip
 	 */
 	static boolean isGatherShortAfterDemis(Requirements plan, Map<Integer, Integer> gathered)
 	{
-		if (!plan.getRow(Requirement.UPGRADES).isComplete())
-			return false;
-		for (Requirement resource : Requirement.GATHERED)
-			if (plan.getRow(resource).getMissing() > gathered.getOrDefault(resource.getItemId(), 0))
-				return true;
-		return false;
+		return plan.getRow(Requirement.UPGRADES).isComplete() && countGatherShort(plan, gathered) > 0;
 	}
 
 	/**
@@ -561,9 +542,7 @@ final class OptimizedTrip
 	 */
 	static boolean isHomeWorkFirst(TickContext context, TripPlanner.Result forecast, Point current, Map<Integer, Integer> gathered)
 	{
-		GauntletRoom here = context.map.getRoom(current);
-		if (here == null || !here.hasObservedContents() || countGatherShort(context.plan, gathered) != 1 || !isGatherShortAfterDemis(context.plan, gathered)
-				|| !isTeleportAfterRoom(forecast, current) || !context.isTeleportWorthwhile())
+		if (countGatherShort(context.plan, gathered) != 1 || !isTeleportFromSeenRoom(context, forecast, current, gathered))
 			return false;
 		List<Point> fromHere = findSearchPath(context, gathered, current, context.findReachableRoomSteps(current)::contains, room -> 0);
 		List<Point> fromHome = findSearchPath(context, gathered, GauntletMap.HOME, room -> true, room -> 0);
@@ -575,10 +554,7 @@ final class OptimizedTrip
 	 * walk from here goes once and teleports home after. A room within NEAR_SEARCH_ROOMS of here is always searched from
 	 * here, so players don't take the trip home for the end of prep.
 	 */
-	static boolean isHomeWorkFirst(int roomsFromHere, int roomsFromHome)
-	{
-		return roomsFromHere > NEAR_SEARCH_ROOMS && roomsFromHere > 2 * roomsFromHome;
-	}
+	static boolean isHomeWorkFirst(int roomsFromHere, int roomsFromHome) { return roomsFromHere > NEAR_SEARCH_ROOMS && roomsFromHere > 2 * roomsFromHome; }
 
 	/**
 	 * After the demis, with a material (ore, bark, linum tirinum) or Grym leaves still short past this room's gathers, its
@@ -589,12 +565,21 @@ final class OptimizedTrip
 	 */
 	static boolean isNearSearchFirst(TickContext context, TripPlanner.Result forecast, Point current, Map<Integer, Integer> gathered)
 	{
-		GauntletRoom here = context.map.getRoom(current);
-		if (here == null || !here.hasObservedContents() || !isGatherShortAfterDemis(context.plan, gathered) || !hasRoomForShortGathers(context, gathered)
-				|| !isTeleportAfterRoom(forecast, current) || !context.isTeleportWorthwhile())
+		if (!hasRoomForShortGathers(context, gathered) || !isTeleportFromSeenRoom(context, forecast, current, gathered))
 			return false;
 		List<Point> fromHere = findSearchPath(context, gathered, current, context.findReachableRoomSteps(current)::contains, room -> 0);
 		return fromHere.size() >= 2 && fromHere.size() - 1 <= NEAR_SEARCH_ROOMS;
+	}
+
+	/**
+	 * After the demis with a gathered resource still short past gathered, this room's contents seen (on the door tile of
+	 * a room just lit its nodes aren't loaded yet), and the forecast's first step past this room a worthwhile teleport home.
+	 */
+	private static boolean isTeleportFromSeenRoom(TickContext context, TripPlanner.Result forecast, Point current, Map<Integer, Integer> gathered)
+	{
+		GauntletRoom here = context.map.getRoom(current);
+		return here != null && here.hasObservedContents() && isGatherShortAfterDemis(context.plan, gathered) && isTeleportAfterRoom(forecast, current)
+				&& context.isTeleportWorthwhile();
 	}
 
 	/**
@@ -662,9 +647,15 @@ final class OptimizedTrip
 	{
 		int count = 0;
 		for (Requirement resource : Requirement.GATHERED)
-			if (plan.getRow(resource).getMissing() > gathered.getOrDefault(resource.getItemId(), 0))
+			if (isShort(plan, gathered, resource))
 				count++;
 		return count;
+	}
+
+	/** The resource is still short once gathered (item id to quantity) is added. */
+	private static boolean isShort(Requirements plan, Map<Integer, Integer> gathered, Requirement resource)
+	{
+		return plan.getRow(resource).getMissing() > gathered.getOrDefault(resource.getItemId(), 0);
 	}
 
 	/** The forecast's first step past this room's gathers and inventory work is the teleport home. */
@@ -680,10 +671,7 @@ final class OptimizedTrip
 	}
 
 	/** Fish is still short once gathered (item id to quantity) is added. */
-	static boolean isFishShort(Requirements plan, Map<Integer, Integer> gathered)
-	{
-		return plan.getRow(Requirement.FISH).getMissing() > gathered.getOrDefault(Requirement.FISH.getItemId(), 0);
-	}
+	static boolean isFishShort(Requirements plan, Map<Integer, Integer> gathered) { return isShort(plan, gathered, Requirement.FISH); }
 
 	/** What the forecast's leading steps in room gather, by item id. */
 	private static Map<Integer, Integer> findRoomGathers(TripPlanner.Result forecast, Point room)

@@ -52,10 +52,7 @@ public class HunllefProjectiles
 		this.config = config;
 	}
 
-	static boolean isPrayerOrb(int id)
-	{
-		return id == SpotanimID.CRYSTAL_HUNLLEF_PRAYER_TRAVEL || id == SpotanimID.CRYSTAL_HUNLLEF_PRAYER_TRAVEL_HM;
-	}
+	static boolean isPrayerOrb(int id) { return id == SpotanimID.CRYSTAL_HUNLLEF_PRAYER_TRAVEL || id == SpotanimID.CRYSTAL_HUNLLEF_PRAYER_TRAVEL_HM; }
 
 	/** Called for every moving projectile; replaces a prayer-disable orb once, then hides the original. */
 	public void replace(Projectile projectile)

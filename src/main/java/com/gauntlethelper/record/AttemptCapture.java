@@ -116,7 +116,7 @@ public final class AttemptCapture
 		header.put("runelite", RuneLiteProperties.getVersion());
 		header.put("mode", plugin.getMode().name());
 		// Every setting in ConfigManager's saved-string form, so the recording shows the configuration it ran with.
-		header.put("config", AttemptFrame.readConfigValues(config));
+		header.put("config", AttemptFrame.readConfigValues(plugin.getConfigManager(), config));
 		return header;
 	}
 
@@ -188,16 +188,12 @@ public final class AttemptCapture
 	{
 		List<String> objects = new ArrayList<>();
 		for (Map.Entry<TileObject, ObjectKind> entry : guidance.getObjects().entrySet())
-		{
 			objects.add(buildObjectRecord(entry.getKey(), entry.getValue()));
-		}
 		// Kept outside the route set by Guidance, but still read by the sceptre and barrier cues.
 		if (guidance.getToolStorage() != null)
 			objects.add(buildObjectRecord(guidance.getToolStorage(), ObjectKind.TOOLS));
 		for (TileObject barrier : guidance.getBarriers())
-		{
 			objects.add(buildObjectRecord(barrier, ObjectKind.BARRIER));
-		}
 		frame.set("obj", objects);
 	}
 
@@ -241,18 +237,14 @@ public final class AttemptCapture
 					if (items == null)
 						continue;
 					for (TileItem item : items)
-					{
 						ground.add(item.getId() + "x" + item.getQuantity() + "@" + formatPoint(tile.getWorldLocation()) + " exp=" + item.getDespawnTime());
-					}
 				}
 			}
 		}
 		frame.set("ground", ground);
 		List<String> piles = new ArrayList<>();
 		for (GroundLoot.Entry entry : plugin.getLoot().getEntries())
-		{
 			piles.add(entry.id + "x" + entry.quantity + "@" + formatPoint(entry.point) + " exp=" + entry.expires + (entry.home ? " home" : ""));
-		}
 		frame.set("loot", piles);
 	}
 
@@ -263,19 +255,18 @@ public final class AttemptCapture
 		frame.put("now", inPrep ? plugin.getInstruction() : null);
 		frame.put("next", inPrep ? plugin.getSecondaryInstruction() : null);
 		frame.put("teleport", inPrep && plugin.isTeleportSuggested());
-		List<String> drops = new ArrayList<>();
-		for (Map.Entry<Integer, String> entry : new TreeMap<>(plugin.getSlotActions()).entrySet())
-		{
-			drops.add(entry.getKey() + ":" + entry.getValue());
-		}
-		frame.put("drops", drops);
-		List<String> cues = new ArrayList<>();
-		for (Map.Entry<Integer, String> entry : new TreeMap<>(plugin.getInventoryActions()).entrySet())
-		{
-			cues.add(entry.getKey() + ":" + entry.getValue());
-		}
-		frame.put("cues", cues);
+		frame.put("drops", formatEntries(plugin.getSlotActions()));
+		frame.put("cues", formatEntries(plugin.getInventoryActions()));
 		guidance.describeGuidance(frame);
+	}
+
+	/** "key:value" for each entry, in key order. */
+	private static List<String> formatEntries(Map<Integer, String> actions)
+	{
+		List<String> entries = new ArrayList<>();
+		for (Map.Entry<Integer, String> entry : new TreeMap<>(actions).entrySet())
+			entries.add(entry.getKey() + ":" + entry.getValue());
+		return entries;
 	}
 
 	/** 1 where the scene has a tile (routes only cross existing tiles), run-length encoded like collision. */
@@ -286,9 +277,7 @@ public final class AttemptCapture
 		for (int x = 0; x < loaded.length && x < tiles.length; x++)
 		{
 			for (int y = 0; y < loaded[x].length && y < tiles[x].length; y++)
-			{
 				loaded[x][y] = tiles[x][y] == null ? 0 : 1;
-			}
 		}
 		return AttemptFrame.encodeRunLength(loaded);
 	}
@@ -324,15 +313,15 @@ public final class AttemptCapture
 	/** The event for one hit splat: "hit player 12 type=16" or "hit npc#id#index 12 type=16". */
 	public static String formatHit(Actor target, Player player, Hitsplat hit)
 	{
-		String name = target == player ? "player" : target instanceof NPC ? "npc#" + ((NPC) target).getId() + "#" + ((NPC) target).getIndex() : "other";
+		String name = target == player ? "player" : target instanceof NPC ? formatNpc((NPC) target) : "other";
 		return "hit " + name + " " + hit.getAmount() + " type=" + hit.getHitsplatType();
 	}
 
+	/** "npc#id#index", how hit and death events name an NPC. */
+	public static String formatNpc(NPC npc) { return "npc#" + npc.getId() + "#" + npc.getIndex(); }
+
 	/** "x,y" of a world point, "?" for none; the position form of every recorded member and event. */
-	public static String formatPoint(WorldPoint p)
-	{
-		return p == null ? "?" : p.getX() + "," + p.getY();
-	}
+	public static String formatPoint(WorldPoint p) { return p == null ? "?" : p.getX() + "," + p.getY(); }
 
 	/** The recorded object class: G(ame), W(all), D(ecorative) or F(loor) object. */
 	private static String getObjectType(TileObject object)

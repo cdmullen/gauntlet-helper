@@ -35,6 +35,7 @@ import com.gauntlethelper.guidance.*;
 import com.gauntlethelper.plan.*;
 import java.awt.*;
 import java.util.*;
+import java.util.List;
 import java.util.regex.*;
 import javax.inject.*;
 import lombok.extern.slf4j.*;
@@ -43,7 +44,6 @@ import net.runelite.api.Point;
 import net.runelite.api.coords.*;
 import net.runelite.client.ui.*;
 import net.runelite.client.ui.overlay.*;
-import net.runelite.client.util.*;
 
 /** Draws the guidance in the game world: the task's path, object and enemy highlights, true tiles and ground items. */
 @Slf4j
@@ -89,14 +89,10 @@ public class WorldOverlay extends Overlay
 	public Dimension render(Graphics2D graphics)
 	{
 		if (!plugin.arePrepCuesAllowed())
-		{
 			return null;
-		}
 		WorldView view = client.getTopLevelWorldView();
 		if (view == null)
-		{
 			return null;
-		}
 		boolean teleportSuggested = plugin.isTeleportSuggested();
 		NPC enemy = guidance.getEnemyTarget();
 		boolean objectiveVisible = !teleportSuggested && !guidance.shouldSuppressEnemyMarkers()
@@ -137,17 +133,7 @@ public class WorldOverlay extends Overlay
 			// Resource models are outlined by ResourceOverlay; keep clickboxes for doors/utilities.
 			Shape clickbox = config.highlightTasksClickboxes() ? guidance.getTargetClickbox() : null;
 			if (clickbox != null)
-			{
-				Color oldColor = graphics.getColor();
-				Stroke oldStroke = graphics.getStroke();
-				graphics.setColor(ColorUtil.colorWithAlpha(color, 45));
-				graphics.fill(clickbox);
-				graphics.setColor(color);
-				graphics.setStroke(OverlayStrokes.MEDIUM);
-				graphics.draw(clickbox);
-				graphics.setStroke(oldStroke);
-				graphics.setColor(oldColor);
-			}
+				OverlayStrokes.fillAndOutline(graphics, clickbox, color, 45, OverlayStrokes.MEDIUM);
 			String text = getWorldLabel(guidance.getSceneInstruction());
 			Point label = findTargetLabel(graphics, target, resource, text);
 			if (label != null)
@@ -177,10 +163,7 @@ public class WorldOverlay extends Overlay
 		return target.getCanvasTextLocation(graphics, text, OutlinedText.DEFAULT_Z_OFFSET);
 	}
 
-	private boolean isNextDemiShown()
-	{
-		return config.showNextTask() && (config.highlightTasksClickboxes() || config.showTaskCaptions());
-	}
+	private boolean isNextDemiShown() { return config.showNextTask() && (config.highlightTasksClickboxes() || config.showTaskCaptions()); }
 
 	/** The Next demi: the clickbox with Tasks clickboxes, the Next caption with Task captions. */
 	private void renderNextDemi(Graphics2D graphics, NPC demi)
@@ -212,8 +195,6 @@ public class WorldOverlay extends Overlay
 	{
 		if (secondary == null || !config.showNextTask() || !config.highlightTasksClickboxes() && !config.showTaskCaptions())
 			return;
-		Color oldColor = graphics.getColor();
-		Stroke oldStroke = graphics.getStroke();
 		// The next task shares the panel's Next color.
 		Color muted = config.nextActionColor();
 		if (config.highlightTasksClickboxes())
@@ -222,13 +203,7 @@ public class WorldOverlay extends Overlay
 			if (outline == null && secondary.getLocalLocation() != null)
 				outline = Perspective.getCanvasTilePoly(client, secondary.getLocalLocation());
 			if (outline != null)
-			{
-				graphics.setColor(ColorUtil.colorWithAlpha(muted, 25));
-				graphics.fill(outline);
-				graphics.setColor(muted);
-				graphics.setStroke(OverlayStrokes.THIN);
-				graphics.draw(outline);
-			}
+				OverlayStrokes.fillAndOutline(graphics, outline, muted, 25, OverlayStrokes.THIN);
 		}
 		if (config.showTaskCaptions())
 		{
@@ -244,8 +219,6 @@ public class WorldOverlay extends Overlay
 			if (label != null)
 				OutlinedText.draw(graphics, label, caption, text);
 		}
-		graphics.setColor(oldColor);
-		graphics.setStroke(oldStroke);
 	}
 
 	/**
@@ -300,33 +273,26 @@ public class WorldOverlay extends Overlay
 		// Next's path continues from the current path's end in the Next color, drawn first so the current path
 		// stays on top; 2px like the current path, because the Next color is faint.
 		if (config.showNextTask() && guidance.getNextTarget() != null)
-		{
-			graphics.setStroke(OverlayStrokes.MEDIUM);
-			graphics.setColor(config.nextActionColor());
-			Point last = null;
-			for (Point step : guidance.getNextPath())
-			{
-				Point canvas = Perspective.localToCanvas(client, LocalPoint.fromScene(step.getX(), step.getY(), view), view.getPlane());
-				if (last != null && canvas != null)
-					graphics.drawLine(last.getX(), last.getY(), canvas.getX(), canvas.getY());
-				last = canvas;
-			}
-		}
+			drawPath(graphics, view, config.nextActionColor(), guidance.getNextPath());
+		// No destination tile at the path's end, matching the Next path.
+		drawPath(graphics, view, color, guidance.getPath());
+		graphics.setStroke(previous);
+		graphics.setColor(oldColor);
+	}
+
+	/** One path as a 2px line through its scene tiles; a step off the canvas breaks the line there. */
+	private void drawPath(Graphics2D graphics, WorldView view, Color color, List<Point> path)
+	{
 		graphics.setStroke(OverlayStrokes.MEDIUM);
 		graphics.setColor(color);
-		// No destination tile at the path's end, matching the Next path.
 		Point last = null;
-		for (Point step : guidance.getPath())
+		for (Point step : path)
 		{
 			Point canvas = Perspective.localToCanvas(client, LocalPoint.fromScene(step.getX(), step.getY(), view), view.getPlane());
 			if (last != null && canvas != null)
-			{
 				graphics.drawLine(last.getX(), last.getY(), canvas.getX(), canvas.getY());
-			}
 			last = canvas;
 		}
-		graphics.setStroke(previous);
-		graphics.setColor(oldColor);
 	}
 
 	/** The bowl key line, centered under the bowl caption, so the keys can be planned while walking there. */
@@ -363,10 +329,7 @@ public class WorldOverlay extends Overlay
 		return Character.toUpperCase(rest.charAt(0)) + rest.substring(1);
 	}
 
-	static void renderEnemyClickbox(Graphics2D graphics, NPC npc, Color color, String text)
-	{
-		renderEnemyClickbox(graphics, npc, color, text, 1, 35);
-	}
+	static void renderEnemyClickbox(Graphics2D graphics, NPC npc, Color color, String text) { renderEnemyClickbox(graphics, npc, color, text, 1, 35); }
 
 	static void renderEnemyClickbox(Graphics2D graphics, NPC npc, Color color, String text, int stroke, int fillAlpha)
 	{
@@ -376,14 +339,7 @@ public class WorldOverlay extends Overlay
 			Shape clickbox = npc.getConvexHull();
 			if (clickbox == null || npc.isDead())
 				return;
-			if (fillAlpha > 0)
-			{
-				marker.setColor(ColorUtil.colorWithAlpha(color, fillAlpha));
-				marker.fill(clickbox);
-			}
-			marker.setColor(color);
-			marker.setStroke(new BasicStroke(stroke));
-			marker.draw(clickbox);
+			OverlayStrokes.fillAndOutline(marker, clickbox, color, fillAlpha, new BasicStroke(stroke));
 			if (text != null)
 			{
 				Point label = npc.getCanvasTextLocation(marker, text, OutlinedText.DEFAULT_Z_OFFSET);
@@ -430,18 +386,6 @@ public class WorldOverlay extends Overlay
 				corner.plus((size - 1) * Perspective.LOCAL_HALF_TILE_SIZE, (size - 1) * Perspective.LOCAL_HALF_TILE_SIZE), size);
 		if (tile == null)
 			return;
-		Graphics2D marker = (Graphics2D) graphics.create();
-		try
-		{
-			marker.setColor(ColorUtil.colorWithAlpha(color, 25));
-			marker.fill(tile);
-			marker.setColor(color);
-			marker.setStroke(OverlayStrokes.THIN);
-			marker.draw(tile);
-		}
-		finally
-		{
-			marker.dispose();
-		}
+		OverlayStrokes.fillAndOutline(graphics, tile, color, 25, OverlayStrokes.THIN);
 	}
 }

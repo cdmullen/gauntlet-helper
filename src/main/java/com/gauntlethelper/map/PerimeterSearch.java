@@ -223,17 +223,7 @@ public final class PerimeterSearch
 			}
 			else
 			{
-				int best = Integer.MAX_VALUE;
-				for (Point ringRoom : ring)
-					if (isEligible(map.getRoom(ringRoom), goal))
-					{
-						int roomCost = computeCost(map, from, ringRoom, firstStep, plan);
-						if (roomCost < best)
-						{
-							best = roomCost;
-							destination = ringRoom;
-						}
-					}
+				destination = findCheaperRingRoom(map, ring, room -> true, Integer.MAX_VALUE, null, from, firstStep, goal, plan);
 			}
 		}
 		if (destination == null)
@@ -246,22 +236,35 @@ public final class PerimeterSearch
 		if (ringIndex >= 0 && !map.getRoom(destination).hasLivingDemiBoss() && Math.abs(from.getX() - destination.getX())
 				+ Math.abs(from.getY() - destination.getY()) > 1)
 		{
-			int baseline = computeCost(map, from, destination, firstStep, plan);
-			for (Point ringRoom : ring)
-				if (map.getRoom(ringRoom).isGuaranteedDemiSpawn() && isEligible(map.getRoom(ringRoom), goal))
-				{
-					int roomCost = computeCost(map, from, ringRoom, firstStep, plan);
-					if (roomCost < baseline)
-					{
-						baseline = roomCost;
-						destination = ringRoom;
-					}
-				}
+			destination = findCheaperRingRoom(map, ring, GauntletRoom::isGuaranteedDemiSpawn, computeCost(map, from, destination, firstStep, plan),
+					destination, from, firstStep, goal, plan);
 		}
 		GauntletMap.SearchTarget result = map.buildSearchTarget(from, destination, firstStep, goal.getLabel(map.getRoom(destination)));
 		if (result == null)
 			destination = null;
 		return result;
+	}
+
+	/**
+	 * The eligible ring room passing filter that costs least from from, if that is below bound (the first of equal
+	 * costs), else fallback.
+	 */
+	private Point findCheaperRingRoom(GauntletMap map, List<Point> ring, Predicate<GauntletRoom> filter, int bound, Point fallback, Point from,
+			Predicate<Point> firstStep, DemiBossPlan goal, Requirements plan)
+	{
+		Point cheapest = fallback;
+		int best = bound;
+		for (Point ringRoom : ring)
+			if (filter.test(map.getRoom(ringRoom)) && isEligible(map.getRoom(ringRoom), goal))
+			{
+				int roomCost = computeCost(map, from, ringRoom, firstStep, plan);
+				if (roomCost < best)
+				{
+					best = roomCost;
+					cheapest = ringRoom;
+				}
+			}
+		return cheapest;
 	}
 
 	/**

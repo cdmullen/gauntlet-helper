@@ -57,6 +57,9 @@ public enum Requirement
 	/** Ore, bark and linum tirinum: the bowl's materials, in instruction order. */
 	public static final Requirement[] MATERIALS = {ORE, BARK, LINUM_TIRINUM};
 
+	/** What an armor craft costs, each a stack in the inventory: the materials, then shards. */
+	public static final Requirement[] ARMOR_INPUTS = {ORE, BARK, LINUM_TIRINUM, SHARDS};
+
 	/** Everything gathered from a node, in instruction order: the materials, then Grym leaves and fish. */
 	public static final Requirement[] GATHERED = {ORE, BARK, LINUM_TIRINUM, GRYM_LEAVES, FISH};
 
@@ -74,10 +77,7 @@ public enum Requirement
 
 	Requirement(String label, int itemId) { this(label, itemId, null, -1); }
 
-	Requirement(String label, int itemId, String gatherLabel, int tool)
-	{
-		this(label, itemId, gatherLabel, tool, label);
-	}
+	Requirement(String label, int itemId, String gatherLabel, int tool) { this(label, itemId, gatherLabel, tool, label); }
 
 	/**
 	 * The row an item on the ground or in a pile counts toward: the gathered resources, shards, frames, dust, the

@@ -326,8 +326,5 @@ final class FightTracker
 
 	private boolean isActive(Prayer prayer) { return client.getVarbitValue(prayer.getVarbit()) == 1; }
 
-	private static boolean isHunllef(Actor actor)
-	{
-		return actor instanceof NPC && BossTileOverlay.getPrayerColor(((NPC) actor).getId()) != null;
-	}
+	private static boolean isHunllef(Actor actor) { return actor instanceof NPC && BossTileOverlay.getPrayerColor(((NPC) actor).getId()) != null; }
 }

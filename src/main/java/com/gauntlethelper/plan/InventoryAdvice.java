@@ -58,10 +58,7 @@ public final class InventoryAdvice
 	 * nothing left outside it, plus everything not kept for Hunllef once only cooking/food retrieval remains.
 	 */
 	public Map<Integer, Integer> getFinishedTools() { return Collections.unmodifiableMap(finishedTools); }
-	public boolean shouldStoreFish()
-	{
-		return cookBeforeStoring > 0 || drops.containsKey(GAUNTLET_RAW_FOOD) || drops.containsKey(GAUNTLET_FOOD);
-	}
+	public boolean shouldStoreFish() { return cookBeforeStoring > 0 || drops.containsKey(GAUNTLET_RAW_FOOD) || drops.containsKey(GAUNTLET_FOOD); }
 
 	public final int requiredSlots;
 
@@ -123,13 +120,8 @@ public final class InventoryAdvice
 			case GAUNTLET_POTION_4:
 				return true;
 			default:
-				if (ArmorUpgrades.getSlot(id) != null)
-					return true;
-				for (WeaponType type : plan.getDesiredWeaponTypes())
-					for (Tier tier : Tier.values())
-						if (type.getItem(tier) == id)
-							return true;
-				return false;
+				WeaponType weapon = WeaponType.ofItem(id);
+				return ArmorUpgrades.getSlot(id) != null || weapon != null && plan.getDesiredWeaponTypes().contains(weapon);
 		}
 	}
 
@@ -183,10 +175,7 @@ public final class InventoryAdvice
 				+ " cooked fish at the range to pick up at the end" : null;
 	}
 
-	public static Map<Integer, String> buildActions(Requirements plan, Inventory inv)
-	{
-		return buildActions(plan, inv, true);
-	}
+	public static Map<Integer, String> buildActions(Requirements plan, Inventory inv) { return buildActions(plan, inv, true); }
 
 	/**
 	 * @param grindNow false in the first loop away from home: the dust is ground at home, so its stack doesn't take a

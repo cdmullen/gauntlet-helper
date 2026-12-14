@@ -54,9 +54,7 @@ public class TrackerInfoBox extends InfoBox
 	{
 		Requirements plan = plugin.getPlan();
 		if (plan != null)
-		{
 			setTooltip(Instructions.getLabel(plan, resource) + ": " + plan.getRow(resource).getText());
-		}
 	}
 
 	@Override

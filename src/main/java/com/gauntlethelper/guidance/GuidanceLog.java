@@ -104,8 +104,7 @@ final class GuidanceLog
 	/** The routed task's target, as written in the attempt recording. */
 	private String describeTarget()
 	{
-		return targeting.enemyTarget != null ? "npc#" + targeting.enemyTarget.getId() + "@"
-				+ formatWorld(targeting.enemyTarget.getWorldLocation())
+		return targeting.enemyTarget != null ? describeNpc(targeting.enemyTarget)
 				: targeting.groundTarget != null ? "loot@" + formatWorld(targeting.groundTarget)
 				: targeting.target != null ? targeting.targetKind + "#" + targeting.target.getId() + "@"
 				+ formatWorld(targeting.target.getWorldLocation())
@@ -124,8 +123,7 @@ final class GuidanceLog
 	/** The Next cue's target, written like describeTarget(): a visible next demi as "npc#id@x,y"; null when none. */
 	private String describeNextTarget()
 	{
-		return targeting.nextEnemy != null ? "npc#" + targeting.nextEnemy.getId() + "@"
-				+ formatWorld(targeting.nextEnemy.getWorldLocation())
+		return targeting.nextEnemy != null ? describeNpc(targeting.nextEnemy)
 				: targeting.nextTarget == null ? null
 				: targeting.nextKind + "@" + formatWorld(targeting.nextTarget.getWorldLocation());
 	}
@@ -138,11 +136,13 @@ final class GuidanceLog
 		frame.put("target", ready ? describeTarget() : null);
 		frame.put("pathEnd", ready ? describePathEnd(view) : null);
 		frame.put("nextTarget", ready ? describeNextTarget() : null);
-		frame.put("side", targeting.sideEnemyTarget == null ? null : "npc#" + targeting.sideEnemyTarget.getId() + "@"
-				+ formatWorld(targeting.sideEnemyTarget.getWorldLocation()));
+		frame.put("side", targeting.sideEnemyTarget == null ? null : describeNpc(targeting.sideEnemyTarget));
 		frame.put("loopStep", guidance.opening.isInitialized() ? guidance.opening.describe() : null);
 		frame.put("roomRoute", targeting.roomRouteSummary);
 	}
+
+	/** An NPC as the attempt recording writes it: "npc#id@" and its tile (formatWorld). */
+	private String describeNpc(NPC npc) { return "npc#" + npc.getId() + "@" + formatWorld(npc.getWorldLocation()); }
 
 	private String formatWorld(WorldPoint p)
 	{

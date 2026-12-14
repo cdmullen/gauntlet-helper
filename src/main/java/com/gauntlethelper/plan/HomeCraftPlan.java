@@ -92,7 +92,7 @@ public final class HomeCraftPlan
 	private void select(Inventory inventory, int missingVials, boolean needStaff, List<WeaponType> upgradeTypes, Set<ArmorSlot> groundArmor)
 	{
 		List<ArmorUpgrades.Step> armorSteps = ArmorUpgrades.owned(inventory).withGround(groundArmor).findSteps(baseArmorGoal);
-		boolean staffReady = !needStaff || inventory.getOwned(GAUNTLET_MAGIC_T2_HM) + inventory.getOwned(GAUNTLET_MAGIC_T3_HM) > 0;
+		boolean staffReady = isStaffReadyAfter(needStaff);
 		// The basic staff is free from a frame; the attuned staff and then armor come from the shards.
 		if (!staffReady && inventory.getOwned(GAUNTLET_MAGIC_T1_HM) == 0)
 			append(GAUNTLET_MAGIC_T1_HM, "Basic staff");
@@ -161,10 +161,7 @@ public final class HomeCraftPlan
 	}
 
 	/** An upgrade step above basic: the bowl upgrades the piece in place. */
-	static boolean isArmorUpgrade(int itemId)
-	{
-		return ArmorUpgrades.getSlot(itemId) != null && ArmorUpgrades.getPieceTier(itemId) != Tier.BASIC;
-	}
+	static boolean isArmorUpgrade(int itemId) { return ArmorUpgrades.getSlot(itemId) != null && ArmorUpgrades.getPieceTier(itemId) != Tier.BASIC; }
 
 	/**
 	 * Craft the chosen items in priority order, except that an item without room waits while a later one that fits
@@ -183,7 +180,7 @@ public final class HomeCraftPlan
 			{
 				if (getRank(craft.itemId) > first)
 					continue;
-				if (hasInputs(forecast, getInputs(craft.itemId)) && canFitRecipe(forecast, craft.itemId))
+				if (canFitRecipe(forecast, craft.itemId))
 				{
 					chosen = craft;
 					break;
@@ -356,8 +353,5 @@ public final class HomeCraftPlan
 	public int countWaitingForSpace() { return wanted.size() - planned.size(); }
 
 	/** Generic: the craft overlay marks the item, so the text never names it. */
-	public String getInstruction()
-	{
-		return getNextCraft() != null ? ObjectKind.BOWL.label : blocked;
-	}
+	public String getInstruction() { return getNextCraft() != null ? ObjectKind.BOWL.label : blocked; }
 }

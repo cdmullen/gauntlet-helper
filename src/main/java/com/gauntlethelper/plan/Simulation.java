@@ -147,8 +147,35 @@ public final class Simulation
 	public Requirements plan()
 	{
 		if (cachedPlan == null)
-			cachedPlan = new Requirements(snapshot(), goals.withCraftedPotions(craftedPotions)).withStoredFood(storedRaw + storedCooked);
+		{
+			Goals planned = goals.withCraftedPotions(craftedPotions);
+			int stored = storedRaw + storedCooked;
+			List<Object> key = List.of(snapshot().getHeldItems(), snapshot().getEquippedItems(), used, planned, stored);
+			cachedPlan = PLANS.get(key);
+			if (cachedPlan == null)
+			{
+				cachedPlan = new Requirements(snapshot(), planned).withStoredFood(stored);
+				PLANS.put(key, cachedPlan);
+			}
+		}
 		return cachedPlan;
+	}
+
+	/**
+	 * Forecast plans and capacities, by everything each is worked out from (a new input joins its key). Neither changes
+	 * once built, and the trip search and the inventory advice reach the same holdings within a tick and tick after tick.
+	 */
+	private static final Map<List<Object>, Requirements> PLANS = keepRecent(2048);
+	private static final Map<List<Object>, Capacity> CAPACITIES = keepRecent(4096);
+
+	/** A thread-safe map that drops its least recently used entry past the limit. */
+	static <K, V> Map<K, V> keepRecent(int limit)
+	{
+		return Collections.synchronizedMap(new LinkedHashMap<>(limit * 2, 0.75f, true)
+		{
+			@Override
+			protected boolean removeEldestEntry(Map.Entry<K, V> eldest) { return size() > limit; }
+		});
 	}
 
 	public int getPeakSlots() { return peak; }
@@ -175,7 +202,8 @@ public final class Simulation
 		markDirty();
 	}
 
-	private void put(int id, int quantity)
+	/** Adds to the forecast's holdings without the inventory's limit: what acquire would take, or what a forecast reserves. */
+	void put(int id, int quantity)
 	{
 		if (quantity <= 0)
 			return;
@@ -185,7 +213,6 @@ public final class Simulation
 		markDirty();
 	}
 
-	void forecastAcquire(int id, int quantity) { put(id, quantity); }
 	public int acquire(int id, int quantity)
 	{
 		int accepted = Math.min(Math.max(0, quantity),
@@ -239,44 +266,42 @@ public final class Simulation
 	{
 		if (count(id) <= 0)
 			return false;
-		if (isWeapon)
+		int old = isWeapon ? findWornWeapon() : findWornArmor(ArmorUpgrades.getSlot(id));
+		remove(id, 1);
+		if (old != 0)
 		{
-			int old = 0;
-			for (WeaponType type : WeaponType.values())
-				for (Tier tier : Tier.values())
-					if (worn.getOrDefault(type.getItem(tier), 0) > 0)
-						old = type.getItem(tier);
-			// A wielded sceptre goes back to the inventory like any weapon.
-			for (int sceptre : new int[]{GAUNTLET_SCEPTRE_HM, GAUNTLET_SCEPTRE})
-				if (worn.getOrDefault(sceptre, 0) > 0)
-					old = sceptre;
-			remove(id, 1);
-			if (old != 0)
-			{
-				worn.remove(old);
-				put(old, 1);
-			}
-			worn.put(id, 1);
+			worn.remove(old);
+			put(old, 1);
 		}
-		else
-		{
-			remove(id, 1);
-			ArmorSlot slot = ArmorUpgrades.getSlot(id);
-			Tier old = ArmorUpgrades.of(item -> worn.getOrDefault(item, 0)).getTier(slot);
-			if (old != null)
-			{
-				int oldId = ArmorUpgrades.getItem(slot, old);
-				worn.remove(oldId);
-				put(oldId, 1);
-			}
-			worn.put(id, 1);
-		}
+		worn.put(id, 1);
 		markDirty();
 		operations.add(new Operation(Kind.EQUIP, id, 1, "Equip prepared gear"));
 		return true;
 	}
 
-	private boolean craft(int output, String name)
+	/** The wielded weapon, or 0 for none. A wielded sceptre goes back to the inventory like any weapon. */
+	private int findWornWeapon()
+	{
+		int old = 0;
+		for (WeaponType type : WeaponType.values())
+			for (Tier tier : Tier.values())
+				if (worn.getOrDefault(type.getItem(tier), 0) > 0)
+					old = type.getItem(tier);
+		for (int sceptre : new int[]{GAUNTLET_SCEPTRE_HM, GAUNTLET_SCEPTRE})
+			if (worn.getOrDefault(sceptre, 0) > 0)
+				old = sceptre;
+		return old;
+	}
+
+	/** The piece worn in this armor slot, or 0 for none. */
+	private int findWornArmor(ArmorSlot slot)
+	{
+		Tier old = ArmorUpgrades.of(item -> worn.getOrDefault(item, 0)).getTier(slot);
+		return old == null ? 0 : ArmorUpgrades.getItem(slot, old);
+	}
+
+	/** Guidance never names a craft (the craft overlay marks the item), so every craft's label is the bowl's. */
+	private boolean craft(int output)
 	{
 		Map<Integer, Integer> inputs = HomeCraftPlan.getInputs(output);
 		if (inputs.isEmpty() || !HomeCraftPlan.canFitRecipe(snapshot(), output))
@@ -302,21 +327,59 @@ public final class Simulation
 			worn.merge(output, 1, Integer::sum);
 		else
 			put(output, 1);
-		operations.add(new Operation(Kind.CRAFT, output, 1, "Craft " + name));
+		operations.add(new Operation(Kind.CRAFT, output, 1, ObjectKind.BOWL.label));
 		return true;
 	}
 
 	/** Apply available manual actions to a forecast only. Repeated calls are idempotent. */
-	public void normalize(boolean atHome, boolean hasWater, boolean hasRange)
+	public void normalize(boolean atHome, boolean hasWater, boolean hasRange) { normalize(atHome, hasWater, hasRange, Integer.MAX_VALUE); }
+
+	/** What normalize left: the state, the most slots it used and the operations it added. */
+	@RequiredArgsConstructor
+	private static final class Normalized
 	{
-		normalize(atHome, hasWater, hasRange, Integer.MAX_VALUE);
+		final Map<Integer, Integer> held, worn;
+		final int used, storedRaw, storedCooked, craftedPotions, peak;
+		final List<Operation> operations;
 	}
+
+	/** Recent normalize results, by the state and everything else a pass reads; most forecasts repeat an earlier one. */
+	private static final Map<List<Object>, Normalized> NORMALIZED = keepRecent(4096);
 
 	public void normalize(boolean atHome, boolean hasWater, boolean hasRange, int cookTarget)
 	{
+		List<Object> key = List.of(getState(), goals, atHome, hasWater, hasRange, cookTarget, grindAtHomeOnly);
+		Normalized done = NORMALIZED.get(key);
+		if (done == null)
+		{
+			int startPeak = peak, start = operations.size();
+			peak = used;
+			applyActions(atHome, hasWater, hasRange, cookTarget);
+			done = new Normalized(new HashMap<>(held), new HashMap<>(worn), used, storedRaw, storedCooked, craftedPotions, peak,
+				List.copyOf(operations.subList(start, operations.size())));
+			NORMALIZED.put(key, done);
+			peak = startPeak;
+			operations.subList(start, operations.size()).clear();
+		}
+		held.clear();
+		held.putAll(done.held);
+		worn.clear();
+		worn.putAll(done.worn);
+		used = done.used;
+		storedRaw = done.storedRaw;
+		storedCooked = done.storedCooked;
+		craftedPotions = done.craftedPotions;
+		// The peak never falls below the slots in use, so the pass's own peak from its starting slots is all it adds.
+		peak = Math.max(peak, done.peak);
+		operations.addAll(done.operations);
+		markDirty();
+	}
+
+	private void applyActions(boolean atHome, boolean hasWater, boolean hasRange, int cookTarget)
+	{
 		for (int pass = 0; pass < 80; pass++)
 		{
-			String before = getKey();
+			List<Object> before = getState();
 			Requirements plan = plan();
 			dropFinishedTools(plan);
 			equipArmor();
@@ -334,7 +397,7 @@ public final class Simulation
 			finishPotions();
 			if (hasRange && count(GAUNTLET_RAW_FOOD) > 0)
 				cookFish(cookTarget);
-			if (before.equals(getKey()))
+			if (before.equals(getState()))
 				break;
 		}
 	}
@@ -402,9 +465,9 @@ public final class Simulation
 		Requirements plan = plan();
 		boolean needsStaff = plan.needsOpeningStaff() && !plan.hasAttunedStaff();
 		if (needsStaff && getOwned(GAUNTLET_MAGIC_T1_HM) == 0)
-			craft(GAUNTLET_MAGIC_T1_HM, "basic staff");
+			craft(GAUNTLET_MAGIC_T1_HM);
 		if (needsStaff && getOwned(GAUNTLET_MAGIC_T1_HM) > 0)
-			craft(GAUNTLET_MAGIC_T2_HM, "attuned staff");
+			craft(GAUNTLET_MAGIC_T2_HM);
 	}
 
 	private void craftArmor()
@@ -413,7 +476,7 @@ public final class Simulation
 		{
 			if (count(GAUNTLET_CRYSTAL_SHARD_HM) - step.shards < PotionShardBudget.computeArmorHoldback(plan(), snapshot()))
 				return;
-			craft(step.itemId, step.label.toLowerCase(Locale.ROOT));
+			craft(step.itemId);
 		}
 	}
 
@@ -424,7 +487,7 @@ public final class Simulation
 		{
 			Requirements plan = plan();
 			ArmorUpgrades.Step step = plan.findNextUpgrade();
-			if (step == null || step.shards > plan.getUpgradeShardSpare() || !craft(step.itemId, step.label.toLowerCase(Locale.ROOT)))
+			if (step == null || step.shards > plan.getUpgradeShardSpare() || !craft(step.itemId))
 				return;
 		}
 	}
@@ -440,12 +503,12 @@ public final class Simulation
 			if (count(type.getComponent()) == 0)
 				continue; // Do not commit a spare frame to an unobserved second upgrade.
 			if (getOwned(basic) + getOwned(attuned) + getOwned(perfected) == 0)
-				craft(basic, "basic weapon");
+				craft(basic);
 			if (getOwned(perfected) == 0)
 			{
 				if (getOwned(attuned) == 0)
-					craft(attuned, "attuned weapon");
-				craft(perfected, "perfected weapon");
+					craft(attuned);
+				craft(perfected);
 			}
 		}
 	}
@@ -455,7 +518,7 @@ public final class Simulation
 		Requirements plan = plan();
 		int vials = plan.getRow(Requirement.VIALS).getMissing();
 		for (int i = 0; i < vials; i++)
-			if (!PotionShardBudget.canBuyVial(plan(), snapshot()) || !craft(GAUNTLET_VIAL_EMPTY_HM, "crystal vial"))
+			if (!PotionShardBudget.canBuyVial(plan(), snapshot()) || !craft(GAUNTLET_VIAL_EMPTY_HM))
 				break;
 	}
 
@@ -596,6 +659,20 @@ public final class Simulation
 	/** Forecast a collect-before-home trip, including conversion and subsequent recipe workspace. */
 	public static Capacity computeCapacity(Requirements goal, Inventory inv, boolean atHome, int storedRaw, int storedCooked)
 	{
+		// What a Simulation reads from its plan and inventory: the goals, the capped food target, holdings and free slots.
+		List<Object> key = List.of(goal.getGoals(), goal.getFoodTarget(), inv.getHeldItems(), inv.getEquippedItems(), inv.getFreeSlots(),
+				atHome, storedRaw, storedCooked);
+		Capacity capacity = CAPACITIES.get(key);
+		if (capacity == null)
+		{
+			capacity = forecastCapacity(goal, inv, atHome, storedRaw, storedCooked);
+			CAPACITIES.put(key, capacity);
+		}
+		return capacity;
+	}
+
+	private static Capacity forecastCapacity(Requirements goal, Inventory inv, boolean atHome, int storedRaw, int storedCooked)
+	{
 		Simulation sim = new Simulation(goal, inv, storedRaw, storedCooked);
 		sim.normalize(atHome, atHome, atHome);
 		int baseline = sim.used;
@@ -650,6 +727,9 @@ public final class Simulation
 		}
 		return most;
 	}
+
+	/** What getKey describes, to tell whether a normalize pass changed anything. */
+	private List<Object> getState() { return List.of(snapshot().getHeldItems(), snapshot().getEquippedItems(), used, storedRaw, storedCooked, craftedPotions); }
 
 	public String getKey()
 	{

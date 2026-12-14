@@ -21,7 +21,7 @@ Production code is under `src/main/java/com/gauntlethelper`.
 
 Where to start:
 
-- **A setting:** add the `@ConfigItem` method to `GauntletHelperConfig` (its method name is the saved key), read it where it is used, list it in `docs/product/SETTINGS.md` and add its line to `AttemptFrame.readConfigValues`, which lists the settings by hand for the recording header.
+- **A setting:** add the `@ConfigItem` method to `GauntletHelperConfig` (its method name is the saved key), read it where it is used and list it in `docs/product/SETTINGS.md`. The recording header picks it up by itself.
 - **Something drawn:** the matching class in `.overlay`. Overlays only read state the plugin has already built, and each restores the `Graphics2D` state it changes.
 - **A guidance or route rule:** the numbers (what is still needed) come from `.plan`, starting at `Requirements`; the choice of the current task is a step in `TaskPriorities`, and the Next preview is in `NextTask`. Read `Guidance.update` for the order things run in.
 - **What the plugin knows about the dungeon:** `MapObserver` and `ObjectObserver` write it into `GauntletMap`.

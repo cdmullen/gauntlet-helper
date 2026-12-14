@@ -123,7 +123,7 @@ public final class AttemptRecorder
 	/** Live recorder: files in the given directory, written on its own daemon thread. */
 	public AttemptRecorder(Gson gson, DirectoryProvider directory)
 	{
-		this(gson, createFileSink(directory), Executors.newSingleThreadExecutor(runnable ->
+		this(gson, new FileSink(directory), Executors.newSingleThreadExecutor(runnable ->
 		{
 			Thread thread = new Thread(runnable, "cg-attempt-recorder");
 			thread.setDaemon(true);
@@ -148,18 +148,13 @@ public final class AttemptRecorder
 	 * {@link #endAttempt}: a failure that repeats would otherwise start a file every tick, and each start's cleanup
 	 * would delete the saved recordings.
 	 */
-	public boolean isAttemptFailed()
-	{
-		return attemptFailed || (recording && failed);
-	}
+	public boolean isAttemptFailed() { return attemptFailed || (recording && failed); }
 
 	/** Gives up on this attempt's recording: ends it and starts none until {@link #endAttempt}. */
 	public void failAttempt(int tick, String reason)
 	{
 		if (!attemptFailed)
-		{
 			log.info("Gauntlet attempt recorder: no new recording until this attempt ends ({})", reason);
-		}
 		attemptFailed = true;
 		stop(tick, reason);
 	}
@@ -172,10 +167,7 @@ public final class AttemptRecorder
 	}
 
 	/** Setting Keep recordings: how many recordings the next start leaves on disk, itself included; 0 keeps all. */
-	public void setKeepRecordings(int keep)
-	{
-		keepRecordings = Math.max(0, keep);
-	}
+	public void setKeepRecordings(int keep) { keepRecordings = Math.max(0, keep); }
 
 	/**
 	 * The folder under the attempts directory for one run: the gauntlet (corrupted or regular) and the armor tier
@@ -187,10 +179,7 @@ public final class AttemptRecorder
 	}
 
 	/** Starts a new attempt file directly in the attempts directory. */
-	public void start(int tick, String reason, Map<String, Object> header)
-	{
-		start(tick, reason, header, "");
-	}
+	public void start(int tick, String reason, Map<String, Object> header) { start(tick, reason, header, ""); }
 
 	/**
 	 * Starts a new attempt file in a folder below the attempts directory (empty for the directory itself). The
@@ -199,9 +188,7 @@ public final class AttemptRecorder
 	public void start(int tick, String reason, Map<String, Object> header, String folder)
 	{
 		if (recording)
-		{
 			stop(tick, "restarted");
-		}
 		recording = true;
 		failed = false;
 		lastTick = tick;
@@ -242,27 +229,21 @@ public final class AttemptRecorder
 	public void recordEvent(String description)
 	{
 		if (recording)
-		{
 			pendingEvents.add(description);
-		}
 	}
 
 	/** How the attempt ended so far, written as "result" on the end line. A recording never given one has none. */
 	public void setResult(String result)
 	{
 		if (recording)
-		{
 			this.result = result;
-		}
 	}
 
 	/** Writes the changes since the previous frame. Does nothing while not recording. */
 	public void record(AttemptFrame frame)
 	{
 		if (!recording)
-		{
 			return;
-		}
 		if (failed)
 		{
 			recording = false;
@@ -279,9 +260,7 @@ public final class AttemptRecorder
 		{
 			Object value = entry.getValue();
 			if (Objects.equals(value, lastValues.get(entry.getKey())))
-			{
 				continue;
-			}
 			line.add(entry.getKey(), gson.toJsonTree(shorten(entry.getKey(), value, previousBase, base)));
 			changed = true;
 			if (value == null)
@@ -304,47 +283,28 @@ public final class AttemptRecorder
 			for (String member : current)
 			{
 				if (!previous.contains(member))
-				{
 					added.add(member);
-				}
 			}
 			for (String member : previous)
 			{
 				if (!current.contains(member))
-				{
 					removed.add(member);
-				}
 			}
 			if (key.equals(MOVING_SET))
-			{
 				extractMoves(removed, added, moved);
-			}
 			// Removals first, then moves, then additions: the order a reader applies them in.
 			if (!removed.isEmpty())
-			{
 				line.add(key + "-", removed.size() == previous.size() ? new JsonPrimitive(ALL_REMOVED) : gson.toJsonTree(removed));
-			}
 			if (!moved.isEmpty())
-			{
 				line.add(key + "~", gson.toJsonTree(moved));
-			}
 			if (!added.isEmpty())
-			{
 				line.add(key + "+", gson.toJsonTree(added));
-			}
 			changed |= !added.isEmpty() || !removed.isEmpty() || !moved.isEmpty();
 			lastSets.put(key, current);
 		}
-		if (!pendingEvents.isEmpty())
-		{
-			line.add("ev", gson.toJsonTree(new ArrayList<>(pendingEvents)));
-			pendingEvents.clear();
-			changed = true;
-		}
+		changed |= addEvents(line);
 		if (changed)
-		{
 			write(gson.toJson(line));
-		}
 	}
 
 	/** A map as the changes from the key's previous map when that is shorter and both scene bases are known. */
@@ -352,9 +312,7 @@ public final class AttemptRecorder
 	{
 		Object previous = lastValues.get(key);
 		if (!MAP_KEYS.contains(key) || !(value instanceof String) || !(previous instanceof String) || previousBase == null || base == null)
-		{
 			return value;
-		}
 		String delta = AttemptFrame.encodeDelta((String) previous, (String) value, base[0] - previousBase[0], base[1] - previousBase[1]);
 		return delta == null ? value : delta;
 	}
@@ -403,15 +361,11 @@ public final class AttemptRecorder
 		int hash = before.indexOf('#');
 		int at = before.indexOf('@');
 		if (hash < 0 || at < hash || after.indexOf('@') < 0 || !after.startsWith(before.substring(0, at + 1)))
-		{
 			return null;
-		}
 		String[] oldTokens = before.substring(at + 1).split(" ");
 		String[] newTokens = after.substring(at + 1).split(" ");
 		if (oldTokens.length != newTokens.length)
-		{
 			return null;
-		}
 		String local = null;
 		for (int i = 1; i < oldTokens.length; i++)
 		{
@@ -431,26 +385,28 @@ public final class AttemptRecorder
 	public void stop(int tick, String reason)
 	{
 		if (!recording)
-		{
 			return;
-		}
 		recording = false;
 		JsonObject line = new JsonObject();
 		line.addProperty("type", "end");
 		line.addProperty("t", Math.max(tick, lastTick));
 		line.addProperty("reason", reason);
 		if (result != null)
-		{
 			line.addProperty("result", result);
-		}
-		if (!pendingEvents.isEmpty())
-		{
-			line.add("ev", gson.toJsonTree(new ArrayList<>(pendingEvents)));
-			pendingEvents.clear();
-		}
+		addEvents(line);
 		write(gson.toJson(line));
 		writer.execute(this::closeQuietly);
 		log.info("Gauntlet attempt recorder: finished {} ({})", name, reason);
+	}
+
+	/** Adds the events since the last line as "ev" and clears them; false when there were none. */
+	private boolean addEvents(JsonObject line)
+	{
+		if (pendingEvents.isEmpty())
+			return false;
+		line.add("ev", gson.toJsonTree(new ArrayList<>(pendingEvents)));
+		pendingEvents.clear();
+		return true;
 	}
 
 	/** Plugin shutdown: end the recording and let the writer thread finish its queue. */
@@ -458,9 +414,7 @@ public final class AttemptRecorder
 	{
 		stop(tick, "plugin stopped");
 		if (ownedWriter != null)
-		{
 			ownedWriter.shutdown();
-		}
 	}
 
 	private void write(String text)
@@ -468,9 +422,7 @@ public final class AttemptRecorder
 		writer.execute(() ->
 		{
 			if (out == null || failed)
-			{
 				return;
-			}
 			try
 			{
 				writeLine(text);
@@ -493,9 +445,7 @@ public final class AttemptRecorder
 	private void fail(Exception e)
 	{
 		if (!failed)
-		{
 			log.warn("Gauntlet attempt recorder: stopped, could not write {}", name, e);
-		}
 		failed = true;
 		closeQuietly();
 	}
@@ -531,9 +481,7 @@ public final class AttemptRecorder
 	private void closeQuietly()
 	{
 		if (out == null)
-		{
 			return;
-		}
 		try
 		{
 			out.close();
@@ -543,11 +491,6 @@ public final class AttemptRecorder
 			log.debug("Gauntlet attempt recorder: close failed", e);
 		}
 		out = null;
-	}
-
-	private static Sink createFileSink(DirectoryProvider directory)
-	{
-		return new FileSink(directory);
 	}
 
 	/** Attempt files below the attempts directory; only the writer thread uses it. */
@@ -565,9 +508,7 @@ public final class AttemptRecorder
 			Filepath file = resolve(root, fileName);
 			// Two attempts started in the same second get a numbered suffix rather than overwriting.
 			for (int i = 2; file.exists(); i++)
-			{
 				file = resolve(root, fileName.replace(".jsonl", "-" + i + ".jsonl"));
-			}
 			file.getParent().createDirectories();
 			current = file;
 			return file.openWriter();
@@ -613,9 +554,7 @@ public final class AttemptRecorder
 	{
 		Filepath path = root;
 		for (String segment : fileName.split("/"))
-		{
 			path = path.joinSegment(segment);
-		}
 		return path;
 	}
 }

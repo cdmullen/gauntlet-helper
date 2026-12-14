@@ -139,16 +139,7 @@ public class GroundLootOverlay extends Overlay
 				Point anchor = layer.getCanvasTextLocation(graphics, name, layer.getHeight() + 20);
 				if (anchor == null)
 					continue;
-				Point baseline = new Point(anchor.getX(), anchor.getY() - row.getValue() * gap);
-				Graphics2D label = (Graphics2D) graphics.create();
-				try
-				{
-					OutlinedText.draw(label, baseline, name, config.currentActionColor());
-				}
-				finally
-				{
-					label.dispose();
-				}
+				OutlinedText.draw(graphics, new Point(anchor.getX(), anchor.getY() - row.getValue() * gap), name, config.currentActionColor());
 			}
 		}
 		return null;

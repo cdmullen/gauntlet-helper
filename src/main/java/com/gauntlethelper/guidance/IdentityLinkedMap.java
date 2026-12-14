@@ -45,16 +45,10 @@ final class IdentityLinkedMap<K, V> extends AbstractMap<K, V>
 		final Object value;
 
 		@Override
-		public boolean equals(Object other)
-		{
-			return other instanceof Key && ((Key) other).value == value;
-		}
+		public boolean equals(Object other) { return other instanceof Key && ((Key) other).value == value; }
 
 		@Override
-		public int hashCode()
-		{
-			return System.identityHashCode(value);
-		}
+		public int hashCode() { return System.identityHashCode(value); }
 	}
 
 	private final LinkedHashMap<Key, V> map = new LinkedHashMap<>();

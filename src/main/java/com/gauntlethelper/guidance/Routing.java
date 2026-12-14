@@ -190,17 +190,15 @@ public final class Routing
 		}
 		if (next == null && targeting.afterRoomExplore)
 		{
-			// Every door here that lights a new room, costed as the nearest-door fallback costs it once the room's
-			// work is done, so the tour's exit is the door that fallback then lights.
-			for (int dx = -1; dx <= 1; dx++)
-				for (int dy = -1; dy <= 1; dy++)
-					if (Math.abs(dx) + Math.abs(dy) == 1)
-						for (LocalPathfinder.Goal goal : findDoorwayGoals(room, new Point(room.getX() + dx, room.getY() + dy), candidates))
-						{
-							TileObject door = candidates.get(goal.index);
-							if (!guidance.isOpenPassage(door))
-								exits.add(buildUnlockGoal(door, goal.index, room, null));
-						}
+			// Every door here that lights a new room (west, south, north, east), costed as the nearest-door fallback
+			// costs it once the room's work is done, so the tour's exit is the door that fallback then lights.
+			for (int[] step : new int[][]{{-1, 0}, {0, -1}, {0, 1}, {1, 0}})
+				for (LocalPathfinder.Goal goal : findDoorwayGoals(room, new Point(room.getX() + step[0], room.getY() + step[1]), candidates))
+				{
+					TileObject door = candidates.get(goal.index);
+					if (!guidance.isOpenPassage(door))
+						exits.add(buildUnlockGoal(door, goal.index, room, null));
+				}
 			return exits;
 		}
 		if (next == null)
@@ -208,13 +206,7 @@ public final class Routing
 		return findDoorwayGoals(room, next, candidates);
 	}
 
-	/** Walking tiles from the player to the nearest loaded door into a neighboring room; MAX_VALUE when unknown. */
-	int countDoorSteps(Point room, Point next)
-	{
-		return countDoorSteps(targeting.lastRoute, room, next);
-	}
-
-	/** countDoorSteps walked from route's start tile instead of the player. */
+	/** Walking tiles from route's start tile to the nearest loaded door into a neighboring room; MAX_VALUE when unknown. */
 	int countDoorSteps(LocalPathfinder route, Point room, Point next)
 	{
 		if (route == null || guidance.client.getTopLevelWorldView() == null)
@@ -253,56 +245,26 @@ public final class Routing
 	 */
 	boolean routeToRoom(LocalPathfinder route, WorldView view, Player player, Point destination, ObjectKind service, Point step)
 	{
-		targeting.inspectionGoal = destination;
-		targeting.goalIsWalk = true;
+		targeting.setInspectionGoal(destination, true);
 		WorldPoint here = player.getWorldLocation();
 		Point current = guidance.opening.getRoomAt(here);
-		if (!current.equals(destination)
-				&& (routeKnownDestination(route, view, destination, service)
-				|| routeKnownFrontier(route, view, current, destination)))
+		boolean arrived = current.equals(destination);
+		if (!arrived && (routeKnownDestination(route, view, destination, service) || routeKnownFrontier(route, view, current, destination)))
 			return true;
 		Point next = step != null ? step : SceneGeometry.getAxisStep(current, destination);
-		Point boundary = guidance.opening.getBoundary(current, next);
 		List<TileObject> candidates = new ArrayList<>();
-		List<LocalPathfinder.Goal> goals = new ArrayList<>();
-		List<Boolean> passages = new ArrayList<>();
-		for (Map.Entry<TileObject, ObjectKind> entry : guidance.objects.entrySet())
-		{
-			TileObject object = entry.getKey();
-			ObjectKind kind = entry.getValue();
-			if (object.getPlane() != view.getPlane() || !guidance.isActive(object, kind))
-				continue;
-			boolean passage = false;
-			if (current.equals(destination))
-			{
-				if (service == null || kind != service)
-					continue;
-			}
-			else
-			{
-				if (!kind.isDoorway() || !SceneGeometry.isNearBoundary(object.getWorldLocation(), boundary))
-					continue;
-				passage = guidance.isOpenPassage(object, kind);
-				if (!passage && !guidance.canUnlockRoom(object))
-					continue;
-			}
-			int index = addCandidate(candidates, object);
-			passages.add(passage);
-			if (passage)
-				goals.add(SceneGeometry.buildCrossingGoal(index, object, next.getX() - current.getX(), next.getY() - current.getY()));
-			else
-				goals.add(kind == ObjectKind.DOOR ? buildUnlockGoal(object, index, current, next) : buildServiceGoal(object, kind, index));
-		}
-		LocalPathfinder.Choice choice = route.chooseNearest(goals);
-		if (choice == null)
+		List<LocalPathfinder.Goal> goals;
+		if (!arrived)
+			goals = findDoorwayGoals(current, next, candidates);
+		else
+			goals = service == null ? Collections.emptyList() : findServiceGoals(service, false, view, candidates);
+		if (!takeTask(route.chooseNearest(goals), candidates))
 		{
 			if (!targetDoorBeside(route, view, here, current))
 				guidance.attempt.appendInstruction(describeWaiting(service));
 			return true;
 		}
-		TileObject chosen = candidates.get(choice.index);
-		targeting.setTask(chosen, guidance.objects.get(chosen), choice.path);
-		if (passages.get(choice.index))
+		if (!arrived && guidance.isOpenPassage(targeting.target))
 		{
 			targeting.setPassageWaypoint();
 			continueThrough(route, view, next, destination);
@@ -330,10 +292,16 @@ public final class Routing
 				continue;
 			goals.add(buildObjectGoal(object, addCandidate(candidates, object), true));
 		}
-		LocalPathfinder.Choice choice = route.chooseNearest(goals);
+		return takeTask(route.chooseNearest(goals), candidates);
+	}
+
+	/** Makes the candidate choice reaches the task, with its kind from objects; false when there is no choice. */
+	boolean takeTask(LocalPathfinder.Choice choice, List<TileObject> candidates)
+	{
 		if (choice == null)
 			return false;
-		targeting.setTask(candidates.get(choice.index), ObjectKind.DOOR, choice.path);
+		TileObject chosen = candidates.get(choice.index);
+		targeting.setTask(chosen, guidance.objects.get(chosen), choice.path);
 		return true;
 	}
 
@@ -455,11 +423,7 @@ public final class Routing
 			goals.add(buildUnlockGoal(object, addCandidate(candidates, object), before, destination));
 		}
 		LocalPathfinder known = end.canHaveDemiSpawn() ? getKnownRoute(route, view) : buildDoorwayRoute(route, view, boundary);
-		LocalPathfinder.Choice choice = known.chooseNearest(goals);
-		if (choice == null)
-			return false;
-		targeting.setTask(candidates.get(choice.index), ObjectKind.DOOR, choice.path);
-		return true;
+		return takeTask(known.chooseNearest(goals), candidates);
 	}
 
 	/**
@@ -468,8 +432,10 @@ public final class Routing
 	 */
 	private LocalPathfinder buildDoorwayRoute(LocalPathfinder route, WorldView view, Point boundary)
 	{
-		return route.restrict((x, y) -> isKnownTile(view, x, y)
-				|| SceneGeometry.isNearBoundary(new WorldPoint(view.getBaseX() + x, view.getBaseY() + y, view.getPlane()), boundary));
+		KnownTiles known = new KnownTiles(view);
+		int baseX = view.getBaseX(), baseY = view.getBaseY();
+		return route.restrict(List.of(getKnownTilesKey(view), boundary), (x, y) -> known.isKnown(x, y)
+				|| Math.abs(baseX + x - boundary.getX()) <= 3 && Math.abs(baseY + y - boundary.getY()) <= 3);
 	}
 
 	/** A single collision route across discovered rooms; no artificial center waypoints. */
@@ -496,13 +462,8 @@ public final class Routing
 				continue;
 			goals.add(buildServiceGoal(object, kind, addCandidate(candidates, object)));
 		}
-		LocalPathfinder.Choice choice = known.chooseNearest(goals);
-		if (choice != null)
-		{
-			TileObject chosen = candidates.get(choice.index);
-			targeting.setTask(chosen, guidance.objects.get(chosen), choice.path);
+		if (takeTask(known.chooseNearest(goals), candidates))
 			return true;
-		}
 		if (service != null)
 			return false;
 		// No needed node there: end at the room's enemy objective when one is loaded.
@@ -537,69 +498,79 @@ public final class Routing
 	{
 		if (targeting.knownRouteBase != route)
 		{
-			targeting.knownRoute = buildKnownRoute(route, view);
+			targeting.knownRoute = route.restrict(getKnownTilesKey(view), new KnownTiles(view)::isKnown);
 			targeting.knownRouteBase = route;
 		}
 		return targeting.knownRoute;
 	}
 
-	private LocalPathfinder buildKnownRoute(LocalPathfinder route, WorldView view)
+	/** Everything the known tiles follow: the scene's base, the room geometry and the map's rooms and doors (its revision). */
+	private List<Object> getKnownTilesKey(WorldView view)
 	{
-		return route.restrict((x, y) -> isKnownTile(view, x, y));
-	}
-
-	/** A scene tile of a discovered room other than Hunllef's, leaving out its west and south edges until they open. */
-	private boolean isKnownTile(WorldView view, int x, int y)
-	{
-		Point relative = guidance.opening.getRoomAt(view.getBaseX() + x, view.getBaseY() + y);
-		GauntletRoom room = guidance.gauntletMap.getRoom(relative);
-		if (room == null || !room.isDiscovered() || room.isHunllefRoom())
-			return false;
-		Point center = guidance.opening.getRoomCenter(relative);
-		int half = guidance.opening.getRoomPitch() / 2;
-		if (view.getBaseX() + x == center.getX() - half && room.getConnection(GauntletRoom.Direction.WEST) != GauntletRoom.Connection.OPEN)
-			return false;
-		return view.getBaseY() + y != center.getY() - half || room.getConnection(GauntletRoom.Direction.SOUTH) == GauntletRoom.Connection.OPEN;
-	}
-
-	boolean navigateRoom(Point destination, String instruction)
-	{
-		return navigateRoom(destination, instruction, null);
+		return List.of(view.getBaseX(), view.getBaseY(), view.getPlane(), guidance.opening.getRoomCenter(GauntletMap.HOME), guidance.opening.getRoomPitch(),
+				guidance.gauntletMap.getRouteRevision());
 	}
 
 	/**
-	 * Route toward a room. With gatherPrefix set (the caller gathers a room's needed nodes on entry), a lit room on the
-	 * way that has them is toured as soon as it is open, before entry, so its far door and its nodes don't swap
-	 * places as the room is entered. The instruction is then gatherPrefix plus
-	 * the resource label.
+	 * A scene tile of a discovered room other than Hunllef's, leaving out its west and south edges until they open. The
+	 * restricted routes ask tile by tile along each column, so a room is looked up again only when the room changes.
+	 */
+	private final class KnownTiles
+	{
+		private final int baseX, baseY;
+		private Point room;
+		/** The room's closed west edge x and south edge y (MIN_VALUE when open); null for a room not known. */
+		private int[] edges;
+
+		KnownTiles(WorldView view)
+		{
+			baseX = view.getBaseX();
+			baseY = view.getBaseY();
+		}
+
+		boolean isKnown(int x, int y)
+		{
+			Point relative = guidance.opening.getRoomAt(baseX + x, baseY + y);
+			if (!relative.equals(room))
+			{
+				room = relative;
+				edges = findEdges(relative);
+			}
+			return edges != null && baseX + x != edges[0] && baseY + y != edges[1];
+		}
+
+		private int[] findEdges(Point relative)
+		{
+			GauntletRoom known = guidance.gauntletMap.getRoom(relative);
+			if (known == null || !known.isDiscovered() || known.isHunllefRoom())
+				return null;
+			Point center = guidance.opening.getRoomCenter(relative);
+			int half = guidance.opening.getRoomPitch() / 2;
+			return new int[]{known.getConnection(GauntletRoom.Direction.WEST) == GauntletRoom.Connection.OPEN ? Integer.MIN_VALUE : center.getX() - half,
+				known.getConnection(GauntletRoom.Direction.SOUTH) == GauntletRoom.Connection.OPEN ? Integer.MIN_VALUE : center.getY() - half};
+		}
+	}
+
+	/**
+	 * Route toward a room (findRoomsToward's route, which ends at a home shortcut's first room to light). With
+	 * gatherPrefix set (the caller gathers a room's needed nodes on entry), a lit room on the way that has them is
+	 * toured as soon as it is open, before entry, so its far door and its nodes don't swap places as the room is
+	 * entered. The instruction is then gatherPrefix plus the resource label.
 	 */
 	boolean navigateRoom(Point destination, String instruction, String gatherPrefix)
 	{
-		if (targeting.lastRoute == null || !guidance.opening.isInitialized())
-			return false;
-		Player player = guidance.client.getLocalPlayer();
-		WorldPoint at = player.getWorldLocation();
-		Point current = guidance.opening.getRoomAt(at);
-		Set<Point> reachable = findReachableRoomSteps(current);
-		List<Point> rooms = guidance.gauntletMap.findPath(current, destination, reachable::contains);
-		boolean home = destination.equals(GauntletMap.HOME);
-		Point goal = destination;
-		Point shortcut = home ? findHomeShortcut(current, rooms, reachable) : null;
-		if (shortcut != null)
-		{
-			goal = shortcut;
-			rooms = guidance.gauntletMap.findPath(current, shortcut, reachable::contains);
-		}
+		List<Point> rooms = findRoomsToward(destination);
 		if (rooms.isEmpty())
 			return false;
+		Point goal = rooms.get(rooms.size() - 1);
 		guidance.pauseGuidance();
 		guidance.attempt.setInstruction(instruction);
-		if (home)
+		if (destination.equals(GauntletMap.HOME))
 			guidance.attempt.startHomeReturn();
 		if (gatherPrefix != null && gatherOnWay(rooms, destination, gatherPrefix))
 			return true;
-		routeToRoom(targeting.lastRoute, guidance.client.getTopLevelWorldView(), player, goal,
-				home && shortcut == null ? getHomeFacility(guidance.attempt.getNavigationPlan()) : null,
+		routeToRoom(targeting.lastRoute, guidance.client.getTopLevelWorldView(), guidance.client.getLocalPlayer(), goal,
+				goal.equals(GauntletMap.HOME) ? getHomeFacility(guidance.attempt.getNavigationPlan()) : null,
 				rooms.size() > 1 ? rooms.get(1) : null);
 		return true;
 	}
@@ -618,10 +589,7 @@ public final class Routing
 	}
 
 	/** navigateRoom would walk toward destination: its room route exists. Changes no routing state. */
-	boolean canNavigateTo(Point destination)
-	{
-		return !findRoomsToward(destination).isEmpty();
-	}
+	boolean canNavigateTo(Point destination) { return !findRoomsToward(destination).isEmpty(); }
 
 	/** navigateRoom's room route from the current room to destination, home shortcut included; empty when none. */
 	private List<Point> findRoomsToward(Point destination)
@@ -650,17 +618,17 @@ public final class Routing
 			return null;
 		for (int i = 1; i < rooms.size() - 1; i++)
 		{
-			Point room = rooms.get(i);
-			if (!isOpenInto(rooms.get(i - 1), room))
+			if (!canTourOnWay(rooms, i))
 				return null;
-			if (hasNeededDemi(room))
-				return null;
-			TileObject node = findNearestNode(plan, view, room, null);
+			TileObject node = findNearestNode(plan, view, rooms.get(i), null);
 			if (node != null)
 				return node;
 		}
 		return null;
 	}
+
+	/** The route's room i is open from the room before it and holds no living demi whose drop is needed, so it can be toured on the way. */
+	private boolean canTourOnWay(List<Point> rooms, int i) { return isOpenInto(rooms.get(i - 1), rooms.get(i)) && !hasNeededDemi(rooms.get(i)); }
 
 	/**
 	 * The move's own node in destination, for a Next preview when every doorway there is open: the nearest useful
@@ -785,14 +753,10 @@ public final class Routing
 			return false;
 		for (int i = 1; i < rooms.size() - 1; i++)
 		{
-			Point room = rooms.get(i);
-			if (!isOpenInto(rooms.get(i - 1), room))
+			if (!canTourOnWay(rooms, i))
 				return false;
-			if (hasNeededDemi(room))
-				return false;
-			targeting.inspectionGoal = destination;
-			targeting.goalIsWalk = true;
-			if (guidance.tour.gatherRoom(plan, targeting.lastRoute, view, room))
+			targeting.setInspectionGoal(destination, true);
+			if (guidance.tour.gatherRoom(plan, targeting.lastRoute, view, rooms.get(i), null))
 			{
 				guidance.attempt.setInstruction(gatherPrefix + targeting.targetKind.label);
 				return true;
@@ -826,37 +790,35 @@ public final class Routing
 	}
 
 	/** The nearest active service object in reach as a task of that kind; a fishing spot counts when asked. Null when none. */
-	Decision findServiceTask(ObjectKind service, boolean includeFishingSpots)
+	Decision findServiceTask(ObjectKind service, boolean includeFishingSpots) { return findServiceTask(service, includeFishingSpots, null); }
+
+	/** The nearest active station of this kind on the player's plane as a task. Null when none is in reach. */
+	Decision findStationTask(ObjectKind station) { return findServiceTask(station, false, guidance.client.getTopLevelWorldView()); }
+
+	private Decision findServiceTask(ObjectKind service, boolean includeFishingSpots, WorldView view)
 	{
 		List<TileObject> candidates = new ArrayList<>();
-		List<LocalPathfinder.Goal> goals = new ArrayList<>();
-		for (Map.Entry<TileObject, ObjectKind> e : guidance.objects.entrySet())
-			if (e.getValue() == service || includeFishingSpots && e.getValue() == ObjectKind.FISH)
-			{
-				TileObject object = e.getKey();
-				if (!guidance.isActive(object, e.getValue()))
-					continue;
-				goals.add(buildServiceGoal(object, e.getValue(), addCandidate(candidates, object)));
-			}
-		LocalPathfinder.Choice choice = targeting.lastRoute.chooseNearest(goals);
+		LocalPathfinder.Choice choice = targeting.lastRoute.chooseNearest(findServiceGoals(service, includeFishingSpots, view, candidates));
 		return choice == null ? null : Decision.task(candidates.get(choice.index), service, choice.path);
 	}
 
-	/** The nearest active station of this kind on the player's plane as a task. Null when none is in reach. */
-	Decision findStationTask(ObjectKind station)
+	/**
+	 * Service goals for every active loaded object of this kind (and every fishing spot when asked), on view's plane when
+	 * a view is given; candidates receives the objects in goal order.
+	 */
+	List<LocalPathfinder.Goal> findServiceGoals(ObjectKind service, boolean includeFishingSpots, WorldView view, List<TileObject> candidates)
 	{
-		WorldView view = guidance.client.getTopLevelWorldView();
-		List<TileObject> candidates = new ArrayList<>();
 		List<LocalPathfinder.Goal> goals = new ArrayList<>();
 		for (Map.Entry<TileObject, ObjectKind> e : guidance.objects.entrySet())
 		{
 			TileObject object = e.getKey();
-			if (e.getValue() != station || object.getPlane() != view.getPlane() || !guidance.isActive(object, station))
+			ObjectKind kind = e.getValue();
+			if (kind != service && !(includeFishingSpots && kind == ObjectKind.FISH) || view != null && object.getPlane() != view.getPlane()
+					|| !guidance.isActive(object, kind))
 				continue;
-			goals.add(buildServiceGoal(object, station, addCandidate(candidates, object)));
+			goals.add(buildServiceGoal(object, kind, addCandidate(candidates, object)));
 		}
-		LocalPathfinder.Choice choice = targeting.lastRoute.chooseNearest(goals);
-		return choice == null ? null : Decision.task(candidates.get(choice.index), station, choice.path);
+		return goals;
 	}
 
 	/** The rooms next to current with a doorway this tick's route reaches, worked out once a tick. Read-only. */

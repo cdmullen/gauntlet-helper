@@ -29,6 +29,7 @@
 package com.gauntlethelper.guidance;
 
 import com.gauntlethelper.game.*;
+import java.util.*;
 import lombok.*;
 import net.runelite.api.*;
 import net.runelite.api.coords.*;
@@ -43,6 +44,21 @@ import net.runelite.api.gameval.ObjectID;
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class ObjectObserver
 {
+	/** The guided objects' kinds, by Corrupted id. */
+	private static final Map<Integer, ObjectKind> KINDS = Map.ofEntries(
+			Map.entry(ObjectID.GAUNTLET_ROCK_HM, ObjectKind.ORE),
+			Map.entry(ObjectID.GAUNTLET_TREE_HM, ObjectKind.BARK),
+			Map.entry(ObjectID.GAUNTLET_FIBRE_HM, ObjectKind.LINUM_TIRINUM),
+			Map.entry(ObjectID.GAUNTLET_HERB_HM, ObjectKind.GRYM_LEAVES),
+			Map.entry(ObjectID.GAUNTLET_POND_HM, ObjectKind.FISH),
+			Map.entry(ObjectID.GAUNTLET_SINGING_BOWL_HM, ObjectKind.BOWL),
+			Map.entry(ObjectID.GAUNTLET_RANGE_HM, ObjectKind.RANGE),
+			Map.entry(ObjectID.GAUNTLET_SINK_HM, ObjectKind.WATER),
+			Map.entry(ObjectID.PRIF_GAUNTLET_DOOR_WALL_UNLIT_01_HM, ObjectKind.DOOR),
+			Map.entry(ObjectID.PRIF_GAUNTLET_DOOR_WALL_UNLIT_02_HM, ObjectKind.DOOR),
+			Map.entry(ObjectID.PRIF_GAUNTLET_DOOR_WALL_LIT_01_HM, ObjectKind.PASSAGE),
+			Map.entry(ObjectID.PRIF_GAUNTLET_DOOR_WALL_LIT_02_HM, ObjectKind.PASSAGE));
+
 	private final Guidance guidance;
 	private final GuidanceState targeting;
 
@@ -64,58 +80,17 @@ final class ObjectObserver
 	void add(TileObject object)
 	{
 		if (object == null)
-		{
 			return;
-		}
-		ObjectKind kind;
-		switch (GauntletIds.object(object.getId()))
-		{
-			case ObjectID.GAUNTLET_ROCK_HM:
-				kind = ObjectKind.ORE;
-				break;
-			case ObjectID.GAUNTLET_TREE_HM:
-				kind = ObjectKind.BARK;
-				break;
-			case ObjectID.GAUNTLET_FIBRE_HM:
-				kind = ObjectKind.LINUM_TIRINUM;
-				break;
-			case ObjectID.GAUNTLET_HERB_HM:
-				kind = ObjectKind.GRYM_LEAVES;
-				break;
-			case ObjectID.GAUNTLET_POND_HM:
-				kind = ObjectKind.FISH;
-				break;
-			case ObjectID.GAUNTLET_SINGING_BOWL_HM:
-				kind = ObjectKind.BOWL;
-				break;
-			case ObjectID.GAUNTLET_RANGE_HM:
-				kind = ObjectKind.RANGE;
-				break;
-			case ObjectID.GAUNTLET_SINK_HM:
-				kind = ObjectKind.WATER;
-				break;
-			case ObjectID.PRIF_GAUNTLET_DOOR_WALL_UNLIT_01_HM:
-			case ObjectID.PRIF_GAUNTLET_DOOR_WALL_UNLIT_02_HM:
-				kind = ObjectKind.DOOR;
-				break;
-			case ObjectID.PRIF_GAUNTLET_DOOR_WALL_LIT_01_HM:
-			case ObjectID.PRIF_GAUNTLET_DOOR_WALL_LIT_02_HM:
-				kind = ObjectKind.PASSAGE;
-				break;
-			case ObjectID.GAUNTLET_TOOLS_HM:
-				// Kept out of the route/map object set: only the sceptre-recovery cue targets it.
-				guidance.toolStorage = object;
-				return;
-			case ObjectID.GAUNTLET_BLOCKADE_ENTER_HM:
-			case ObjectID.GAUNTLET_BLOCKADE_HM:
-				// Also outside the route set: only the ready-for-Hunllef cue targets it.
-				if (!guidance.barriers.contains(object))
-					guidance.barriers.add(object);
-				return;
-			default:
-				return;
-		}
-		guidance.objects.put(object, kind);
+		int id = GauntletIds.object(object.getId());
+		ObjectKind kind = KINDS.get(id);
+		// The tool storage and the barriers stay out of the route/map object set: only the sceptre-recovery cue targets
+		// the one, and only the ready-for-Hunllef cue the others.
+		if (kind != null)
+			guidance.objects.put(object, kind);
+		else if (id == ObjectID.GAUNTLET_TOOLS_HM)
+			guidance.toolStorage = object;
+		else if ((id == ObjectID.GAUNTLET_BLOCKADE_ENTER_HM || id == ObjectID.GAUNTLET_BLOCKADE_HM) && !guidance.barriers.contains(object))
+			guidance.barriers.add(object);
 	}
 
 	void remove(TileObject object)
@@ -131,9 +106,7 @@ final class ObjectObserver
 		if (object == guidance.toolStorage)
 			guidance.toolStorage = null;
 		if (object == targeting.target)
-		{
 			guidance.pauseGuidance();
-		}
 	}
 
 	void scan()
@@ -141,22 +114,16 @@ final class ObjectObserver
 		clear();
 		WorldView view = guidance.client.getTopLevelWorldView();
 		if (view == null || view.getScene() == null)
-		{
 			return;
-		}
 		Tile[][] tiles = view.getScene().getTiles()[view.getPlane()];
 		for (Tile[] column : tiles)
 		{
 			for (Tile tile : column)
 			{
 				if (tile == null)
-				{
 					continue;
-				}
 				for (GameObject object : tile.getGameObjects())
-				{
 					guidance.add(object);
-				}
 				guidance.add(tile.getWallObject());
 				guidance.add(tile.getDecorativeObject());
 				guidance.add(tile.getGroundObject());
@@ -166,19 +133,22 @@ final class ObjectObserver
 
 	void recordNpcDeath(NPC npc)
 	{
-		if (npc == targeting.sideEnemyTarget)
-			targeting.sideEnemyTarget = null;
-		if (npc == targeting.enemyTarget)
-			guidance.pauseGuidance();
+		forgetTarget(npc);
 		guidance.mapObserver.recordNpcDeath(npc);
 	}
 
 	void recordNpcUnloaded(NPC npc)
 	{
+		forgetTarget(npc);
+		guidance.mapObserver.recordNpcUnloaded(npc);
+	}
+
+	/** An NPC that died or left the scene stops being the side enemy, and as the task's enemy pauses guidance. */
+	private void forgetTarget(NPC npc)
+	{
 		if (npc == targeting.sideEnemyTarget)
 			targeting.sideEnemyTarget = null;
 		if (npc == targeting.enemyTarget)
 			guidance.pauseGuidance();
-		guidance.mapObserver.recordNpcUnloaded(npc);
 	}
 }

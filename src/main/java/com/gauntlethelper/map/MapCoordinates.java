@@ -90,10 +90,7 @@ public final class MapCoordinates
 		public static final Orientation IDENTITY = new Orientation(new int[]{1, 0, 0, 1}, false);
 
 		/** World (north-up) vector for a map vector, where a map vector is (column change, -row change). */
-		public Point toWorld(Point mapVector)
-		{
-			return new Point(a * mapVector.getX() + b * mapVector.getY(), c * mapVector.getX() + d * mapVector.getY());
-		}
+		public Point toWorld(Point mapVector) { return new Point(a * mapVector.getX() + b * mapVector.getY(), c * mapVector.getX() + d * mapVector.getY()); }
 
 		public Point toMap(Point worldVector)
 		{
@@ -132,10 +129,7 @@ public final class MapCoordinates
 		}
 
 		@Override
-		public String toString()
-		{
-			return "[" + a + "," + b + ";" + c + "," + d + "]" + (confirmed ? " confirmed" : " provisional");
-		}
+		public String toString() { return "[" + a + "," + b + ";" + c + "," + d + "]" + (confirmed ? " confirmed" : " provisional"); }
 	}
 
 	/**

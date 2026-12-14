@@ -31,7 +31,6 @@ package com.gauntlethelper.guidance;
 import com.gauntlethelper.map.*;
 import com.gauntlethelper.plan.*;
 import java.util.*;
-import lombok.*;
 import net.runelite.api.*;
 import net.runelite.api.gameval.ItemID;
 
@@ -42,26 +41,15 @@ import net.runelite.api.gameval.ItemID;
  */
 final class HomeReturns
 {
-	private final FullReturn fullReturn = new FullReturn();
+	/**
+	 * What the latest full-inventory trip home planned, for the Next line: it will cook and drop fish before the bowl
+	 * (isStorageFirst). The space return latch is AttemptLatches's.
+	 */
+	private boolean fullReturnStorageFirst;
 
-	/** What the latest full-inventory trip home planned, for the Next line. The space return latch is AttemptLatches's. */
-	private static final class FullReturn
-	{
-		/** The trip home will cook and drop fish before the bowl (isStorageFirst). */
-		@Getter(AccessLevel.PACKAGE)
-		private boolean storageFirst;
+	void reset() { fullReturnStorageFirst = false; }
 
-		void reset() { storageFirst = false; }
-
-		void plan(boolean first) { storageFirst = first; }
-	}
-
-	void reset()
-	{
-		fullReturn.reset();
-	}
-
-	boolean isFullReturnStorageFirst() { return fullReturn.isStorageFirst(); }
+	boolean isFullReturnStorageFirst() { return fullReturnStorageFirst; }
 
 	/**
 	 * Whether a home visit with this plan goes to the range before the bowl (HomeSpace.prepareHomeSpace), so a trip home
@@ -116,7 +104,7 @@ final class HomeReturns
 		if (!context.isInventorySpaceReturn() && context.inv.getFreeSlots() != 0 || !needsSpaceReturn(context, plan))
 			return null;
 		String instruction = buildFullReturnInstruction(plan, context.getHomeVisit());
-		fullReturn.plan(context.canCraft() && isStorageFirst(plan, context.getHomeVisit()));
+		fullReturnStorageFirst = context.canCraft() && isStorageFirst(plan, context.getHomeVisit());
 		return Decision.walkTo(GauntletMap.HOME, instruction).withGuidancePaused().withSpaceReturnLatched();
 	}
 

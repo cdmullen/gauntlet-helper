@@ -28,31 +28,22 @@
 
 package com.gauntlethelper.config;
 
+import lombok.*;
+
 /** Where a resource tracker is shown: in the overlay, as an infobox, both or nowhere. */
+@RequiredArgsConstructor
 public enum ResourceDisplay
 {
-	OVERLAY,
-	INFOBOX,
-	BOTH,
-	HIDDEN;
+	OVERLAY("Overlay"),
+	INFOBOX("Infobox"),
+	BOTH("Both"),
+	HIDDEN("Hidden");
+	/** Dropdown label. */
+	private final String label;
 
 	public boolean isOverlay() { return this == OVERLAY || this == BOTH; }
 	public boolean isInfobox() { return this == INFOBOX || this == BOTH; }
 
-	/** Dropdown label. */
 	@Override
-	public String toString()
-	{
-		switch (this)
-		{
-			case OVERLAY:
-				return "Overlay";
-			case INFOBOX:
-				return "Infobox";
-			case BOTH:
-				return "Both";
-			default:
-				return "Hidden";
-		}
-	}
+	public String toString() { return label; }
 }

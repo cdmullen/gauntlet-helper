@@ -117,10 +117,7 @@ public class BossTileOverlay extends Overlay
 		return points;
 	}
 
-	public static boolean isTornado(int id)
-	{
-		return id == NpcID.CRYSTAL_HUNLLEF_CRYSTALS || id == NpcID.CRYSTAL_HUNLLEF_CRYSTALS_HM;
-	}
+	public static boolean isTornado(int id) { return id == NpcID.CRYSTAL_HUNLLEF_CRYSTALS || id == NpcID.CRYSTAL_HUNLLEF_CRYSTALS_HM; }
 
 	@Override
 	public Dimension render(Graphics2D graphics)
@@ -145,19 +142,7 @@ public class BossTileOverlay extends Overlay
 				if (npc.isDead())
 					continue;
 				Color color = getTileColor(npc.getId(), config.colorTileByPrayer(), config.hunllefOutlineColor());
-				Polygon polygon = null;
-				if (color != null && config.outlineHunllefTile())
-				{
-					WorldArea area = npc.getWorldArea();
-					LocalPoint corner = area == null ? null : LocalPoint.fromWorld(view, area.toWorldPoint());
-					if (corner != null)
-						polygon = Perspective.getCanvasTileAreaPoly(client,
-								corner.plus((area.getWidth() - 1) * Perspective.LOCAL_HALF_TILE_SIZE,
-										(area.getHeight() - 1) * Perspective.LOCAL_HALF_TILE_SIZE),
-								area.getWidth());
-					else
-						polygon = npc.getCanvasTilePoly();
-				}
+				Polygon polygon = color != null && config.outlineHunllefTile() ? DemiOutlineOverlay.computeTrueTile(client, view, npc) : null;
 				if (polygon != null)
 				{
 					Color fill = config.hunllefFillColor();
@@ -214,9 +199,7 @@ public class BossTileOverlay extends Overlay
 	private void renderTornadoes(final Graphics2D graphics2D, final WorldView view, final List<NPC> tornadoes)
 	{
 		if (config.outlineTornadoTile() == TornadoTileMode.OFF || tornadoes.isEmpty())
-		{
 			return;
-		}
 
 		final boolean trueTile = config.outlineTornadoTile() == TornadoTileMode.TRUE_TILE;
 
@@ -229,16 +212,12 @@ public class BossTileOverlay extends Overlay
 				final WorldPoint worldPoint = tornado.getWorldLocation();
 
 				if (worldPoint == null)
-				{
 					continue;
-				}
 
 				final LocalPoint localPoint = LocalPoint.fromWorld(view, worldPoint);
 
 				if (localPoint == null)
-				{
 					continue;
-				}
 
 				polygon = Perspective.getCanvasTilePoly(client, localPoint);
 			}
@@ -248,9 +227,7 @@ public class BossTileOverlay extends Overlay
 			}
 
 			if (polygon == null)
-			{
 				continue;
-			}
 
 			OverlayUtil.renderPolygon(graphics2D, polygon, config.tornadoOutlineColor(), config.tornadoFillColor(),
 					new BasicStroke(config.tornadoTileOutlineWidth()));

@@ -55,10 +55,7 @@ final class RoomTour
 	private boolean openingResourcePathMissing;
 
 	/** The opened-room preview gave up on the pathless node, so the task no longer names it as manual. */
-	void clearOpeningResourcePathMissing()
-	{
-		openingResourcePathMissing = false;
-	}
+	void clearOpeningResourcePathMissing() { openingResourcePathMissing = false; }
 
 	/** Forgets the tour and the planner's cache (scan, attempt reset, pauseGuidance). */
 	void clear()
@@ -89,23 +86,15 @@ final class RoomTour
 		return pondStop ? ObjectKind.FISH.label : null;
 	}
 
-	/** Target the room tour of useful reachable nodes in resourceRoom, which may be a lit room ahead on the route. */
-	boolean gatherRoom(Requirements plan, LocalPathfinder route, WorldView view, Point resourceRoom)
-	{
-		return gatherRoom(plan, route, view, resourceRoom, null);
-	}
-
-	/** As gatherRoom, limited to the nodes whose label starts with label when it is given. */
-	private boolean gatherRoom(Requirements plan, LocalPathfinder route, WorldView view, Point resourceRoom, String label)
+	/**
+	 * Target the room tour of useful reachable nodes in resourceRoom, which may be a lit room ahead on the route, limited
+	 * to the nodes whose label starts with label when it is given.
+	 */
+	boolean gatherRoom(Requirements plan, LocalPathfinder route, WorldView view, Point resourceRoom, String label)
 	{
 		List<TileObject> candidates = new ArrayList<>();
 		List<LocalPathfinder.Goal> goals = guidance.routing.findResourceGoals(plan, view, resourceRoom, label, candidates);
-		LocalPathfinder.Choice choice = chooseRoomResources(route, candidates, goals, resourceRoom);
-		if (choice == null)
-			return false;
-		TileObject chosen = candidates.get(choice.index);
-		targeting.setTask(chosen, guidance.objects.get(chosen), choice.path);
-		return true;
+		return guidance.routing.takeTask(chooseRoomResources(route, candidates, goals, resourceRoom), candidates);
 	}
 
 	LocalPathfinder.Choice chooseRoomResources(LocalPathfinder route, List<TileObject> candidates, List<LocalPathfinder.Goal> resources, Point room)
@@ -257,13 +246,9 @@ final class RoomTour
 		{
 			if (npc.isDead() || !EnemyRules.isOrdinary(npc.getId()) || !guidance.opening.getRoomAt(npc.getWorldLocation()).equals(room))
 				continue;
-			WorldArea area = npc.getWorldArea();
-			LocalPoint npcTile = area == null ? npc.getLocalLocation() : LocalPoint.fromWorld(view, area.toWorldPoint());
-			if (npcTile == null)
+			LocalPathfinder.Goal mob = Routing.buildNpcGoal(npc, view, 0);
+			if (mob == null)
 				continue;
-			int size = area == null ? Math.max(1, npc.getFootprintSize()) : Math.max(area.getWidth(), area.getHeight());
-			LocalPathfinder.Goal mob = new LocalPathfinder.Goal(0, npcTile.getSceneX(), npcTile.getSceneY(),
-					npcTile.getSceneX() + size - 1, npcTile.getSceneY() + size - 1, false);
 			for (Point contact : route.findContacts(mob))
 			{
 				int index = 1000000 + goals.size();

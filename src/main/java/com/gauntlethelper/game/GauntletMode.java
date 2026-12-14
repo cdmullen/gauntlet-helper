@@ -48,14 +48,8 @@ public enum GauntletMode
 	private final String enemyPrefix;
 
 	/** The mode for a GAUNTLET_CORRUPTED value: REGULAR only for an explicit 0 read inside the Gauntlet. */
-	public static GauntletMode of(boolean inside, int corruptedVarbit)
-	{
-		return inside && corruptedVarbit == 0 ? REGULAR : CORRUPTED;
-	}
+	public static GauntletMode of(boolean inside, int corruptedVarbit) { return inside && corruptedVarbit == 0 ? REGULAR : CORRUPTED; }
 
 	/** A recorded or saved name; CORRUPTED for null or anything unknown. */
-	public static GauntletMode parse(String name)
-	{
-		return "REGULAR".equals(name) ? REGULAR : CORRUPTED;
-	}
+	public static GauntletMode parse(String name) { return "REGULAR".equals(name) ? REGULAR : CORRUPTED; }
 }

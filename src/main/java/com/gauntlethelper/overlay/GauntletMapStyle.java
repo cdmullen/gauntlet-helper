@@ -39,6 +39,7 @@ import java.util.*;
 import java.util.List;
 import java.util.concurrent.*;
 import java.util.function.*;
+import lombok.*;
 import net.runelite.client.ui.overlay.components.*;
 import net.runelite.client.util.*;
 
@@ -75,21 +76,28 @@ final class GauntletMapStyle
 	/** The demi borders' strokes, one per width; the width follows the tile size setting. */
 	private static final Map<Float, Stroke> BORDER_STROKES = new ConcurrentHashMap<>();
 
-	/** What a room's tile shows; the images for each come from the tile set of the Gauntlet being run. */
+	/**
+	 * What a room's tile shows: its file under gauntletmap/, whether each Gauntlet has its own (in regular/ or
+	 * corrupted/), and whether edge and corner rooms have their own with the position suffix.
+	 */
+	@RequiredArgsConstructor
 	enum Tile
 	{
-		INACTIVE,
-		ACTIVE,
-		HUNLLEF,
-		PLAYER,
-		PLAYER_START,
-		START_ROOM,
-		FISH,
-		GRYM,
-		GRYM_FISH,
-		MELEE_DEMI,
-		RANGED_DEMI,
-		MAGIC_DEMI
+		INACTIVE("inactive", false, true),
+		ACTIVE("active", false, true),
+		HUNLLEF("hunllef", true, false),
+		PLAYER("player", true, true),
+		PLAYER_START("player_start", true, false),
+		START_ROOM("start_room", true, false),
+		FISH("resources/fish", false, true),
+		GRYM("resources/grym", false, true),
+		GRYM_FISH("resources/grym_fish", false, true),
+		MELEE_DEMI("demiboss/melee", false, true),
+		RANGED_DEMI("demiboss/ranged", false, true),
+		MAGIC_DEMI("demiboss/magic", false, true);
+		private final String file;
+		private final boolean perMode;
+		private final boolean positioned;
 	}
 
 	/** The client's item icon for a resource; it may still be loading, and then draws blank. */
@@ -149,21 +157,12 @@ final class GauntletMapStyle
 		return new Dimension(side, side);
 	}
 
-	static int getTileSize(GauntletHelperConfig config)
-	{
-		return Math.max(8, Math.min(NATIVE_TILE, config.gauntletMapTileSize()));
-	}
+	static int getTileSize(GauntletHelperConfig config) { return Math.max(8, Math.min(NATIVE_TILE, config.gauntletMapTileSize())); }
 
-	static float getOpacity(GauntletHelperConfig config)
-	{
-		return Math.max(10, Math.min(100, config.gauntletMapOpacity())) / 100f;
-	}
+	static float getOpacity(GauntletHelperConfig config) { return Math.max(10, Math.min(100, config.gauntletMapOpacity())) / 100f; }
 
 	/** A room's tile: the panel's border, then the 7x7 grid with north at the top and no gaps. */
-	static Rectangle getTileBounds(int row, int column, int tile)
-	{
-		return new Rectangle(BORDER + column * tile, BORDER + row * tile, tile, tile);
-	}
+	static Rectangle getTileBounds(int row, int column, int tile) { return new Rectangle(BORDER + column * tile, BORDER + row * tile, tile, tile); }
 
 	/**
 	 * Which tile a room shows. The player's tile replaces the room's own, as in Gauntlet Map. An unlit room is only ever
@@ -174,7 +173,7 @@ final class GauntletMapStyle
 	{
 		if (room.isHunllefRoom())
 			return Tile.HUNLLEF;
-		if (isPlayerRoom(room, playerRoom))
+		if (RoomMapGuide.isSameRoom(room, playerRoom))
 			return room.isStartingRoom() ? Tile.PLAYER_START : Tile.PLAYER;
 		if (!room.isDiscovered())
 			return Tile.INACTIVE;
@@ -210,10 +209,7 @@ final class GauntletMapStyle
 				ICON_AREA.width * scale - 2 * inset, ICON_AREA.height * scale - 2 * inset);
 	}
 
-	static float getDemiBorderWidth(int tile)
-	{
-		return Math.max(DEMI_BORDER_MIN_WIDTH, DEMI_BORDER_WIDTH * tile / NATIVE_TILE);
-	}
+	static float getDemiBorderWidth(int tile) { return Math.max(DEMI_BORDER_MIN_WIDTH, DEMI_BORDER_WIDTH * tile / NATIVE_TILE); }
 
 	private static void drawDemiBorder(Graphics2D g, GauntletRoom room, Rectangle bounds)
 	{
@@ -228,11 +224,6 @@ final class GauntletMapStyle
 	private static Stroke getBorderStroke(float width)
 	{
 		return BORDER_STROKES.computeIfAbsent(width, w -> new BasicStroke(w, BasicStroke.CAP_SQUARE, BasicStroke.JOIN_MITER));
-	}
-
-	private static boolean isPlayerRoom(GauntletRoom room, GauntletRoom playerRoom)
-	{
-		return playerRoom != null && playerRoom.getRow() == room.getRow() && playerRoom.getColumn() == room.getColumn();
 	}
 
 	/** Bear melee, dark beast ranged, dragon magic. */
@@ -428,50 +419,18 @@ final class GauntletMapStyle
 	/** The resource path of a tile, relative to this class. */
 	static String getTilePath(Tile kind, int row, int column, GauntletMode mode)
 	{
-		String set = mode == GauntletMode.REGULAR ? "gauntletmap/regular/" : "gauntletmap/corrupted/";
-		String position = getPositionSuffix(row, column);
-		switch (kind)
-		{
-			case INACTIVE:
-				return "gauntletmap/inactive" + position + ".png";
-			case ACTIVE:
-				return "gauntletmap/active" + position + ".png";
-			case HUNLLEF:
-				return set + "hunllef.png";
-			case PLAYER:
-				return set + "player" + position + ".png";
-			case PLAYER_START:
-				return set + "player_start.png";
-			case FISH:
-				return "gauntletmap/resources/fish" + position + ".png";
-			case GRYM:
-				return "gauntletmap/resources/grym" + position + ".png";
-			case GRYM_FISH:
-				// Their top-left tile of this kind is named grym_fish_active_top_left.png.
-				if (position.equals("_top_left"))
-					return "gauntletmap/resources/grym_fish_active_top_left.png";
-				return "gauntletmap/resources/grym_fish" + position + ".png";
-			case MELEE_DEMI:
-				return "gauntletmap/demiboss/melee" + position + ".png";
-			case RANGED_DEMI:
-				return "gauntletmap/demiboss/ranged" + position + ".png";
-			case MAGIC_DEMI:
-				return "gauntletmap/demiboss/magic" + position + ".png";
-			default:
-				return set + "start_room.png";
-		}
+		String set = mode == GauntletMode.REGULAR ? "regular/" : "corrupted/";
+		String position = kind.positioned ? getPositionSuffix(row, column) : "";
+		// Their top-left tile of this kind is named grym_fish_active_top_left.png.
+		if (kind == Tile.GRYM_FISH && position.equals("_top_left"))
+			position = "_active_top_left";
+		return "gauntletmap/" + (kind.perMode ? set : "") + kind.file + position + ".png";
 	}
 
 	/** A tile at its own 34-pixel size. */
-	static BufferedImage getTileImage(Tile kind, int row, int column, GauntletMode mode)
-	{
-		return loadTile(getTilePath(kind, row, column, mode));
-	}
+	static BufferedImage getTileImage(Tile kind, int row, int column, GauntletMode mode) { return loadTile(getTilePath(kind, row, column, mode)); }
 
-	private static BufferedImage loadTile(String path)
-	{
-		return cached(path, () -> ImageUtil.loadImageResource(GauntletMapStyle.class, path));
-	}
+	private static BufferedImage loadTile(String path) { return cached(path, () -> ImageUtil.loadImageResource(GauntletMapStyle.class, path)); }
 
 	/**
 	 * The cached image for a key, built and stored on first use. It is built outside the map: a builder asks for other

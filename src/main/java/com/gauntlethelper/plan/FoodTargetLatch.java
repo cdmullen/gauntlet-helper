@@ -49,8 +49,5 @@ public final class FoodTargetLatch
 		return plan.withFoodTarget(fish.have).withStoredFood(plan.getStoredFood());
 	}
 
-	public void reset()
-	{
-		met = false;
-	}
+	public void reset() { met = false; }
 }

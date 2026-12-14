@@ -84,16 +84,10 @@ final class LootPickup
 		}
 	}
 
-	void reset()
-	{
-		hold.reset();
-	}
+	void reset() { hold.reset(); }
 
 	/** After each run of the task steps: the resource node that is now the task, else none. */
-	void rememberTaskNode(TileObject target, ObjectKind kind)
-	{
-		hold.rememberTaskNode(kind != null && kind.resource != null ? target : null);
-	}
+	void rememberTaskNode(TileObject target, ObjectKind kind) { hold.rememberTaskNode(kind != null && kind.resource != null ? target : null); }
 
 	/**
 	 * The nearest needed ground pile in reach (in the demi room objective only its drops, in the opening only the work
@@ -125,7 +119,7 @@ final class LootPickup
 	{
 		if (GauntletMap.HOME.equals(context.opening.getRoomAt(pile.point)))
 			return null;
-		Simulation after = new Simulation(context.plan, context.inv, context.loot.countHomeFood(), 0);
+		Simulation after = context.buildSimulation();
 		after.acquire(pile.id, context.loot.computeTilePickupQuantity(pile, context.plan, context.inv, context.retrieveFood()));
 		return HomeReturns.forecastFullReturn(context, after);
 	}

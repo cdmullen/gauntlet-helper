@@ -386,10 +386,7 @@ public final class RoomRoutePlanner
 	 * The side the last plan chose for its second stop, or null when that plan had a single stop (or none). The Next
 	 * preview ends there, so its path doesn't move once that stop becomes the first one.
 	 */
-	Point getPlannedSecondStop()
-	{
-		return cached == null || cached.contacts.size() < 2 ? null : cachedContacts.get(cached.contacts.get(1)).tile;
-	}
+	Point getPlannedSecondStop() { return cached == null || cached.contacts.size() < 2 ? null : cachedContacts.get(cached.contacts.get(1)).tile; }
 
 	/**
 	 * The cached tour with its first stop re-picked from the current start among the same node's sides. Walking up to a node can
@@ -453,10 +450,7 @@ public final class RoomRoutePlanner
 		return -1;
 	}
 
-	private static String getNodeKey(LocalPathfinder.Goal goal)
-	{
-		return buildSignature(Collections.singletonList(goal));
-	}
+	private static String getNodeKey(LocalPathfinder.Goal goal) { return buildSignature(Collections.singletonList(goal)); }
 
 	private int getReach(LocalPathfinder route, int contact)
 	{
@@ -475,8 +469,7 @@ public final class RoomRoutePlanner
 	/** Running cost of reaching a side of the first node and leaving it for the next stop (or the exit). */
 	private long computeFirstLegCost(LocalPathfinder route, List<Integer> order, int contact)
 	{
-		Point tile = cachedContacts.get(contact).tile;
-		int start = route.getDistance(tile.getX(), tile.getY());
+		int start = getReach(route, contact);
 		if (start < 0)
 			return Long.MAX_VALUE;
 		int after = order.size() > 1 ? cachedDistance[contact][order.get(1)] : cachedFinish[contact];
@@ -487,19 +480,13 @@ public final class RoomRoutePlanner
 	 * One leg's cost: running ticks (two tiles a tick, a stop at the end) first, tiles last, so an odd leg's spare half
 	 * tick is free to spend. The first leg uses getStartCost.
 	 */
-	static int getLegCost(int tiles)
-	{
-		return tiles >= INF ? INF : (tiles + 1) / 2 * TICK_WEIGHT + tiles;
-	}
+	static int getLegCost(int tiles) { return tiles >= INF ? INF : (tiles + 1) / 2 * TICK_WEIGHT + tiles; }
 
 	/**
 	 * The first leg's cost: as getLegCost, plus its tiles weighed above the rest of the tour, so among tours of equal
 	 * running ticks the one whose first stop is reached sooner wins before total tiles are compared.
 	 */
-	static int getStartCost(int tiles)
-	{
-		return tiles >= INF ? INF : getLegCost(tiles) + tiles * FIRST_STOP_WEIGHT;
-	}
+	static int getStartCost(int tiles) { return tiles >= INF ? INF : getLegCost(tiles) + tiles * FIRST_STOP_WEIGHT; }
 
 	/** Tiles walked after the first stop: every later leg plus the exit leg. */
 	private static int countTiles(List<Integer> order, int[][] distance, int[] finish)
